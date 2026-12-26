@@ -170,3 +170,26 @@ export const entregasNotificacion = pgTable(
     index("entregas_notif_outbox_fecha_idx").on(table.outboxId, table.intentadoEn),
   ],
 );
+
+export const eventosCalendario = pgTable(
+  "eventos_calendario",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    titulo: text("titulo").notNull(),
+    descripcion: text("descripcion"),
+    curso: text("curso").notNull().default("General"),
+    fechaInicio: timestamp("fecha_inicio", { withTimezone: true }).notNull(),
+    fechaFin: timestamp("fecha_fin", { withTimezone: true }),
+    enlace: text("enlace"),
+    creadoPor: uuid("creado_por")
+      .notNull()
+      .references(() => perfiles.id, { onDelete: "cascade" }),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("eventos_calendario_fecha_inicio_idx").on(table.fechaInicio),
+  ],
+);

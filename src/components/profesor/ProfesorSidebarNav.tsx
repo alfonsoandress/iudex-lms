@@ -6,14 +6,15 @@ import { useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/profesor", label: "Resumen y Analítica", exact: true },
+  { href: "/profesor/explorador", label: "Explorador de Archivos", exact: false },
+  { href: "/profesor/calendario", label: "Calendario y Eventos", exact: false },
   { href: "/profesor/tutoria", label: "Tutoría en Vivo", exact: false },
   { href: "/profesor/alumnos", label: "Alumnos y Whitelist", exact: false },
-  { href: "/profesor/calendario", label: "Calendario Docente", exact: false },
   { href: "/profesor/solicitudes-pdf", label: "Copias PDF", exact: false },
 ] as const;
 
 /**
- * Navigation sidebar for the teacher Control Tower portal.
+ * Right-side navigation sidebar for the teacher Control Tower portal.
  */
 export function ProfesorSidebarNav() {
   const pathname = usePathname();
@@ -31,8 +32,11 @@ export function ProfesorSidebarNav() {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-between">
-      <nav aria-label="Navegación docente" className="mt-6 space-y-1.5">
+    <div className="flex flex-1 flex-col justify-between overflow-hidden">
+      <nav
+        aria-label="Navegación docente"
+        className="mt-5 flex-1 space-y-1.5 overflow-y-auto"
+      >
         {NAV_ITEMS.map((item) => {
           const active = item.exact
             ? pathname === item.href
@@ -53,7 +57,7 @@ export function ProfesorSidebarNav() {
         })}
       </nav>
 
-      <div className="mt-6 border-t border-slate-800 pt-4">
+      <div className="mt-4 border-t border-slate-800 pt-4">
         <button
           type="button"
           onClick={handleLogout}
