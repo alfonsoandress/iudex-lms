@@ -1,0 +1,108 @@
+import { eq } from "drizzle-orm";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getDb } from "@/db/singleton";
+import { materiales } from "@/db/schema/curriculum";
+import { requirePortalSession } from "@/lib/auth/route-guard";
+import {
+  evaluateCalendarState,
+  formatMadridDateTime,
+} from "@/lib/calendar/madrid";
+
+export default async function AulaMaterialPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const guard = await requirePortalSession({ requiredRole: "alumno" });
+  if (guard.status === "blocked_device") {
+    return null;
+  }
+
+  const { id } = await params;
+  const [material] = await getDb()
+    .select({
+      id: materiales.id,
+      tipo: materiales.tipo,
+      tituloVisible: materiales.tituloVisible,
+      nombreDescarga: materiales.nombreDescarga,
+      duracionSegundos: materiales.duracionSegundos,
+      estadoVisibilidad: materiales.estadoVisibilidad,
+      fechaPublicacion: materiales.fechaPublicacion,
+    })
+    .from(materiales)
+    .where(eq(materiales.id, id))
+    .limit(1);
+
+  if (!material) {
+    notFound();
+  }
+
+  const accessState = evaluateCalendarState(material);
+  if (accessState === "oculto") {
+    notFound();
+  }
+
+  if (accessState === "proximo") {
+    return (
+      <main className="mx-auto max-w-2xl py-12">
+        <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+            Calendario Docente
+          </p>
+          <h1 className="mt-2 text-2xl font-bold text-iudex-primary">
+            {material.tituloVisible}
+          </h1>
+          <p className="mt-4 text-sm leading-relaxed text-slate-600">
+            Este material todavía no ha sido desbloqueado en el calendario de
+            estudio. Estará disponible automáticamente a partir de la fecha
+            programada:
+          </p>
+          {material.fechaPublicacion ? (
+            <p className="mt-4 inline-block rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900">
+              {formatMadridDateTime(material.fechaPublicacion)} (hora de Madrid)
+            </p>
+          ) : null}
+          <div className="mt-8">
+            <Link
+              href="/aula"
+              className="text-sm font-medium text-iudex-primary underline-offset-4 hover:underline"
+            >
+              ← Volver al inicio del Aula
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="space-y-6">
+      <header className="flex items-start justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+            {material.tipo === "video_hls"
+              ? "Vídeo Explicativo HLS"
+              : material.tipo === "esquema"
+                ? "Esquema Visual"
+                : "Temario PDF Protegido"}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-iudex-primary">
+            {material.tituloVisible}
+          </h1>
+        </div>
+      </header>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <p className="text-sm text-slate-600">
+          Recurso autorizado para{" "}
+          <span className="font-semibold text-slate-900">
+            {guard.perfil.email}
+          </span>
+          . El visor seguro ({material.tipo === "video_hls" ? "reproductor HLS" : "visor Canvas con marca de agua"})
+          se acoplará en este contenedor en los siguientes issues (`M3.4` / `M3.5`).
+        </p>
+      </section>
+    </main>
+  );
+}
