@@ -16,6 +16,7 @@
     "seed:demo": "tsx src/db/seed-demo.ts",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:ingest": "python3 -m unittest discover -s scripts/ingest -p 'test_*.py' -v",
     "test:watch": "vitest"
   },
   "dependencies": {
