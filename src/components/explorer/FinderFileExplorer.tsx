@@ -10,6 +10,9 @@ import type {
 export interface FinderFileExplorerProps {
   initialTree: ExplorerBloqueNode[];
   mode: "teacher" | "student";
+  initialBloqueId?: string | null;
+  initialTemaId?: string | null;
+  initialSubtemaId?: string | null;
 }
 
 interface FolderEntry {
@@ -59,16 +62,47 @@ function fileVisual(tipo: "pdf" | "video_hls" | "esquema") {
 export function FinderFileExplorer({
   initialTree,
   mode,
+  initialBloqueId = null,
+  initialTemaId = null,
+  initialSubtemaId = null,
 }: FinderFileExplorerProps) {
   const [tree, setTree] = useState<ExplorerBloqueNode[]>(initialTree);
-  const [selectedBloqueId, setSelectedBloqueId] = useState<string | null>(null);
-  const [selectedTemaId, setSelectedTemaId] = useState<string | null>(null);
+  const [selectedBloqueId, setSelectedBloqueId] = useState<string | null>(
+    initialBloqueId,
+  );
+  const [selectedTemaId, setSelectedTemaId] = useState<string | null>(
+    initialTemaId,
+  );
   const [selectedSubtemaId, setSelectedSubtemaId] = useState<string | null>(
-    null,
+    initialSubtemaId,
   );
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [query, setQuery] = useState("");
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+
+  function updatePathState(
+    bloqueId: string | null,
+    temaId: string | null,
+    subtemaId: string | null,
+  ) {
+    setSelectedBloqueId(bloqueId);
+    setSelectedTemaId(temaId);
+    setSelectedSubtemaId(subtemaId);
+
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (bloqueId) url.searchParams.set("bloque", bloqueId);
+      else url.searchParams.delete("bloque");
+
+      if (temaId) url.searchParams.set("tema", temaId);
+      else url.searchParams.delete("tema");
+
+      if (subtemaId) url.searchParams.set("subtema", subtemaId);
+      else url.searchParams.delete("subtema");
+
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }
 
   const isTeacher = mode === "teacher";
   const materialHrefPrefix = isTeacher
@@ -214,24 +248,21 @@ export function FinderFileExplorer({
 
   function openFolder(folder: FolderEntry) {
     if (folder.level === "bloque") {
-      setSelectedBloqueId(folder.id);
-      setSelectedTemaId(null);
-      setSelectedSubtemaId(null);
+      updatePathState(folder.id, null, null);
     } else if (folder.level === "tema") {
-      setSelectedTemaId(folder.id);
-      setSelectedSubtemaId(null);
+      updatePathState(selectedBloqueId, folder.id, null);
     } else {
-      setSelectedSubtemaId(folder.id);
+      updatePathState(selectedBloqueId, selectedTemaId, folder.id);
     }
   }
 
   function goBack() {
     if (selectedSubtemaId) {
-      setSelectedSubtemaId(null);
+      updatePathState(selectedBloqueId, selectedTemaId, null);
     } else if (selectedTemaId) {
-      setSelectedTemaId(null);
+      updatePathState(selectedBloqueId, null, null);
     } else if (selectedBloqueId) {
-      setSelectedBloqueId(null);
+      updatePathState(null, null, null);
     }
   }
 
@@ -264,9 +295,7 @@ export function FinderFileExplorer({
             <button
               type="button"
               onClick={() => {
-                setSelectedBloqueId(null);
-                setSelectedTemaId(null);
-                setSelectedSubtemaId(null);
+                updatePathState(null, null, null);
                 setQuery("");
               }}
               className={`rounded-md px-2 py-1 hover:bg-slate-200/70 ${
@@ -281,10 +310,7 @@ export function FinderFileExplorer({
                 <span className="text-slate-400">/</span>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedTemaId(null);
-                    setSelectedSubtemaId(null);
-                  }}
+                  onClick={() => updatePathState(activeBloque.id, null, null)}
                   className={`rounded-md px-2 py-1 hover:bg-slate-200/70 ${
                     !activeTema ? "font-bold text-iudex-primary" : ""
                   }`}
@@ -299,7 +325,9 @@ export function FinderFileExplorer({
                 <span className="text-slate-400">/</span>
                 <button
                   type="button"
-                  onClick={() => setSelectedSubtemaId(null)}
+                  onClick={() =>
+                    updatePathState(activeBloque?.id ?? null, activeTema.id, null)
+                  }
                   className={`rounded-md px-2 py-1 hover:bg-slate-200/70 ${
                     !activeSubtema ? "font-bold text-iudex-primary" : ""
                   }`}
