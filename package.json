@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "hls.js": "^1.7.5",
     "next": "^16.5.3",
     "pdfjs-dist": "^6.5.438",
     "pg": "^8.23.1",

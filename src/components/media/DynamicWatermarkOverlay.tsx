@@ -13,13 +13,18 @@ const WATERMARK_POSITIONS = [
 export interface DynamicWatermarkProps {
   email: string;
   dni: string | null;
+  variant?: "light" | "dark";
 }
 
 /**
  * Floating semi-transparent watermark shifting smoothly over protected study content
- * to deter unauthorized captures without modifying server-side PDFs.
+ * to deter unauthorized captures without modifying server-side media.
  */
-export function DynamicWatermarkOverlay({ email, dni }: DynamicWatermarkProps) {
+export function DynamicWatermarkOverlay({
+  email,
+  dni,
+  variant = "light",
+}: DynamicWatermarkProps) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -31,6 +36,10 @@ export function DynamicWatermarkOverlay({ email, dni }: DynamicWatermarkProps) {
 
   const position = WATERMARK_POSITIONS[index] ?? WATERMARK_POSITIONS[0];
   const label = dni ? `${email} · ${dni}` : email;
+  const primaryTone =
+    variant === "dark" ? "text-white/30 drop-shadow-sm" : "text-slate-900/20";
+  const secondaryTone =
+    variant === "dark" ? "text-white/25" : "text-iudex-primary/20";
 
   return (
     <div
@@ -39,10 +48,10 @@ export function DynamicWatermarkOverlay({ email, dni }: DynamicWatermarkProps) {
     >
       <div
         style={{ top: position.top, left: position.left }}
-        className="absolute -rotate-24 text-sm font-semibold tracking-wide text-slate-900/20 transition-all duration-1000 ease-in-out"
+        className={`absolute -rotate-24 text-sm font-semibold tracking-wide transition-all duration-1000 ease-in-out ${primaryTone}`}
       >
         <p>{label}</p>
-        <p className="text-[11px] text-iudex-primary/20">
+        <p className={`text-[11px] ${secondaryTone}`}>
           IUDEX Academia · Uso personal intransferible
         </p>
       </div>

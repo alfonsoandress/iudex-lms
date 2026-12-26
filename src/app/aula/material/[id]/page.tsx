@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PdfViewerShell } from "@/components/media/PdfViewerShell";
+import { VideoPlayerShell } from "@/components/media/VideoPlayerShell";
 import { getDb } from "@/db/singleton";
 import { materiales } from "@/db/schema/curriculum";
 import { requirePortalSession } from "@/lib/auth/route-guard";
@@ -102,11 +103,14 @@ export default async function AulaMaterialPage({
           watermarkDni={guard.perfil.dni}
         />
       ) : (
-        <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <p className="text-sm text-slate-600">
-            Reproductor HLS seguro listo para acoplar en el siguiente issue (`M3.5`).
-          </p>
-        </section>
+        <VideoPlayerShell
+          key={material.id}
+          materialId={material.id}
+          title={material.tituloVisible}
+          initialDurationSeconds={material.duracionSegundos}
+          watermarkEmail={guard.perfil.email}
+          watermarkDni={guard.perfil.dni}
+        />
       )}
     </main>
   );
