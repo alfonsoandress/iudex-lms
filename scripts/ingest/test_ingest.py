@@ -1,0 +1,147 @@
+"""Unit tests for the offline Python ingestion CLI using synthetic fixtures."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import tempfile
+import unittest
+
+from scripts.ingest.caso_practico_parser import parse_caso_practico_text
+from scripts.ingest.gift_parser import QuizIntegrityError, parse_gift_text
+from scripts.ingest.media_manifest import (
+    build_ffmpeg_hls_command,
+    build_media_manifest,
+    build_rsync_command,
+)
+
+
+class GiftParserTests(unittest.TestCase):
+    def test_parses_valid_gift_questions_with_utf8(self) -> None:
+        sample = """
+        // Comentario ignorado
+        ¿En qué año se aprobó la Constitución Española? {
+          ~1975
+          =1978
+          ~1982
+          ~1985
+        }
+
+        ::Q2:: La forma política del Estado español es: {
+          =La Monarquía parlamentaria
+          ~La República federal
+        }
+        """
+        questions = parse_gift_text(sample)
+        self.assertEqual(len(questions), 2)
+        self.assertEqual(questions[0].orden, 1)
+        self.assertEqual(
+            [o.texto for o in questions[0].opciones if o.es_correcta], ["1978"]
+        )
+        self.assertEqual(
+            questions[1].enunciado, "La forma política del Estado español es:"
+        )
+
+    def test_rejects_question_with_multiple_correct_answers(self) -> None:
+        bad = """
+        Pregunta inválida {
+          =Opción A
+          =Opción B
+        }
+        """
+        with self.assertRaises(QuizIntegrityError):
+            parse_gift_text(bad)
+
+    def test_rejects_question_with_zero_correct_answers(self) -> None:
+        bad = """
+        Pregunta sin solución {
+          ~Opción A
+          ~Opción B
+        }
+        """
+        with self.assertRaises(QuizIntegrityError):
+            parse_gift_text(bad)
+
+
+class CasoPracticoParserTests(unittest.TestCase):
+    def test_extracts_shared_scenario_and_highlighted_answer(self) -> None:
+        sample_qmd = r"""---
+title: "Caso Práctico 1"
+subtitle: "Juicio Verbal"
+---
+# Enunciado
+El demandante reclama \textbf{3.500 euros} ante el Juzgado de Primera Instancia.
+
+# Preguntas
+\begin{enumerate}
+\item \begin{minipage}{\linewidth}
+\textbf{¿Es preceptiva la intervención de abogado?}
+\begin{enumerate}
+  \item \hl{Sí, por superar 2.000 euros.}
+  \item No, nunca en juicio verbal.
+\end{enumerate}
+\end{minipage}
+\end{enumerate}
+"""
+        caso = parse_caso_practico_text(sample_qmd)
+        self.assertEqual(caso.titulo, "Caso Práctico 1")
+        self.assertEqual(caso.subtitulo, "Juicio Verbal")
+        self.assertIn("3.500 euros", caso.enunciado_compartido)
+        self.assertEqual(len(caso.preguntas), 1)
+        correct = [o for o in caso.preguntas[0].opciones if o.es_correcta]
+        self.assertEqual(len(correct), 1)
+        self.assertIn("2.000 euros", correct[0].texto)
+
+
+class MediaManifestTests(unittest.TestCase):
+    def test_maps_canonical_keys_without_duplicating_shared_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pdf_path = (
+                root
+                / "Organización Judicial"
+                / "Tema 1"
+                / "Tema 1 - Apartado 1. La Constitución Española.pdf"
+            )
+            mp4_path = (
+                root
+                / "Organización Judicial"
+                / "Tema 1"
+                / "Vídeo 1 - Título Preliminar.mp4"
+            )
+            pdf_path.parent.mkdir(parents=True, exist_ok=True)
+            pdf_path.write_bytes(b"%PDF-1.4 demo content")
+            mp4_path.write_bytes(b"fake-mp4-bytes")
+
+            manifest = build_media_manifest(root)
+            self.assertEqual(len(manifest), 2)
+
+            pdf_entry = next(e for e in manifest if e.tipo == "pdf")
+            self.assertEqual(
+                pdf_entry.clave_almacenamiento,
+                "organizacion-judicial/tema-1/tema-1-apartado-1-la-constitucion-espanola.pdf",
+            )
+            self.assertEqual(
+                pdf_entry.titulo_visible,
+                "Tema 1 - Apartado 1. La Constitución Española",
+            )
+            self.assertEqual(
+                pdf_entry.nombre_descarga,
+                "Tema 1 - Apartado 1. La Constitucion Espanola.pdf",
+            )
+            self.assertEqual(len(pdf_entry.sha256), 64)
+
+            video_entry = next(e for e in manifest if e.tipo == "video_hls")
+            self.assertTrue(video_entry.clave_almacenamiento.endswith("/index.m3u8"))
+
+    def test_builds_hls_and_rsync_commands(self) -> None:
+        cmd = build_ffmpeg_hls_command(Path("/tmp/in.mp4"), Path("/tmp/hls"))
+        self.assertEqual(cmd[0], "ffmpeg")
+        self.assertIn("-hls_playlist_type", cmd)
+        self.assertTrue(cmd[-1].endswith("index.m3u8"))
+
+        sync_cmd = build_rsync_command(Path("/tmp/media"), "user@ubuntu:/data/media/")
+        self.assertEqual(sync_cmd[:3], ["rsync", "-avz", "--delete"])
+
+
+if __name__ == "__main__":
+    unittest.main()
