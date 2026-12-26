@@ -4,6 +4,13 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-26
+
+### Added
+- Servicio de tutoría asimétrica 1-a-1 (`tutoring-service.ts`), presencia online/offline derivada del heartbeat (`< 3 min`), `pg_notify('iudex_tutoria', ...)` y endpoints REST (`GET /api/tutoria/conversaciones`, `GET/POST /api/tutoria/mensajes`, `POST /api/tutoria/leidos`) (`M5.1`).
+- Stream en tiempo real `GET /api/tutoria/stream` con Server-Sent Events (SSE) y hub compartido `TutoringNotificationHub` sobre una única conexión PostgreSQL `LISTEN` por proceso (`M5.2`).
+- Panel lateral derecho colapsable del alumno (`StudentTutoringDrawer`) en `/aula/*`, bandeja dual estilo Slack del profesor (`/profesor/tutoria`) y navegación lateral docente (`ProfesorSidebarNav`) (`M5.3`).
+
 ## [0.5.0] - 2026-12-26
 
 ### Added
