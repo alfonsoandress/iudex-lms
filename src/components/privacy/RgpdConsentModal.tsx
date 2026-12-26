@@ -69,8 +69,8 @@ export function RgpdConsentModal({ userName }: { userName: string }) {
             salida para seguimiento docente.
           </li>
           <li>
-            Historial de resultados y preguntas falladas en simulacros tipo test,
-            casos prácticos y flashcards.
+            Historial de resultados y preguntas falladas en simulacros tipo test
+            y casos prácticos.
           </li>
           <li>
             Indicadores técnicos minimizados (hashes con sal de IP y navegador)

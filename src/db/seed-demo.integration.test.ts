@@ -5,7 +5,6 @@ import {
   bloques,
   consentimientosPrivacidad,
   evaluaciones,
-  flashcards,
   materiales,
   mensajesTutoria,
   opcionesRespuesta,
@@ -30,7 +29,6 @@ describe("M1.5 seed:demo synthetic dataset (PostgreSQL 16 integration)", () => {
       await db.delete(mensajesTutoria);
       await db.delete(solicitudesCopiaPdf);
       await db.delete(sesionesEstudio);
-      await db.delete(flashcards);
       await db.delete(opcionesRespuesta);
       await db.delete(preguntas);
       await db.delete(evaluaciones);
@@ -53,7 +51,6 @@ describe("M1.5 seed:demo synthetic dataset (PostgreSQL 16 integration)", () => {
       bloques: 3,
       materiales: 3,
       evaluaciones: 2,
-      flashcards: 2,
     });
     expect(secondRun).toEqual(firstRun);
   });
