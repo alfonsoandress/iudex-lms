@@ -1,10 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PdfCopyRequestPanel } from "@/components/aula/PdfCopyRequestPanel";
 import { PdfViewerShell } from "@/components/media/PdfViewerShell";
 import { VideoPlayerShell } from "@/components/media/VideoPlayerShell";
 import { getDb } from "@/db/singleton";
 import { materiales } from "@/db/schema/curriculum";
+import { entregasPdf, solicitudesCopiaPdf } from "@/db/schema/operations";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import {
   evaluateCalendarState,
@@ -78,6 +80,34 @@ export default async function AulaMaterialPage({
     );
   }
 
+  const isPdfMaterial =
+    material.tipo === "pdf" || material.tipo === "esquema";
+
+  const latestRequest = isPdfMaterial
+    ? (
+        await getDb()
+          .select({
+            id: solicitudesCopiaPdf.id,
+            estado: solicitudesCopiaPdf.estado,
+            motivoRechazo: solicitudesCopiaPdf.motivoRechazo,
+            expiraEn: entregasPdf.expiraEn,
+          })
+          .from(solicitudesCopiaPdf)
+          .leftJoin(
+            entregasPdf,
+            eq(entregasPdf.solicitudId, solicitudesCopiaPdf.id),
+          )
+          .where(
+            and(
+              eq(solicitudesCopiaPdf.alumnoId, guard.perfil.id),
+              eq(solicitudesCopiaPdf.materialId, material.id),
+            ),
+          )
+          .orderBy(desc(solicitudesCopiaPdf.solicitadoEn))
+          .limit(1)
+      )[0] ?? null
+    : null;
+
   return (
     <main className="space-y-6">
       <header className="flex items-start justify-between gap-4 border-b border-slate-200 pb-5">
@@ -95,13 +125,31 @@ export default async function AulaMaterialPage({
         </div>
       </header>
 
-      {material.tipo === "pdf" || material.tipo === "esquema" ? (
-        <PdfViewerShell
-          materialId={material.id}
-          title={material.tituloVisible}
-          watermarkEmail={guard.perfil.email}
-          watermarkDni={guard.perfil.dni}
-        />
+      {isPdfMaterial ? (
+        <>
+          <PdfViewerShell
+            materialId={material.id}
+            title={material.tituloVisible}
+            watermarkEmail={guard.perfil.email}
+            watermarkDni={guard.perfil.dni}
+          />
+          <PdfCopyRequestPanel
+            materialId={material.id}
+            initialRequest={
+              latestRequest
+                ? {
+                    id: latestRequest.id,
+                    estado: latestRequest.estado,
+                    nombreDescarga: material.nombreDescarga,
+                    motivoRechazo: latestRequest.motivoRechazo,
+                    expiraEnIso: latestRequest.expiraEn
+                      ? latestRequest.expiraEn.toISOString()
+                      : null,
+                  }
+                : null
+            }
+          />
+        </>
       ) : (
         <VideoPlayerShell
           key={material.id}

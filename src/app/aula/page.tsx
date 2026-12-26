@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/db/singleton";
 import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
+import { listStudentPdfCopyRequests } from "@/lib/pdf/copy-request-service";
 
 export default async function AulaHomePage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
@@ -9,12 +10,17 @@ export default async function AulaHomePage() {
     return null;
   }
 
-  const bloques = await getAuthorizedNavigationTree(getDb(), {
+  const actor = {
     perfilId: guard.perfil.id,
     rol: guard.perfil.rol,
     activo: guard.perfil.activo,
     politicaAceptada: guard.perfil.politicaAceptada,
-  });
+  };
+
+  const [bloques, pdfRequests] = await Promise.all([
+    getAuthorizedNavigationTree(getDb(), actor),
+    listStudentPdfCopyRequests(getDb(), actor),
+  ]);
 
   const allMaterials = bloques.flatMap((b) =>
     b.temas.flatMap((t) => t.subtemas.flatMap((s) => s.materiales)),
@@ -90,6 +96,40 @@ export default async function AulaHomePage() {
                   {mat.tituloVisible}
                 </p>
               </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold text-slate-900">
+          Mis solicitudes de copia PDF
+        </h2>
+        {pdfRequests.length === 0 ? (
+          <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+            No has solicitado copias PDF personalizadas todavía. Puedes pedirlas
+            desde la página de cualquier temario publicado.
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+            {pdfRequests.slice(0, 8).map((req) => (
+              <div
+                key={req.id}
+                className="flex items-center justify-between gap-4 px-5 py-3.5"
+              >
+                <div className="min-w-0">
+                  <Link
+                    href={`/aula/material/${req.materialId}`}
+                    className="truncate text-sm font-semibold text-slate-900 hover:text-iudex-primary"
+                  >
+                    {req.tituloVisible}
+                  </Link>
+                  <p className="text-xs text-slate-500">{req.nombreDescarga}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 capitalize">
+                  {req.estado}
+                </span>
+              </div>
             ))}
           </div>
         )}
