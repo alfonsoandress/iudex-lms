@@ -27,6 +27,7 @@ export type SessionVerificationResult =
         id: string;
         email: string;
         nombre: string;
+        dni: string | null;
         rol: "alumno" | "profesor";
         activo: boolean;
         politicaAceptada: boolean;
@@ -103,6 +104,7 @@ export async function verifyActiveSession(
       perfilId: perfiles.id,
       email: perfiles.email,
       nombre: perfiles.nombre,
+      dni: perfiles.dni,
       rol: perfiles.rol,
       activo: perfiles.activo,
       politicaAceptada: perfiles.politicaAceptada,
@@ -135,6 +137,7 @@ export async function verifyActiveSession(
       id: row.perfilId,
       email: row.email,
       nombre: row.nombre,
+      dni: row.dni,
       rol: row.rol,
       activo: row.activo,
       politicaAceptada: row.politicaAceptada,

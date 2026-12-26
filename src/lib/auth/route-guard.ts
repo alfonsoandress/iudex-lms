@@ -12,6 +12,7 @@ export interface PortalSessionContext {
     id: string;
     email: string;
     nombre: string;
+    dni: string | null;
     rol: "alumno" | "profesor";
     activo: boolean;
     politicaAceptada: boolean;

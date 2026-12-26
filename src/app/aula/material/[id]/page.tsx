@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PdfViewerShell } from "@/components/media/PdfViewerShell";
 import { getDb } from "@/db/singleton";
 import { materiales } from "@/db/schema/curriculum";
 import { requirePortalSession } from "@/lib/auth/route-guard";
@@ -93,16 +94,20 @@ export default async function AulaMaterialPage({
         </div>
       </header>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-sm text-slate-600">
-          Recurso autorizado para{" "}
-          <span className="font-semibold text-slate-900">
-            {guard.perfil.email}
-          </span>
-          . El visor seguro ({material.tipo === "video_hls" ? "reproductor HLS" : "visor Canvas con marca de agua"})
-          se acoplará en este contenedor en los siguientes issues (`M3.4` / `M3.5`).
-        </p>
-      </section>
+      {material.tipo === "pdf" || material.tipo === "esquema" ? (
+        <PdfViewerShell
+          materialId={material.id}
+          title={material.tituloVisible}
+          watermarkEmail={guard.perfil.email}
+          watermarkDni={guard.perfil.dni}
+        />
+      ) : (
+        <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <p className="text-sm text-slate-600">
+            Reproductor HLS seguro listo para acoplar en el siguiente issue (`M3.5`).
+          </p>
+        </section>
+      )}
     </main>
   );
 }
