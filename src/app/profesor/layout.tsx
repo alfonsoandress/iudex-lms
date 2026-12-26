@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ProfesorSidebarNav } from "@/components/profesor/ProfesorSidebarNav";
 import {
   DesktopOnlyBlockedScreen,
   DesktopOnlyClientGuard,
@@ -20,15 +21,20 @@ export default async function ProfesorLayout({
   return (
     <DesktopOnlyClientGuard>
       <div className="flex min-h-screen bg-iudex-surface">
-        <aside className="flex w-72 shrink-0 flex-col justify-between bg-iudex-sidebar p-6 text-slate-100">
-          <div>
+        <aside className="sticky top-0 flex h-screen w-72 shrink-0 flex-col justify-between bg-iudex-sidebar p-6 text-slate-100">
+          <div className="border-b border-slate-800 pb-4">
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               IUDEX Academia
             </p>
             <p className="mt-1 text-lg font-bold text-white">Torre de Control</p>
-            <p className="mt-4 text-xs text-slate-400">{guard.perfil.nombre}</p>
+            <p className="mt-2 truncate text-xs text-slate-300">
+              {guard.perfil.nombre}
+            </p>
           </div>
-          <footer className="border-t border-slate-800 pt-4 text-xs text-slate-400">
+
+          <ProfesorSidebarNav />
+
+          <footer className="mt-4 border-t border-slate-800 pt-3 text-xs text-slate-400">
             <Link
               href="/privacidad"
               className="underline-offset-4 hover:text-white hover:underline"
