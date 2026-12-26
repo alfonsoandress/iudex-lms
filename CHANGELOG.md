@@ -4,6 +4,16 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
+### Added
+- Autenticación Google OAuth 2.0 con PKCE (\`S256\`), cookie de estado firmada anti-CSRF, cookie de sesión estrictamente efímera (\`HttpOnly\`, sin \`Max-Age\`/\`Expires\`) y gestión transaccional de sesiones en PostgreSQL (\`M2.1\`).
+- Callback \`/api/auth/google/callback\` con verificación estricta de Whitelist en \`autorizaciones_acceso\`, aprovisionamiento automático en primer acceso de invitados y pantalla \`/auth-error\` sin enumeración de usuarios (\`M2.2\`).
+- Guard de rutas por rol (\`/aula\` vs \`/profesor\`) y doble barrera Desktop-Only (\`>1024 px\`, servidor con \`User-Agent\` + Client Hints y cliente con viewport/puntero) (\`M2.3\`).
+- Modal RGPD ineludible en primer acceso, endpoint transaccional idempotente \`POST /api/privacidad/aceptar\` y página pública versionada \`/privacidad\` (\`M2.4\`).
+- Bouncer de sesión única (\`session_superseded\`), monitor de heartbeat cada 60 s solo en pestaña visible, endpoint \`POST /api/sesiones/heartbeat\` y cierre automático tras 3 min de inactividad (\`M2.5\`).
+- Hardening HTTP global (CSP, \`nosniff\`, \`DENY\`, \`Referrer-Policy\`, \`Permissions-Policy\`, \`HSTS\`), guarda de origen en mutaciones, rate limiter ligero acotado en memoria y auditoría con hashes HMAC con sal y redacción de claves sensibles (\`M2.6\`).
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
