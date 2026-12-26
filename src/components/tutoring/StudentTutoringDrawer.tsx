@@ -133,7 +133,7 @@ export function StudentTutoringDrawer({
   }
 
   return (
-    <div className="relative">
+    <>
       <button
         type="button"
         onClick={() => {
@@ -143,11 +143,7 @@ export function StudentTutoringDrawer({
             void markAsRead();
           }
         }}
-        className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-          open
-            ? "bg-iudex-primary text-white"
-            : "border border-slate-700 bg-slate-800/80 text-slate-100 hover:bg-slate-800"
-        }`}
+        className="fixed right-6 bottom-6 z-40 flex items-center gap-2 rounded-full bg-iudex-primary px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-iudex-primary-hover print:hidden"
       >
         <span
           className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-300"}`}
@@ -155,7 +151,7 @@ export function StudentTutoringDrawer({
         />
         <span>Tutoría</span>
         {unreadCount > 0 ? (
-          <span className="rounded-full bg-iudex-accent px-1.5 py-0.5 text-[10px] font-bold text-slate-950">
+          <span className="rounded-full bg-iudex-accent px-2 py-0.5 text-xs font-bold text-slate-950">
             {unreadCount}
           </span>
         ) : null}
@@ -163,8 +159,8 @@ export function StudentTutoringDrawer({
 
       {open ? (
         <aside
-          aria-label="Panel de tutoría con el profesor"
-          className="fixed top-0 right-0 z-50 flex h-screen w-96 flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl print:hidden"
+          aria-label="Panel flotante de tutoría con el profesor"
+          className="fixed right-6 bottom-20 z-50 flex h-[28rem] max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl print:hidden"
         >
           <header className="flex items-center justify-between border-b border-slate-200 bg-iudex-primary px-5 py-4 text-white">
             <div>
@@ -249,6 +245,6 @@ export function StudentTutoringDrawer({
           </form>
         </aside>
       ) : null}
-    </div>
+    </>
   );
 }

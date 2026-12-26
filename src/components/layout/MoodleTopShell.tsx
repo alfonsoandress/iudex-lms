@@ -15,20 +15,23 @@ export interface MoodleTopShellProps {
   homeHref: string;
   userName: string;
   navItems: TopNavItem[];
+  academyEmail: string;
+  telegramContactUrl: string;
   rightExtra?: ReactNode;
   children: ReactNode;
 }
 
 /**
- * Clean Moodle-inspired top navigation bar layout used across both student
- * and teacher portals, maximizing horizontal space for the File Explorer,
- * Calendar, PDF canvas viewer, and video player.
+ * Clean Moodle-inspired top navigation bar + matching institutional footer
+ * used across both student and teacher portals.
  */
 export function MoodleTopShell({
   portalTitle,
   homeHref,
   userName,
   navItems,
+  academyEmail,
+  telegramContactUrl,
   rightExtra,
   children,
 }: MoodleTopShellProps) {
@@ -61,7 +64,10 @@ export function MoodleTopShell({
               </div>
             </Link>
 
-            <nav aria-label={`Menú de ${portalTitle}`} className="flex items-center gap-1">
+            <nav
+              aria-label={`Menú de ${portalTitle}`}
+              className="flex flex-wrap items-center gap-1"
+            >
               {navItems.map((item) => {
                 const baseHref = item.href.split("#")[0] || homeHref;
                 const isActive =
@@ -108,15 +114,89 @@ export function MoodleTopShell({
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">{children}</div>
 
-      <footer className="border-t border-slate-200 bg-white px-6 py-4 text-xs text-slate-500 print:hidden">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <p>IUDEX Academia · Aula Virtual Privada</p>
-          <Link
-            href="/privacidad"
-            className="underline-offset-4 hover:text-iudex-primary hover:underline"
-          >
-            Política de Privacidad y RGPD
-          </Link>
+      <footer className="mt-12 border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-10 md:grid-cols-3">
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-iudex-primary text-xs font-black text-iudex-accent">
+                IX
+              </span>
+              <div>
+                <p className="text-sm font-bold text-white">IUDEX Academia</p>
+                <p className="text-[11px] text-iudex-accent">{portalTitle}</p>
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Preparación cerrada y personalizada para oposiciones a la
+              Administración de Justicia: Auxilio Judicial y Tramitación
+              Procesal.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+              Navegación rápida
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs">
+              {navItems.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="text-slate-300 transition hover:text-white hover:underline"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+              Contacto y legal
+            </h2>
+            <ul className="mt-3 space-y-2 text-xs">
+              <li>
+                <a
+                  href={`mailto:${academyEmail}`}
+                  className="text-slate-300 transition hover:text-white hover:underline"
+                >
+                  {academyEmail}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={telegramContactUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-300 transition hover:text-white hover:underline"
+                >
+                  Canal / Contacto Telegram
+                </a>
+              </li>
+              <li>
+                <Link
+                  href="/privacidad"
+                  className="text-slate-300 transition hover:text-white hover:underline"
+                >
+                  Política de Privacidad y RGPD
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-800/80 px-6 py-4">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <p>
+              © {new Date().getFullYear()} IUDEX Academia · Todos los derechos
+              reservados.
+            </p>
+            <p>
+              Material protegido de uso personal e intransferible · Sesión
+              activa como <strong className="text-slate-200">{userName}</strong>
+            </p>
+          </div>
         </div>
       </footer>
     </div>

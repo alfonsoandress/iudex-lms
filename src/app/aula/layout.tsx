@@ -8,6 +8,7 @@ import {
 import { SessionHeartbeatMonitor } from "@/components/sessions/SessionHeartbeatMonitor";
 import { StudentTutoringDrawer } from "@/components/tutoring/StudentTutoringDrawer";
 import { requirePortalSession } from "@/lib/auth/route-guard";
+import { getPublicEnv } from "@/lib/env/public";
 
 const STUDENT_NAV = [
   { href: "/aula", label: "Inicio del Aula" },
@@ -30,6 +31,8 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
     );
   }
 
+  const publicEnv = getPublicEnv();
+
   return (
     <DesktopOnlyClientGuard>
       <MoodleTopShell
@@ -37,15 +40,13 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
         homeHref="/aula"
         userName={guard.perfil.nombre}
         navItems={STUDENT_NAV}
-        rightExtra={
-          <div className="flex items-center gap-3">
-            <SessionHeartbeatMonitor />
-            <StudentTutoringDrawer currentPerfilId={guard.perfil.id} />
-          </div>
-        }
+        academyEmail={publicEnv.NEXT_PUBLIC_ACADEMY_EMAIL}
+        telegramContactUrl={publicEnv.NEXT_PUBLIC_TELEGRAM_CONTACT}
+        rightExtra={<SessionHeartbeatMonitor />}
       >
         {children}
       </MoodleTopShell>
+      <StudentTutoringDrawer currentPerfilId={guard.perfil.id} />
     </DesktopOnlyClientGuard>
   );
 }

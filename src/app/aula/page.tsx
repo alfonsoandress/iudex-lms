@@ -6,11 +6,17 @@ import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import { listCalendarEvents } from "@/lib/calendar/events-service";
 
-export default async function AulaHomePage() {
+export default async function AulaHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bloque?: string; tema?: string; subtema?: string }>;
+}) {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
   if (guard.status === "blocked_device") {
     return null;
   }
+
+  const sp = await searchParams;
 
   const actor = {
     perfilId: guard.perfil.id,
@@ -109,7 +115,13 @@ export default async function AulaHomePage() {
             habilitados.
           </p>
         </div>
-        <FinderFileExplorer initialTree={studentTree} mode="student" />
+        <FinderFileExplorer
+          initialTree={studentTree}
+          mode="student"
+          initialBloqueId={sp.bloque ?? null}
+          initialTemaId={sp.tema ?? null}
+          initialSubtemaId={sp.subtema ?? null}
+        />
       </section>
 
       <section id="calendario" className="scroll-mt-24 space-y-3">

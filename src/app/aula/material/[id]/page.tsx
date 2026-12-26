@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { PdfCopyRequestPanel } from "@/components/aula/PdfCopyRequestPanel";
 import { PdfViewerShell } from "@/components/media/PdfViewerShell";
 import { VideoPlayerShell } from "@/components/media/VideoPlayerShell";
-import { getDb } from "@/db/singleton";
-import { materiales } from "@/db/schema/curriculum";
+import { bloques, materiales, subtemas, temas } from "@/db/schema/curriculum";
 import { entregasPdf, solicitudesCopiaPdf } from "@/db/schema/operations";
+import { getDb } from "@/db/singleton";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import {
   evaluateCalendarState,
@@ -24,7 +24,7 @@ export default async function AulaMaterialPage({
   }
 
   const { id } = await params;
-  const [material] = await getDb()
+  const [row] = await getDb()
     .select({
       id: materiales.id,
       tipo: materiales.tipo,
@@ -34,22 +34,32 @@ export default async function AulaMaterialPage({
       duracionSegundos: materiales.duracionSegundos,
       estadoVisibilidad: materiales.estadoVisibilidad,
       fechaPublicacion: materiales.fechaPublicacion,
+      subtemaId: subtemas.id,
+      subtemaTitulo: subtemas.tituloVisible,
+      temaId: temas.id,
+      temaTitulo: temas.tituloVisible,
+      bloqueId: bloques.id,
+      bloqueTitulo: bloques.tituloVisible,
     })
     .from(materiales)
+    .innerJoin(subtemas, eq(subtemas.id, materiales.subtemaId))
+    .innerJoin(temas, eq(temas.id, subtemas.temaId))
+    .innerJoin(bloques, eq(bloques.id, temas.bloqueId))
     .where(eq(materiales.id, id))
     .limit(1);
 
-  if (!material) {
+  if (!row) {
     notFound();
   }
 
-  const isTeacher = guard.perfil.rol === "profesor";
-  const accessState = isTeacher
-    ? "disponible"
-    : evaluateCalendarState(material);
+  const accessState = evaluateCalendarState(row);
   if (accessState === "oculto") {
     notFound();
   }
+
+  const bloqueHref = `/aula?bloque=${encodeURIComponent(row.bloqueId)}#archivos`;
+  const temaHref = `/aula?bloque=${encodeURIComponent(row.bloqueId)}&tema=${encodeURIComponent(row.temaId)}#archivos`;
+  const parentFolderHref = `/aula?bloque=${encodeURIComponent(row.bloqueId)}&tema=${encodeURIComponent(row.temaId)}&subtema=${encodeURIComponent(row.subtemaId)}#archivos`;
 
   if (accessState === "proximo") {
     return (
@@ -59,24 +69,24 @@ export default async function AulaMaterialPage({
             Calendario Docente
           </p>
           <h1 className="mt-2 text-2xl font-bold text-iudex-primary">
-            {material.tituloVisible}
+            {row.tituloVisible}
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-slate-600">
             Este material todavía no ha sido desbloqueado en el calendario de
             estudio. Estará disponible automáticamente a partir de la fecha
             programada:
           </p>
-          {material.fechaPublicacion ? (
+          {row.fechaPublicacion ? (
             <p className="mt-4 inline-block rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900">
-              {formatMadridDateTime(material.fechaPublicacion)} (hora de Madrid)
+              {formatMadridDateTime(row.fechaPublicacion)} (hora de Madrid)
             </p>
           ) : null}
           <div className="mt-8">
             <Link
-              href="/aula"
+              href={parentFolderHref}
               className="text-sm font-medium text-iudex-primary underline-offset-4 hover:underline"
             >
-              ← Volver al inicio del Aula
+              ← Volver a {row.subtemaTitulo}
             </Link>
           </div>
         </section>
@@ -84,8 +94,7 @@ export default async function AulaMaterialPage({
     );
   }
 
-  const isPdfMaterial =
-    material.tipo === "pdf" || material.tipo === "esquema";
+  const isPdfMaterial = row.tipo === "pdf" || row.tipo === "esquema";
 
   const latestRequest = isPdfMaterial
     ? (
@@ -104,7 +113,7 @@ export default async function AulaMaterialPage({
           .where(
             and(
               eq(solicitudesCopiaPdf.alumnoId, guard.perfil.id),
-              eq(solicitudesCopiaPdf.materialId, material.id),
+              eq(solicitudesCopiaPdf.materialId, row.id),
             ),
           )
           .orderBy(desc(solicitudesCopiaPdf.solicitadoEn))
@@ -112,57 +121,81 @@ export default async function AulaMaterialPage({
       )[0] ?? null
     : null;
 
-  const isMp4Video = material.claveAlmacenamiento.toLowerCase().endsWith(".mp4");
+  const isMp4Video = row.claveAlmacenamiento.toLowerCase().endsWith(".mp4");
 
   return (
     <main className="space-y-6">
-      <header className="flex items-start justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
+      <header className="space-y-3 border-b border-slate-200 pb-5">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
           <Link
-            href={isTeacher ? "/profesor#archivos" : "/aula#archivos"}
-            className="text-xs font-semibold text-iudex-accent hover:underline"
+            href={parentFolderHref}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
           >
-            ← Volver al Explorador de Archivos
+            ← Volver a {row.subtemaTitulo}
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-iudex-primary">
-            {material.tituloVisible}
-          </h1>
+
+          <nav aria-label="Ruta del archivo" className="flex flex-wrap items-center gap-1">
+            <Link href="/aula#archivos" className="hover:text-iudex-primary hover:underline">
+              Inicio
+            </Link>
+            <span>/</span>
+            <Link href={bloqueHref} className="hover:text-iudex-primary hover:underline">
+              {row.bloqueTitulo}
+            </Link>
+            <span>/</span>
+            <Link href={temaHref} className="hover:text-iudex-primary hover:underline">
+              {row.temaTitulo}
+            </Link>
+            <span>/</span>
+            <Link
+              href={parentFolderHref}
+              className="hover:text-iudex-primary hover:underline"
+            >
+              {row.subtemaTitulo}
+            </Link>
+            <span>/</span>
+            <span className="font-semibold text-iudex-primary">
+              {row.tituloVisible}
+            </span>
+          </nav>
         </div>
+
+        <h1 className="text-2xl font-bold tracking-tight text-iudex-primary">
+          {row.tituloVisible}
+        </h1>
       </header>
 
       {isPdfMaterial ? (
         <>
           <PdfViewerShell
-            materialId={material.id}
-            title={material.tituloVisible}
+            materialId={row.id}
+            title={row.tituloVisible}
             watermarkEmail={guard.perfil.email}
             watermarkDni={guard.perfil.dni}
           />
-          {!isTeacher ? (
-            <PdfCopyRequestPanel
-              materialId={material.id}
-              initialRequest={
-                latestRequest
-                  ? {
-                      id: latestRequest.id,
-                      estado: latestRequest.estado,
-                      nombreDescarga: material.nombreDescarga,
-                      motivoRechazo: latestRequest.motivoRechazo,
-                      expiraEnIso: latestRequest.expiraEn
-                        ? latestRequest.expiraEn.toISOString()
-                        : null,
-                    }
-                  : null
-              }
-            />
-          ) : null}
+          <PdfCopyRequestPanel
+            materialId={row.id}
+            initialRequest={
+              latestRequest
+                ? {
+                    id: latestRequest.id,
+                    estado: latestRequest.estado,
+                    nombreDescarga: row.nombreDescarga,
+                    motivoRechazo: latestRequest.motivoRechazo,
+                    expiraEnIso: latestRequest.expiraEn
+                      ? latestRequest.expiraEn.toISOString()
+                      : null,
+                  }
+                : null
+            }
+          />
         </>
       ) : (
         <VideoPlayerShell
-          key={material.id}
-          materialId={material.id}
-          title={material.tituloVisible}
-          initialDurationSeconds={material.duracionSegundos}
+          key={row.id}
+          materialId={row.id}
+          title={row.tituloVisible}
+          initialDurationSeconds={row.duracionSegundos}
           watermarkEmail={guard.perfil.email}
           watermarkDni={guard.perfil.dni}
           sourceMode={isMp4Video ? "mp4" : "hls"}

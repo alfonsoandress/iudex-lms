@@ -5,6 +5,7 @@ import {
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
 import { requirePortalSession } from "@/lib/auth/route-guard";
+import { getPublicEnv } from "@/lib/env/public";
 
 const TEACHER_NAV = [
   { href: "/profesor", label: "Inicio del Aula" },
@@ -26,6 +27,8 @@ export default async function ProfesorLayout({
     return <DesktopOnlyBlockedScreen />;
   }
 
+  const publicEnv = getPublicEnv();
+
   return (
     <DesktopOnlyClientGuard>
       <MoodleTopShell
@@ -33,6 +36,8 @@ export default async function ProfesorLayout({
         homeHref="/profesor"
         userName={guard.perfil.nombre}
         navItems={TEACHER_NAV}
+        academyEmail={publicEnv.NEXT_PUBLIC_ACADEMY_EMAIL}
+        telegramContactUrl={publicEnv.NEXT_PUBLIC_TELEGRAM_CONTACT}
       >
         {children}
       </MoodleTopShell>

@@ -7,9 +7,15 @@ import { getTeacherFileExplorerTree } from "@/lib/admin/explorer-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import { listCalendarEvents } from "@/lib/calendar/events-service";
 
-export default async function ProfesorHomePage() {
+export default async function ProfesorHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ bloque?: string; tema?: string; subtema?: string }>;
+}) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
   if (guard.status === "blocked_device") return null;
+
+  const sp = await searchParams;
 
   const actor = {
     perfilId: guard.perfil.id,
@@ -101,7 +107,13 @@ export default async function ProfesorHomePage() {
             PDF y vídeos de forma instantánea.
           </p>
         </div>
-        <FinderFileExplorer initialTree={tree} mode="teacher" />
+        <FinderFileExplorer
+          initialTree={tree}
+          mode="teacher"
+          initialBloqueId={sp.bloque ?? null}
+          initialTemaId={sp.tema ?? null}
+          initialSubtemaId={sp.subtema ?? null}
+        />
       </section>
 
       <section id="calendario" className="scroll-mt-24 space-y-3">
