@@ -51,7 +51,11 @@ cp .env.example .env.local
 # 3. Levantar PostgreSQL 16 y Nginx (X-Accel-Redirect) en local
 docker compose -f docker-compose.dev.yml up -d
 
-# 4. Iniciar la aplicación Next.js
+# 4. Aplicar migraciones y poblar con el dataset sintético de demo
+pnpm run db:migrate
+pnpm run seed:demo
+
+# 5. Iniciar la aplicación Next.js
 pnpm dev
 ```
 
