@@ -1,4 +1,4 @@
-import { FileExplorerClient } from "@/components/explorer/FileExplorerClient";
+import { FinderFileExplorer } from "@/components/explorer/FinderFileExplorer";
 import { getDb } from "@/db/singleton";
 import type { ExplorerBloqueNode } from "@/lib/admin/explorer-service";
 import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
@@ -54,7 +54,7 @@ export default async function AulaArchivosPage() {
         </p>
       </header>
 
-      <FileExplorerClient initialTree={studentTree} mode="student" />
+      <FinderFileExplorer initialTree={studentTree} mode="student" />
     </main>
   );
 }

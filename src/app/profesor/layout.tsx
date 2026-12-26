@@ -1,12 +1,19 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { CollapsibleRightShell } from "@/components/layout/CollapsibleRightShell";
-import { ProfesorSidebarNav } from "@/components/profesor/ProfesorSidebarNav";
+import { MoodleTopShell } from "@/components/layout/MoodleTopShell";
 import {
   DesktopOnlyBlockedScreen,
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
 import { requirePortalSession } from "@/lib/auth/route-guard";
+
+const TEACHER_NAV = [
+  { href: "/profesor", label: "Inicio del Aula" },
+  { href: "/profesor#archivos", label: "Explorador de Archivos" },
+  { href: "/profesor#calendario", label: "Calendario" },
+  { href: "/profesor/alumnos", label: "Alumnos" },
+  { href: "/profesor/tutoria", label: "Tutoría" },
+  { href: "/profesor/solicitudes-pdf", label: "Copias PDF" },
+];
 
 export default async function ProfesorLayout({
   children,
@@ -21,21 +28,14 @@ export default async function ProfesorLayout({
 
   return (
     <DesktopOnlyClientGuard>
-      <CollapsibleRightShell
-        portalTitle="Torre de Control"
+      <MoodleTopShell
+        portalTitle="Torre de Control Docente"
+        homeHref="/profesor"
         userName={guard.perfil.nombre}
-        sidebarContent={<ProfesorSidebarNav />}
-        sidebarFooter={
-          <Link
-            href="/privacidad"
-            className="underline-offset-4 hover:text-white hover:underline"
-          >
-            Política de Privacidad
-          </Link>
-        }
+        navItems={TEACHER_NAV}
       >
         {children}
-      </CollapsibleRightShell>
+      </MoodleTopShell>
     </DesktopOnlyClientGuard>
   );
 }
