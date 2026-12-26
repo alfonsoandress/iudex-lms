@@ -4,6 +4,17 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Added
+- Motor de puntuación oficial de oposiciones de Justicia (`+1` acierto, `−0,25` fallo configurable, `0` blanco) y servicio transaccional `evaluation-service.ts` para Tests y Casos Prácticos con ocultación estricta de claves correctas durante el examen (`M4.1`).
+- Endpoints REST protegidos (`GET /api/aula/evaluaciones`, `POST /api/aula/evaluaciones/[id]/intentos`, `PATCH /api/aula/intentos/[id]/respuestas`, `POST /api/aula/intentos/[id]/finalizar`, `POST /api/aula/intentos/[id]/incidencias`) y servicio `integrity-service.ts` con auditoría y congelación automática por umbral (`M4.2`).
+- Catálogo `/aula/evaluaciones` y runner interactivo `/aula/evaluaciones/[id]` con **pantalla dividida para Casos Prácticos** (`enunciado_compartido` fijo a la izquierda + cuestionario a la derecha), autoguardado inmediato y revisión normativa post-entrega (`M4.3`).
+- Monitor pasivo de integridad (`ExamIntegrityMonitor`) sin cámara ni micrófono y **Cuaderno de Preguntas Falladas** (`GET /api/aula/fallos` + `/aula/fallos`) consolidando errores históricos por frecuencia y recencia (`M4.4`).
+
+### Removed
+- Eliminadas las tablas y referencias de flashcards (`drizzle/0003_drop_flashcards.sql`: `flashcards`, `sesiones_flashcards`, `respuestas_flashcards`) para centrar la plataforma en Tests y Casos Prácticos (`M4.1`).
+
 ## [0.4.0] - 2026-12-26
 
 ### Added
