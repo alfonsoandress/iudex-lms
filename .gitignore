@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js / Build outputs
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment variables & secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Local media, database volumes & private academy assets
+/data/
+pgdata/
+*.sql
+*.dump
+*.tar.gz
+
+# Protect against accidental commit of real academy binary materials
+*.mp4
+*.mkv
+*.ts
+*.m3u8
+*.docx
+*.docm
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+pnpm-debug.log*
