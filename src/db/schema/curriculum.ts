@@ -8,6 +8,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { perfiles } from "./identity";
 
 export const tipoMaterialEnum = pgEnum("tipo_material", [
   "pdf",
@@ -123,5 +124,26 @@ export const materiales = pgTable(
       table.estadoVisibilidad,
       table.fechaPublicacion,
     ),
+  ],
+);
+
+export const matriculasBloques = pgTable(
+  "matriculas_bloques",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    perfilId: uuid("perfil_id")
+      .notNull()
+      .references(() => perfiles.id, { onDelete: "cascade" }),
+    bloqueId: uuid("bloque_id")
+      .notNull()
+      .references(() => bloques.id, { onDelete: "cascade" }),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("matriculas_bloques_perfil_bloque_unique_idx").on(
+      table.perfilId,
+      table.bloqueId,
+    ),
+    index("matriculas_bloques_perfil_idx").on(table.perfilId),
   ],
 );

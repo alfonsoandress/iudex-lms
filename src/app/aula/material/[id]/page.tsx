@@ -7,6 +7,7 @@ import { VideoPlayerShell } from "@/components/media/VideoPlayerShell";
 import { bloques, materiales, subtemas, temas } from "@/db/schema/curriculum";
 import { entregasPdf, solicitudesCopiaPdf } from "@/db/schema/operations";
 import { getDb } from "@/db/singleton";
+import { canStudentAccessBloque } from "@/lib/aula/enrollment-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import {
   evaluateCalendarState,
@@ -49,6 +50,15 @@ export default async function AulaMaterialPage({
     .limit(1);
 
   if (!row) {
+    notFound();
+  }
+
+  const enrolled = await canStudentAccessBloque(
+    getDb(),
+    guard.perfil.id,
+    row.bloqueId,
+  );
+  if (!enrolled) {
     notFound();
   }
 

@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
 import { bloques, materiales, subtemas, temas } from "@/db/schema/curriculum";
+import { getAllowedBloqueIdsForStudent } from "@/lib/aula/enrollment-service";
 import {
   evaluateCalendarState,
   formatMadridDateTime,
@@ -59,24 +60,28 @@ export async function getAuthorizedNavigationTree(
   assertAuthorizedActor(actor);
   const isTeacher = actor.rol === "profesor";
 
-  const [allBloques, allTemas, allSubtemas, allMateriales] = await Promise.all([
-    db.select().from(bloques).orderBy(asc(bloques.orden)),
-    db.select().from(temas).orderBy(asc(temas.orden)),
-    db.select().from(subtemas).orderBy(asc(subtemas.orden)),
-    db
-      .select({
-        id: materiales.id,
-        subtemaId: materiales.subtemaId,
-        tipo: materiales.tipo,
-        tituloVisible: materiales.tituloVisible,
-        nombreDescarga: materiales.nombreDescarga,
-        duracionSegundos: materiales.duracionSegundos,
-        estadoVisibilidad: materiales.estadoVisibilidad,
-        fechaPublicacion: materiales.fechaPublicacion,
-      })
-      .from(materiales)
-      .orderBy(asc(materiales.creadoEn)),
-  ]);
+  const [allBloques, allTemas, allSubtemas, allMateriales, allowedBloques] =
+    await Promise.all([
+      db.select().from(bloques).orderBy(asc(bloques.orden)),
+      db.select().from(temas).orderBy(asc(temas.orden)),
+      db.select().from(subtemas).orderBy(asc(subtemas.orden)),
+      db
+        .select({
+          id: materiales.id,
+          subtemaId: materiales.subtemaId,
+          tipo: materiales.tipo,
+          tituloVisible: materiales.tituloVisible,
+          nombreDescarga: materiales.nombreDescarga,
+          duracionSegundos: materiales.duracionSegundos,
+          estadoVisibilidad: materiales.estadoVisibilidad,
+          fechaPublicacion: materiales.fechaPublicacion,
+        })
+        .from(materiales)
+        .orderBy(asc(materiales.creadoEn)),
+      isTeacher
+        ? Promise.resolve(null)
+        : getAllowedBloqueIdsForStudent(db, actor.perfilId),
+    ]);
 
   const materialesBySubtema = new Map<string, NavigationMaterial[]>();
   for (const mat of allMateriales) {
@@ -142,7 +147,12 @@ export async function getAuthorizedNavigationTree(
     temasByBloque.set(tema.bloqueId, list);
   }
 
-  return allBloques.map((bloque) => ({
+  const visibleBloques =
+    allowedBloques === null
+      ? allBloques
+      : allBloques.filter((b) => allowedBloques.has(b.id));
+
+  return visibleBloques.map((bloque) => ({
     id: bloque.id,
     slug: bloque.slug,
     tituloVisible: bloque.tituloVisible,

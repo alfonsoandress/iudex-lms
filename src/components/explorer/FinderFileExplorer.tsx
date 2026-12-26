@@ -591,13 +591,18 @@ export function FinderFileExplorer({
                 return (
                   <div
                     key={folder.id}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-iudex-primary hover:bg-white hover:shadow-sm"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openFolder(folder)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        openFolder(folder);
+                      }
+                    }}
+                    className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-iudex-primary hover:bg-white hover:shadow-sm"
                   >
-                    <button
-                      type="button"
-                      onClick={() => openFolder(folder)}
-                      className="flex w-full cursor-pointer flex-col items-start text-left"
-                    >
+                    <div className="flex w-full flex-col items-start">
                       <div className="flex w-full items-center justify-between">
                         <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-iudex-primary shadow-2xs transition group-hover:border-iudex-primary/40 group-hover:bg-iudex-primary/5">
                           <FolderSvgIcon className="h-6 w-6" />
@@ -612,10 +617,13 @@ export function FinderFileExplorer({
                       <p className="mt-3 line-clamp-2 text-sm font-bold text-slate-900 group-hover:text-iudex-primary">
                         {folder.name}
                       </p>
-                    </button>
+                    </div>
 
                     {isTeacher && folder.fileIds.length > 0 ? (
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-200/80 pt-3">
+                      <div
+                        className="mt-4 flex items-center justify-between border-t border-slate-200/80 pt-3"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <span className="text-[11px] text-slate-500">
                           {allVisible
                             ? "Visible completa"
@@ -695,18 +703,51 @@ export function FinderFileExplorer({
               {currentFiles.map((file) => {
                 const vis = fileVisual(file.tipo);
                 const busy = busyIds.has(file.id);
+
+                if (!isTeacher) {
+                  return (
+                    <Link
+                      key={file.id}
+                      href={`${materialHrefPrefix}/${file.id}`}
+                      className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-iudex-primary hover:shadow-sm"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${vis.tileCls}`}
+                        >
+                          <FileTypeIcon tipo={file.tipo} size="md" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-sm font-semibold text-slate-900 group-hover:text-iudex-primary group-hover:underline">
+                            {file.tituloVisible}
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium text-slate-500">
+                            {vis.label}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-end border-t border-slate-100 pt-3">
+                        <span className="rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition group-hover:bg-iudex-primary-hover">
+                          Abrir {vis.label}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                }
+
                 return (
                   <div
                     key={file.id}
                     className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
-                      isTeacher && !file.visible
+                      !file.visible
                         ? "border-slate-200 bg-slate-50/70 opacity-85"
                         : "border-slate-200 bg-white hover:border-iudex-primary hover:shadow-sm"
                     }`}
                   >
                     <Link
                       href={`${materialHrefPrefix}/${file.id}`}
-                      className="group flex cursor-pointer items-start gap-3"
+                      className="group flex flex-1 cursor-pointer items-start gap-3"
                     >
                       <span
                         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${vis.tileCls}`}
@@ -724,52 +765,41 @@ export function FinderFileExplorer({
                     </Link>
 
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                      {isTeacher ? (
-                        <>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                              file.visible
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-600"
-                            }`}
-                          >
-                            {file.visible ? "Visible" : "Oculto"}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <Link
-                              href={`${materialHrefPrefix}/${file.id}`}
-                              className="text-xs font-medium text-slate-600 hover:text-iudex-primary hover:underline"
-                            >
-                              Ver
-                            </Link>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() =>
-                                void toggleVisibility([file.id], !file.visible)
-                              }
-                              className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                                file.visible
-                                  ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                                  : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
-                              }`}
-                            >
-                              {busy
-                                ? "..."
-                                : file.visible
-                                  ? "Ocultar"
-                                  : "Mostrar"}
-                            </button>
-                          </div>
-                        </>
-                      ) : (
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          file.visible
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-200 text-slate-600"
+                        }`}
+                      >
+                        {file.visible ? "Visible" : "Oculto"}
+                      </span>
+                      <div className="flex items-center gap-2">
                         <Link
                           href={`${materialHrefPrefix}/${file.id}`}
-                          className="ml-auto rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                          className="cursor-pointer text-xs font-medium text-slate-600 hover:text-iudex-primary hover:underline"
                         >
-                          Abrir {vis.label}
+                          Ver
                         </Link>
-                      )}
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void toggleVisibility([file.id], !file.visible)
+                          }
+                          className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                            file.visible
+                              ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                              : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
+                          }`}
+                        >
+                          {busy
+                            ? "..."
+                            : file.visible
+                              ? "Ocultar"
+                              : "Mostrar"}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

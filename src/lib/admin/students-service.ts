@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
+import { bloques, matriculasBloques } from "@/db/schema/curriculum";
 import { autorizacionesAcceso, perfiles } from "@/db/schema/identity";
 
 type Db = DatabaseConnection["db"];
@@ -16,7 +17,15 @@ export interface ManagedStudentItem {
   rol: "alumno" | "profesor";
   estado: EstadoAcceso;
   politicaAceptada: boolean;
+  accesoCursosRestringido: boolean;
+  enrolledBloqueIds: string[];
   creadoEn: Date;
+}
+
+export interface CourseBloqueOption {
+  id: string;
+  slug: string;
+  tituloVisible: string;
 }
 
 function assertTeacher(actor: ActorContext): void {
@@ -26,8 +35,24 @@ function assertTeacher(actor: ActorContext): void {
   }
 }
 
+export async function listAllCourseBloques(
+  db: Db,
+  actor: ActorContext,
+): Promise<CourseBloqueOption[]> {
+  assertTeacher(actor);
+  return db
+    .select({
+      id: bloques.id,
+      slug: bloques.slug,
+      tituloVisible: bloques.tituloVisible,
+    })
+    .from(bloques)
+    .orderBy(asc(bloques.orden));
+}
+
 /**
- * Lists all whitelisted accounts joined with their provisioned profile state.
+ * Lists all whitelisted accounts joined with their provisioned profile state
+ * and course/bloque enrollments.
  */
 export async function listWhitelistAndStudents(
   db: Db,
@@ -35,33 +60,61 @@ export async function listWhitelistAndStudents(
 ): Promise<ManagedStudentItem[]> {
   assertTeacher(actor);
 
-  const rows = await db
-    .select({
-      autorizacionId: autorizacionesAcceso.id,
-      perfilId: perfiles.id,
-      email: autorizacionesAcceso.email,
-      nombrePerfil: perfiles.nombre,
-      dniPerfil: perfiles.dni,
-      rol: autorizacionesAcceso.rolAsignado,
-      estado: autorizacionesAcceso.estado,
-      politicaAceptada: perfiles.politicaAceptada,
-      creadoEn: autorizacionesAcceso.creadoEn,
-    })
-    .from(autorizacionesAcceso)
-    .leftJoin(perfiles, eq(perfiles.email, autorizacionesAcceso.email))
-    .orderBy(asc(autorizacionesAcceso.creadoEn));
+  const [rows, allEnrollments, allBloques] = await Promise.all([
+    db
+      .select({
+        autorizacionId: autorizacionesAcceso.id,
+        perfilId: perfiles.id,
+        email: autorizacionesAcceso.email,
+        nombrePerfil: perfiles.nombre,
+        dniPerfil: perfiles.dni,
+        rol: autorizacionesAcceso.rolAsignado,
+        estado: autorizacionesAcceso.estado,
+        politicaAceptada: perfiles.politicaAceptada,
+        accesoCursosRestringido: perfiles.accesoCursosRestringido,
+        creadoEn: autorizacionesAcceso.creadoEn,
+      })
+      .from(autorizacionesAcceso)
+      .leftJoin(perfiles, eq(perfiles.email, autorizacionesAcceso.email))
+      .orderBy(asc(autorizacionesAcceso.creadoEn)),
+    db
+      .select({
+        perfilId: matriculasBloques.perfilId,
+        bloqueId: matriculasBloques.bloqueId,
+      })
+      .from(matriculasBloques),
+    db.select({ id: bloques.id }).from(bloques),
+  ]);
 
-  return rows.map((row) => ({
-    autorizacionId: row.autorizacionId,
-    perfilId: row.perfilId ?? null,
-    email: row.email,
-    nombre: row.nombrePerfil ?? row.email,
-    dni: row.dniPerfil ?? null,
-    rol: row.rol,
-    estado: row.estado,
-    politicaAceptada: row.politicaAceptada ?? false,
-    creadoEn: row.creadoEn,
-  }));
+  const allBloqueIds = allBloques.map((b) => b.id);
+  const enrolledByPerfil = new Map<string, string[]>();
+  for (const enr of allEnrollments) {
+    const list = enrolledByPerfil.get(enr.perfilId) ?? [];
+    list.push(enr.bloqueId);
+    enrolledByPerfil.set(enr.perfilId, list);
+  }
+
+  return rows.map((row) => {
+    const restricted = row.accesoCursosRestringido ?? false;
+    const enrolledIds =
+      row.perfilId && restricted
+        ? (enrolledByPerfil.get(row.perfilId) ?? [])
+        : allBloqueIds;
+
+    return {
+      autorizacionId: row.autorizacionId,
+      perfilId: row.perfilId ?? null,
+      email: row.email,
+      nombre: row.nombrePerfil ?? row.email,
+      dni: row.dniPerfil ?? null,
+      rol: row.rol,
+      estado: row.estado,
+      politicaAceptada: row.politicaAceptada ?? false,
+      accesoCursosRestringido: restricted,
+      enrolledBloqueIds: enrolledIds,
+      creadoEn: row.creadoEn,
+    };
+  });
 }
 
 /**

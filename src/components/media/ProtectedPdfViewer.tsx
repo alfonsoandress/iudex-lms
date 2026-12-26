@@ -186,13 +186,24 @@ export function ProtectedPdfViewer({
         }
 
         const viewport = page.getViewport({ scale: effectiveScale });
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
+        // Render at physical HiDPI/Retina resolution (up to 2.5x) so small legal
+        // text stays razor-sharp even in fit-to-height or fullscreen modes.
+        const outputScale = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.floor(viewport.width * outputScale);
+        canvas.height = Math.floor(viewport.height * outputScale);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        const transform =
+          outputScale !== 1
+            ? [outputScale, 0, 0, outputScale, 0, 0]
+            : undefined;
 
         const renderTask = page.render({
           canvas,
           canvasContext: context,
           viewport,
+          transform,
         });
         renderTaskCancel = () => renderTask.cancel();
         await renderTask.promise;

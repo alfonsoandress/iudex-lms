@@ -37,6 +37,9 @@ export const perfiles = pgTable(
     activo: boolean("activo").notNull().default(true),
     politicaAceptada: boolean("politica_aceptada").notNull().default(false),
     politicaVersionAceptada: text("politica_version_aceptada"),
+    accesoCursosRestringido: boolean("acceso_cursos_restringido")
+      .notNull()
+      .default(false),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
       .notNull()
