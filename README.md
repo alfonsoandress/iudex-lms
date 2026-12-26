@@ -37,10 +37,36 @@ flowchart LR
 - [Política de Seguridad](SECURITY.md)
 - [Historial de Cambios](CHANGELOG.md)
 
+## Arranque en Desarrollo Local
+
+Requisitos previos: **Node.js 22+**, **pnpm 11+** y **Docker** (Docker Desktop o OrbStack).
+
+```bash
+# 1. Instalar dependencias
+pnpm install
+
+# 2. Copiar plantilla de entorno
+cp .env.example .env.local
+
+# 3. Levantar PostgreSQL 16 y Nginx (X-Accel-Redirect) en local
+docker compose -f docker-compose.dev.yml up -d
+
+# 4. Iniciar la aplicación Next.js
+pnpm dev
+```
+
+- Aplicación directa: `http://localhost:3000`
+- A través de Nginx (con `X-Accel-Redirect` y SSE): `http://localhost:8080`
+- Comprobación de calidad local:
+
+```bash
+pnpm run check:secrets && pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
 ## Estado Actual
 
-- **Hito en curso:** `M0 — Setup, ADRs y CI (v0.1.0)`
-- Las instrucciones de arranque local con dataset sintético (`seed:demo`) se activarán al completar `M0.3`–`M0.5`.
+- **Hito 0 (`v0.1.0`):** Setup, ADRs, Docker Compose local y CI en GitHub Actions.
+- **Siguiente hito (`M1`):** Modelo de datos PostgreSQL 16, migraciones Drizzle, `seed:demo` y pipeline de ingesta Python.
 
 ## Licencia
 
