@@ -59,9 +59,8 @@ export default function PrivacidadPage() {
               </li>
               <li>
                 <strong>Rendimiento académico:</strong> historial de aciertos,
-                fallos y respuestas en simulacros tipo test, casos prácticos y
-                flashcards, así como mensajes internos de tutoría con el
-                profesor.
+                fallos y respuestas en simulacros tipo test y casos prácticos,
+                así como mensajes internos de tutoría con el profesor.
               </li>
               <li>
                 <strong>Seguridad antifraude minimizada:</strong> dirección IP y{" "}

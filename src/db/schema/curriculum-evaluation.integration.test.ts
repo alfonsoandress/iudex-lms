@@ -4,13 +4,10 @@ import { runMigrations } from "../migrate";
 import { bloques, materiales, subtemas, temas } from "./curriculum";
 import {
   evaluaciones,
-  flashcards,
   opcionesRespuesta,
   preguntas,
   respuestasEvaluacion,
-  respuestasFlashcards,
   sesionesEvaluacion,
-  sesionesFlashcards,
 } from "./evaluation";
 import { perfiles } from "./identity";
 
@@ -27,9 +24,6 @@ describe("M1.2 curriculum & evaluation schema (PostgreSQL 16 integration)", () =
   });
 
   beforeEach(async () => {
-    await conn.db.delete(respuestasFlashcards);
-    await conn.db.delete(sesionesFlashcards);
-    await conn.db.delete(flashcards);
     await conn.db.delete(respuestasEvaluacion);
     await conn.db.delete(sesionesEvaluacion);
     await conn.db.delete(opcionesRespuesta);
@@ -195,73 +189,6 @@ describe("M1.2 curriculum & evaluation schema (PostgreSQL 16 integration)", () =
         preguntaId: pregunta!.id,
         opcionId: opcionCorrecta!.id,
         esCorrecta: true,
-      }),
-    ).rejects.toThrow();
-  });
-
-  it("enforces idempotency on flashcard session responses", async () => {
-    const [student] = await conn.db
-      .insert(perfiles)
-      .values({
-        email: "flash@iudex.test",
-        nombre: "Alumno Flash",
-        rol: "alumno",
-      })
-      .returning();
-
-    const [bloque] = await conn.db
-      .insert(bloques)
-      .values({ slug: "proc", tituloVisible: "Procedimiento", orden: 2 })
-      .returning();
-    const [tema] = await conn.db
-      .insert(temas)
-      .values({
-        bloqueId: bloque!.id,
-        slug: "tema-16",
-        tituloVisible: "Tema 16",
-        orden: 1,
-      })
-      .returning();
-    const [subtema] = await conn.db
-      .insert(subtemas)
-      .values({
-        temaId: tema!.id,
-        slug: "ap-1",
-        tituloVisible: "Apartado 1",
-        orden: 1,
-      })
-      .returning();
-
-    const [card] = await conn.db
-      .insert(flashcards)
-      .values({
-        subtemaId: subtema!.id,
-        orden: 1,
-        anverso: "Plazo de contestación en juicio ordinario",
-        reverso: "20 días hábiles (art. 404 LEC)",
-        estadoVisibilidad: "publicado",
-      })
-      .returning();
-
-    const [sesion] = await conn.db
-      .insert(sesionesFlashcards)
-      .values({
-        perfilId: student!.id,
-        subtemaId: subtema!.id,
-      })
-      .returning();
-
-    await conn.db.insert(respuestasFlashcards).values({
-      sesionId: sesion!.id,
-      flashcardId: card!.id,
-      acertada: true,
-    });
-
-    await expect(
-      conn.db.insert(respuestasFlashcards).values({
-        sesionId: sesion!.id,
-        flashcardId: card!.id,
-        acertada: false,
       }),
     ).rejects.toThrow();
   });

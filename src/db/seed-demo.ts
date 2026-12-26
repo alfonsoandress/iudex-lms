@@ -7,7 +7,6 @@ import {
   bloques,
   consentimientosPrivacidad,
   evaluaciones,
-  flashcards,
   materiales,
   mensajesTutoria,
   opcionesRespuesta,
@@ -27,7 +26,6 @@ export interface SeedDemoSummary {
   bloques: number;
   materiales: number;
   evaluaciones: number;
-  flashcards: number;
 }
 
 /**
@@ -400,32 +398,7 @@ export async function seedDemo(
       }
     }
 
-    // 4. Flashcards
-    await db
-      .insert(flashcards)
-      .values([
-        {
-          subtemaId: subtema1!.id,
-          orden: 1,
-          anverso: "Valores superiores del ordenamiento jurídico (Art. 1.1 CE)",
-          reverso: "Libertad, justicia, igualdad y pluralismo político.",
-          referenciaLegal: "Art. 1.1 CE",
-          estadoVisibilidad: "publicado",
-          fechaPublicacion: publishedDate,
-        },
-        {
-          subtemaId: subtema1!.id,
-          orden: 2,
-          anverso: "Forma política del Estado español (Art. 1.3 CE)",
-          reverso: "Monarquía parlamentaria.",
-          referenciaLegal: "Art. 1.3 CE",
-          estadoVisibilidad: "publicado",
-          fechaPublicacion: publishedDate,
-        },
-      ])
-      .onConflictDoNothing({ target: [flashcards.subtemaId, flashcards.orden] });
-
-    // 5. Historical study session, PDF request & tutoring message (idempotent)
+    // 4. Historical study session, PDF request & tutoring message (idempotent)
     await db
       .insert(sesionesEstudio)
       .values({
@@ -482,13 +455,12 @@ export async function seedDemo(
       ]);
     }
 
-    const [allPerfiles, allBloques, allMateriales, allEvaluaciones, allFlashcards] =
+    const [allPerfiles, allBloques, allMateriales, allEvaluaciones] =
       await Promise.all([
         db.select().from(perfiles),
         db.select().from(bloques),
         db.select().from(materiales),
         db.select().from(evaluaciones),
-        db.select().from(flashcards),
       ]);
 
     return {
@@ -496,7 +468,6 @@ export async function seedDemo(
       bloques: allBloques.length,
       materiales: allMateriales.length,
       evaluaciones: allEvaluaciones.length,
-      flashcards: allFlashcards.length,
     };
   } finally {
     await pool.end();
