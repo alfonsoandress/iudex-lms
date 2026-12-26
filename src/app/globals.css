@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --color-iudex-primary: #6b1d3e;
+  --color-iudex-primary-dark: #4f142d;
+  --color-iudex-accent: #c5a059;
+  --color-iudex-surface: #f8fafc;
+  --color-iudex-sidebar: #0f172a;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-iudex-surface);
+    color: #0f172a;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-iudex-accent);
+    outline-offset: 2px;
+  }
+}
