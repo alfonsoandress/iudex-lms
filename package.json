@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "check:secrets": "./scripts/check-no-secrets.sh",
     "test": "vitest run",
     "test:watch": "vitest"
   },
