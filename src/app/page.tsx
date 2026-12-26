@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getPublicEnv } from "@/lib/env/public";
 
 export default function HomePage() {
@@ -32,6 +33,14 @@ export default function HomePage() {
             {NEXT_PUBLIC_ACADEMY_EMAIL}
           </a>
         </div>
+        <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-slate-500">
+          <Link
+            href="/privacidad"
+            className="underline-offset-4 hover:text-iudex-primary hover:underline"
+          >
+            Política de Privacidad y Protección de Datos
+          </Link>
+        </footer>
       </div>
     </main>
   );
