@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AulaSidebarNav } from "@/components/aula/AulaSidebarNav";
 import { RgpdConsentModal } from "@/components/privacy/RgpdConsentModal";
 import {
   DesktopOnlyBlockedScreen,
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
 import { SessionHeartbeatMonitor } from "@/components/sessions/SessionHeartbeatMonitor";
+import { getDb } from "@/db/singleton";
+import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function AulaLayout({ children }: { children: ReactNode }) {
@@ -15,7 +18,6 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
     return <DesktopOnlyBlockedScreen />;
   }
 
-  // Block all Aula UI and child Server Components until explicit RGPD consent is persisted.
   if (!guard.perfil.politicaAceptada) {
     return (
       <DesktopOnlyClientGuard>
@@ -24,19 +26,31 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
     );
   }
 
+  const bloques = await getAuthorizedNavigationTree(getDb(), {
+    perfilId: guard.perfil.id,
+    rol: guard.perfil.rol,
+    activo: guard.perfil.activo,
+    politicaAceptada: guard.perfil.politicaAceptada,
+  });
+
   return (
     <DesktopOnlyClientGuard>
       <div className="flex min-h-screen bg-iudex-surface">
-        <aside className="flex w-72 shrink-0 flex-col justify-between bg-iudex-sidebar p-6 text-slate-100">
-          <div>
+        <aside className="flex h-screen sticky top-0 w-80 shrink-0 flex-col bg-iudex-sidebar p-5 text-slate-100">
+          <div className="border-b border-slate-800 pb-4">
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               IUDEX Academia
             </p>
             <p className="mt-1 text-lg font-bold text-white">Aula Virtual</p>
-            <p className="mt-4 text-xs text-slate-400">{guard.perfil.nombre}</p>
+            <p className="mt-2 truncate text-xs text-slate-300">
+              {guard.perfil.nombre}
+            </p>
             <SessionHeartbeatMonitor />
           </div>
-          <footer className="border-t border-slate-800 pt-4 text-xs text-slate-400">
+
+          <AulaSidebarNav bloques={bloques} />
+
+          <footer className="mt-4 border-t border-slate-800 pt-3 text-[11px] text-slate-400">
             <Link
               href="/privacidad"
               className="underline-offset-4 hover:text-white hover:underline"
@@ -45,7 +59,8 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
             </Link>
           </footer>
         </aside>
-        <div className="flex-1 p-8">{children}</div>
+
+        <div className="min-w-0 flex-1 p-8">{children}</div>
       </div>
     </DesktopOnlyClientGuard>
   );
