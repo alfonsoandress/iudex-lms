@@ -4,6 +4,13 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
+### Added
+- Empaquetado de producción minimalista (`Dockerfile` multi-stage Alpine `output: 'standalone'`, `docker-compose.prod.yml` optimizado para Ubuntu Server 2 GB RAM / 20 GB disco con rotación de logs y `scripts/backup-db.sh`) (`M8.1`).
+- Acceso rápido local exclusivo de desarrollo (`/dev-login` + `POST /api/auth/dev-login`, bloqueado con HTTP 404 en producción) para probar la plataforma al instante como Profesor o Alumna del dataset `seed:demo` (`M8.1`).
+- Documentación operativa completa: `docs/guia_profesor.md` y `docs/runbook_migracion_ubuntu.md` (preparado para la migración futura tras la convocatoria sin tocar Moodle actual) (`M8.1`).
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
