@@ -1,13 +1,13 @@
 {
   "quality-gate": {
-    "enabled": false,
+    "enabled": true,
     "PostToolUse": [
       {
         "matcher": "edit_file|write_file",
         "hooks": [
           {
             "type": "command",
-            "command": "npm run typecheck",
+            "command": "cd .. && pnpm run typecheck >/dev/null",
             "timeout": 30
           }
         ]
@@ -15,14 +15,14 @@
     ]
   },
   "secret-guard": {
-    "enabled": false,
+    "enabled": true,
     "PreToolUse": [
       {
         "matcher": "run_command",
         "hooks": [
           {
             "type": "command",
-            "command": "./scripts/check-no-secrets.sh",
+            "command": "cd .. && ./scripts/check-no-secrets.sh >/dev/null",
             "timeout": 10
           }
         ]
