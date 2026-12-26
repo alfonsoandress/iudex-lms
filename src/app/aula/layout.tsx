@@ -5,6 +5,7 @@ import {
   DesktopOnlyBlockedScreen,
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
+import { SessionHeartbeatMonitor } from "@/components/sessions/SessionHeartbeatMonitor";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function AulaLayout({ children }: { children: ReactNode }) {
@@ -33,6 +34,7 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
             </p>
             <p className="mt-1 text-lg font-bold text-white">Aula Virtual</p>
             <p className="mt-4 text-xs text-slate-400">{guard.perfil.nombre}</p>
+            <SessionHeartbeatMonitor />
           </div>
           <footer className="border-t border-slate-800 pt-4 text-xs text-slate-400">
             <Link
