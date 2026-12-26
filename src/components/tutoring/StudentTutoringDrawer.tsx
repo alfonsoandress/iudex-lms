@@ -17,8 +17,8 @@ export interface StudentTutoringDrawerProps {
 }
 
 /**
- * Collapsible right-side tutoring drawer for students, backed by SSE real-time
- * updates from /api/tutoria/stream.
+ * Tutoring trigger integrated directly inside the student's right sidebar,
+ * opening a real-time 1-on-1 SSE chat panel with the teacher.
  */
 export function StudentTutoringDrawer({
   currentPerfilId,
@@ -133,7 +133,7 @@ export function StudentTutoringDrawer({
   }
 
   return (
-    <>
+    <div className="pt-1">
       <button
         type="button"
         onClick={() => {
@@ -143,24 +143,34 @@ export function StudentTutoringDrawer({
             void markAsRead();
           }
         }}
-        className="fixed right-6 bottom-6 z-40 flex items-center gap-2 rounded-full bg-iudex-primary px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-iudex-primary-hover print:hidden"
+        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+          open
+            ? "bg-iudex-primary text-white"
+            : "border border-slate-700 bg-slate-800/70 text-slate-100 hover:bg-slate-800"
+        }`}
       >
-        <span>Tutoría</span>
-        <span
-          className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-300"}`}
-          title={connected ? "Conectado en tiempo real" : "Reconectando..."}
-        />
+        <span className="flex items-center gap-2">
+          <span
+            className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-300"}`}
+            title={connected ? "Conectado en tiempo real" : "Reconectando..."}
+          />
+          <span>Tutoría con Profesor</span>
+        </span>
         {unreadCount > 0 ? (
           <span className="rounded-full bg-iudex-accent px-2 py-0.5 text-xs font-bold text-slate-950">
             {unreadCount}
           </span>
-        ) : null}
+        ) : (
+          <span className="text-[11px] text-slate-400">
+            {open ? "Abierta" : "Abrir"}
+          </span>
+        )}
       </button>
 
       {open ? (
         <aside
           aria-label="Panel de tutoría con el profesor"
-          className="fixed top-0 right-0 z-50 flex h-screen w-96 flex-col border-l border-slate-200 bg-white shadow-2xl print:hidden"
+          className="fixed top-0 right-80 z-50 flex h-screen w-96 flex-col border-l border-slate-200 bg-white text-slate-900 shadow-2xl print:hidden"
         >
           <header className="flex items-center justify-between border-b border-slate-200 bg-iudex-primary px-5 py-4 text-white">
             <div>
@@ -245,6 +255,6 @@ export function StudentTutoringDrawer({
           </form>
         </aside>
       ) : null}
-    </>
+    </div>
   );
 }
