@@ -17,11 +17,12 @@ export interface ProtectedHlsPlayerProps {
   initialDurationSeconds: number | null;
   watermarkEmail: string;
   watermarkDni: string | null;
+  sourceMode?: "hls" | "mp4";
 }
 
 /**
- * Protected HLS video player with deferred hls.js loading, native Safari HLS fallback,
- * pedagogical speed/skip controls, keyboard shortcuts, and floating user watermark.
+ * Protected video player supporting both fragmented HLS (.m3u8 via hls.js / Safari)
+ * and local MP4 streaming with pedagogical speed/skip controls and user watermark.
  */
 export function ProtectedHlsPlayer({
   materialId,
@@ -29,6 +30,7 @@ export function ProtectedHlsPlayer({
   initialDurationSeconds,
   watermarkEmail,
   watermarkDni,
+  sourceMode = "hls",
 }: ProtectedHlsPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playbackRate, setPlaybackRate] = useState<PlaybackRate>(1);
@@ -45,10 +47,13 @@ export function ProtectedHlsPlayer({
     }
 
     const manifestUrl = `/api/aula/materiales/${encodeURIComponent(materialId)}/hls/index.m3u8`;
+    const mp4Url = `/api/aula/materiales/${encodeURIComponent(materialId)}/archivo`;
     let hlsInstance: Hls | null = null;
     let active = true;
 
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    if (sourceMode === "mp4") {
+      video.src = mp4Url;
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = manifestUrl;
     } else if (Hls.isSupported()) {
       const hls = new Hls({
@@ -105,7 +110,7 @@ export function ProtectedHlsPlayer({
       video.removeAttribute("src");
       video.load();
     };
-  }, [materialId]);
+  }, [materialId, sourceMode]);
 
   useEffect(() => {
     const video = videoRef.current;

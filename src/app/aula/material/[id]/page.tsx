@@ -28,6 +28,7 @@ export default async function AulaMaterialPage({
     .select({
       id: materiales.id,
       tipo: materiales.tipo,
+      claveAlmacenamiento: materiales.claveAlmacenamiento,
       tituloVisible: materiales.tituloVisible,
       nombreDescarga: materiales.nombreDescarga,
       duracionSegundos: materiales.duracionSegundos,
@@ -42,7 +43,10 @@ export default async function AulaMaterialPage({
     notFound();
   }
 
-  const accessState = evaluateCalendarState(material);
+  const isTeacher = guard.perfil.rol === "profesor";
+  const accessState = isTeacher
+    ? "disponible"
+    : evaluateCalendarState(material);
   if (accessState === "oculto") {
     notFound();
   }
@@ -108,17 +112,18 @@ export default async function AulaMaterialPage({
       )[0] ?? null
     : null;
 
+  const isMp4Video = material.claveAlmacenamiento.toLowerCase().endsWith(".mp4");
+
   return (
     <main className="space-y-6">
       <header className="flex items-start justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-            {material.tipo === "video_hls"
-              ? "Vídeo Explicativo HLS"
-              : material.tipo === "esquema"
-                ? "Esquema Visual"
-                : "Temario PDF Protegido"}
-          </p>
+          <Link
+            href={isTeacher ? "/profesor#archivos" : "/aula#archivos"}
+            className="text-xs font-semibold text-iudex-accent hover:underline"
+          >
+            ← Volver al Explorador de Archivos
+          </Link>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-iudex-primary">
             {material.tituloVisible}
           </h1>
@@ -133,22 +138,24 @@ export default async function AulaMaterialPage({
             watermarkEmail={guard.perfil.email}
             watermarkDni={guard.perfil.dni}
           />
-          <PdfCopyRequestPanel
-            materialId={material.id}
-            initialRequest={
-              latestRequest
-                ? {
-                    id: latestRequest.id,
-                    estado: latestRequest.estado,
-                    nombreDescarga: material.nombreDescarga,
-                    motivoRechazo: latestRequest.motivoRechazo,
-                    expiraEnIso: latestRequest.expiraEn
-                      ? latestRequest.expiraEn.toISOString()
-                      : null,
-                  }
-                : null
-            }
-          />
+          {!isTeacher ? (
+            <PdfCopyRequestPanel
+              materialId={material.id}
+              initialRequest={
+                latestRequest
+                  ? {
+                      id: latestRequest.id,
+                      estado: latestRequest.estado,
+                      nombreDescarga: material.nombreDescarga,
+                      motivoRechazo: latestRequest.motivoRechazo,
+                      expiraEnIso: latestRequest.expiraEn
+                        ? latestRequest.expiraEn.toISOString()
+                        : null,
+                    }
+                  : null
+              }
+            />
+          ) : null}
         </>
       ) : (
         <VideoPlayerShell
@@ -158,6 +165,7 @@ export default async function AulaMaterialPage({
           initialDurationSeconds={material.duracionSegundos}
           watermarkEmail={guard.perfil.email}
           watermarkDni={guard.perfil.dni}
+          sourceMode={isMp4Video ? "mp4" : "hls"}
         />
       )}
     </main>

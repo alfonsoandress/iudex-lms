@@ -5,7 +5,9 @@ export class InvalidMediaPathError extends Error {
   }
 }
 
-const SAFE_RELATIVE_PATH_RE = /^[A-Za-z0-9._/-]+$/;
+// Rejects ASCII control characters, backslashes, and unsafe URI delimiters while
+// allowing Unicode Spanish filenames (accents, spaces, parentheses, hyphens).
+const UNSAFE_PATH_CHARS_RE = /[\u0000-\u001F\u007F\\?#:*<>|"']/;
 const SAFE_HLS_SEGMENT_RE = /^[A-Za-z0-9._-]+\.(m3u8|ts|m4s|mp4)$/;
 
 /**
@@ -17,9 +19,7 @@ export function sanitizeRelativeStoragePath(rawPath: string): string {
   if (
     !trimmed ||
     trimmed.startsWith("/") ||
-    trimmed.includes("\\") ||
-    trimmed.includes("\0") ||
-    !SAFE_RELATIVE_PATH_RE.test(trimmed)
+    UNSAFE_PATH_CHARS_RE.test(trimmed)
   ) {
     throw new InvalidMediaPathError("Storage key contains invalid characters");
   }

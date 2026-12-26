@@ -1,4 +1,4 @@
-import { FileExplorerClient } from "@/components/explorer/FileExplorerClient";
+import { FinderFileExplorer } from "@/components/explorer/FinderFileExplorer";
 import { getDb } from "@/db/singleton";
 import { getTeacherFileExplorerTree } from "@/lib/admin/explorer-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
@@ -29,7 +29,7 @@ export default async function ProfesorExploradorPage() {
         </p>
       </header>
 
-      <FileExplorerClient initialTree={tree} mode="teacher" />
+      <FinderFileExplorer initialTree={tree} mode="teacher" />
     </main>
   );
 }

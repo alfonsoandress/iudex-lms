@@ -1,16 +1,19 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { AulaSidebarNav } from "@/components/aula/AulaSidebarNav";
-import { CollapsibleRightShell } from "@/components/layout/CollapsibleRightShell";
+import { MoodleTopShell } from "@/components/layout/MoodleTopShell";
 import { RgpdConsentModal } from "@/components/privacy/RgpdConsentModal";
 import {
   DesktopOnlyBlockedScreen,
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
 import { SessionHeartbeatMonitor } from "@/components/sessions/SessionHeartbeatMonitor";
-import { getDb } from "@/db/singleton";
-import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
+import { StudentTutoringDrawer } from "@/components/tutoring/StudentTutoringDrawer";
 import { requirePortalSession } from "@/lib/auth/route-guard";
+
+const STUDENT_NAV = [
+  { href: "/aula", label: "Inicio del Aula" },
+  { href: "/aula#archivos", label: "Explorador de Archivos" },
+  { href: "/aula#calendario", label: "Calendario" },
+];
 
 export default async function AulaLayout({ children }: { children: ReactNode }) {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
@@ -27,36 +30,22 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
     );
   }
 
-  const bloques = await getAuthorizedNavigationTree(getDb(), {
-    perfilId: guard.perfil.id,
-    rol: guard.perfil.rol,
-    activo: guard.perfil.activo,
-    politicaAceptada: guard.perfil.politicaAceptada,
-  });
-
   return (
     <DesktopOnlyClientGuard>
-      <CollapsibleRightShell
+      <MoodleTopShell
         portalTitle="Aula Virtual"
+        homeHref="/aula"
         userName={guard.perfil.nombre}
-        headerExtra={<SessionHeartbeatMonitor />}
-        sidebarContent={
-          <AulaSidebarNav
-            bloques={bloques}
-            currentPerfilId={guard.perfil.id}
-          />
-        }
-        sidebarFooter={
-          <Link
-            href="/privacidad"
-            className="underline-offset-4 hover:text-white hover:underline"
-          >
-            Política de Privacidad
-          </Link>
+        navItems={STUDENT_NAV}
+        rightExtra={
+          <div className="flex items-center gap-3">
+            <SessionHeartbeatMonitor />
+            <StudentTutoringDrawer currentPerfilId={guard.perfil.id} />
+          </div>
         }
       >
         {children}
-      </CollapsibleRightShell>
+      </MoodleTopShell>
     </DesktopOnlyClientGuard>
   );
 }

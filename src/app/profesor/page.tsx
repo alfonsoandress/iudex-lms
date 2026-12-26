@@ -1,151 +1,133 @@
 import Link from "next/link";
+import { CalendarBoardClient } from "@/components/calendar/CalendarBoardClient";
+import { FinderFileExplorer } from "@/components/explorer/FinderFileExplorer";
 import { getDb } from "@/db/singleton";
 import { getTeacherAnalyticsOverview } from "@/lib/admin/analytics-service";
+import { getTeacherFileExplorerTree } from "@/lib/admin/explorer-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
-import { formatMadridDateTime } from "@/lib/calendar/madrid";
+import { listCalendarEvents } from "@/lib/calendar/events-service";
 
 export default async function ProfesorHomePage() {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
   if (guard.status === "blocked_device") return null;
 
-  const stats = await getTeacherAnalyticsOverview(getDb(), {
+  const actor = {
     perfilId: guard.perfil.id,
     rol: guard.perfil.rol,
     activo: guard.perfil.activo,
     politicaAceptada: guard.perfil.politicaAceptada,
-  });
+  };
+
+  const db = getDb();
+  const [stats, tree, events] = await Promise.all([
+    getTeacherAnalyticsOverview(db, actor),
+    getTeacherFileExplorerTree(db, actor),
+    listCalendarEvents(db, actor),
+  ]);
 
   return (
-    <main className="space-y-8">
-      <header className="border-b border-slate-200 pb-5">
-        <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-          Analítica Académica en Vivo
-        </p>
-        <h1 className="mt-1 text-3xl font-bold text-iudex-primary">
-          Torre de Control Docente
-        </h1>
-      </header>
+    <main className="space-y-10">
+      <section
+        id="inicio"
+        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+              Torre de Control Docente
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-iudex-primary sm:text-3xl">
+              Bienvenido, {guard.perfil.nombre}
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Controla qué carpetas y documentos ven los alumnos y programa las
+              clases en el calendario.
+            </p>
+          </div>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">Alumnos activos</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {stats.alumnosActivos}
-          </p>
-          <p className="mt-1 text-xs text-emerald-700">
-            {stats.alumnosOnlineAhora} en línea ahora
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">
-            Tiempo de estudio acumulado
-          </p>
-          <p className="mt-2 text-2xl font-bold text-iudex-primary">
-            {stats.minutosEstudioTotales} min
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Registrado vía heartbeat
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">
-            Nota media (Tests y Casos)
-          </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {stats.notaMediaSobre10.toFixed(2)} / 10
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {stats.intentosCompletados} exámenes entregados
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-medium text-slate-500">
-            Pendientes de gestión
-          </p>
-          <p className="mt-2 text-2xl font-bold text-iudex-accent">
-            {stats.solicitudesPdfPendientes} PDF · {stats.mensajesNoLeidos} chat
-          </p>
-          <div className="mt-1 flex gap-3 text-xs">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Link
+              href="/profesor/alumnos"
+              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
+            >
+              <p className="text-[11px] font-medium text-slate-500">Alumnos</p>
+              <p className="text-lg font-bold text-slate-900">
+                {stats.alumnosActivos}
+              </p>
+              <p className="text-[10px] text-emerald-700">
+                {stats.alumnosOnlineAhora} en línea
+              </p>
+            </Link>
+            <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
+              <p className="text-[11px] font-medium text-slate-500">Estudio</p>
+              <p className="text-lg font-bold text-iudex-primary">
+                {stats.minutosEstudioTotales}m
+              </p>
+              <p className="text-[10px] text-slate-400">Acumulado</p>
+            </div>
             <Link
               href="/profesor/solicitudes-pdf"
-              className="font-medium text-iudex-primary hover:underline"
+              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
             >
-              Ver cola PDF
+              <p className="text-[11px] font-medium text-slate-500">
+                Copias PDF
+              </p>
+              <p className="text-lg font-bold text-iudex-accent">
+                {stats.solicitudesPdfPendientes}
+              </p>
+              <p className="text-[10px] text-slate-400">Pendientes</p>
             </Link>
             <Link
               href="/profesor/tutoria"
-              className="font-medium text-iudex-primary hover:underline"
+              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
             >
-              Ir a tutoría
+              <p className="text-[11px] font-medium text-slate-500">Tutoría</p>
+              <p className="text-lg font-bold text-iudex-primary">
+                {stats.mensajesNoLeidos}
+              </p>
+              <p className="text-[10px] text-slate-400">Sin leer</p>
             </Link>
           </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-bold text-slate-900">
-            Top 5 preguntas más falladas
+      <section id="archivos" className="scroll-mt-24 space-y-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">
+            Explorador de Archivos (Mostrar / Ocultar a Alumnos)
           </h2>
-          {stats.preguntasMasFalladas.length === 0 ? (
-            <p className="mt-4 text-xs text-slate-500">
-              Sin fallos registrados todavía.
-            </p>
-          ) : (
-            <ul className="mt-4 divide-y divide-slate-100">
-              {stats.preguntasMasFalladas.map((q) => (
-                <li
-                  key={q.preguntaId}
-                  className="flex items-start justify-between gap-3 py-3 text-xs"
-                >
-                  <div>
-                    <p className="font-medium text-slate-900">{q.enunciado}</p>
-                    <p className="mt-0.5 text-slate-500">
-                      {q.evaluacionTitulo}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-red-50 px-2.5 py-0.5 font-semibold text-red-700">
-                    {q.totalFallos} fallos
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          <p className="text-xs text-slate-500">
+            Entra en cualquier carpeta para habilitar o deshabilitar documentos
+            PDF y vídeos de forma instantánea.
+          </p>
+        </div>
+        <FinderFileExplorer initialTree={tree} mode="teacher" />
+      </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="text-base font-bold text-slate-900">
-            Alertas de inactividad (&gt; 7 días)
+      <section id="calendario" className="scroll-mt-24 space-y-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">
+            Calendario Docente y Videoconferencias
           </h2>
-          {stats.alertasInactividad.length === 0 ? (
-            <p className="mt-4 text-xs text-emerald-700">
-              Todos los alumnos activos han estudiado en los últimos 7 días.
-            </p>
-          ) : (
-            <ul className="mt-4 divide-y divide-slate-100">
-              {stats.alertasInactividad.map((al) => (
-                <li
-                  key={al.perfilId}
-                  className="flex items-center justify-between py-3 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">{al.nombre}</p>
-                    <p className="text-slate-500">{al.email}</p>
-                  </div>
-                  <span className="text-amber-700">
-                    {al.ultimoAcceso
-                      ? formatMadridDateTime(al.ultimoAcceso)
-                      : "Sin accesos aún"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+          <p className="text-xs text-slate-500">
+            Solo el profesorado puede añadir o borrar eventos; todos los alumnos
+            verán la agenda actualizada en su Aula.
+          </p>
+        </div>
+        <CalendarBoardClient
+          canEdit={true}
+          initialEvents={events.map((e) => ({
+            id: e.id,
+            titulo: e.titulo,
+            descripcion: e.descripcion,
+            curso: e.curso,
+            fechaInicioIso: e.fechaInicio.toISOString(),
+            fechaFinIso: e.fechaFin ? e.fechaFin.toISOString() : null,
+            enlace: e.enlace,
+            creadoPorNombre: e.creadoPorNombre,
+          }))}
+        />
+      </section>
     </main>
   );
 }
