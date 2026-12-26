@@ -6,6 +6,7 @@ import type {
   ActiveEvaluationSessionPayload,
   CompletedEvaluationReview,
 } from "@/lib/evaluation/evaluation-service";
+import { ExamIntegrityMonitor } from "./ExamIntegrityMonitor";
 
 export interface ExamRunnerClientProps {
   evaluacionId: string;
@@ -40,7 +41,19 @@ export function ExamRunnerClient({
   const [savingQuestionId, setSavingQuestionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmFinalize, setConfirmFinalize] = useState(false);
+  const [incidentCount, setIncidentCount] = useState(0);
+  const [isFrozen, setIsFrozen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleIncidentRecorded = useCallback(
+    (info: { totalIncidents: number; frozen: boolean }) => {
+      setIncidentCount(info.totalIncidents);
+      if (info.frozen) {
+        setIsFrozen(true);
+      }
+    },
+    [],
+  );
 
   const handleStartOrResume = useCallback(async () => {
     setBusy(true);
@@ -342,6 +355,33 @@ export function ExamRunnerClient({
     return null;
   }
 
+  if (isFrozen) {
+    return (
+      <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border border-red-200 bg-white p-8 shadow-sm">
+        <p className="text-xs font-semibold tracking-wider text-red-700 uppercase">
+          Intento Congelado por Control de Integridad
+        </p>
+        <h1 className="text-2xl font-bold text-slate-900">
+          {session.evaluacion.tituloVisible}
+        </h1>
+        <p className="text-sm leading-relaxed text-slate-600">
+          Se han detectado múltiples cambios de pestaña o pérdida de foco
+          durante la realización del examen ({incidentCount} avisos). Por
+          seguridad académica, este intento ha quedado congelado y registrado
+          para revisión del profesor.
+        </p>
+        <div className="pt-2">
+          <Link
+            href="/aula/evaluaciones"
+            className="inline-block rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-iudex-primary-hover"
+          >
+            Volver a Tests y Casos Prácticos
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   const questions = session.preguntas;
   const activeQuestion = questions[currentIndex] ?? questions[0];
   const answeredCount = Object.values(answers).filter((v) => v !== null).length;
@@ -351,6 +391,23 @@ export function ExamRunnerClient({
 
   const examWorkspace = (
     <div className="space-y-5">
+      <ExamIntegrityMonitor
+        sesionId={session.sesionId}
+        active={phase === "active" && !isFrozen}
+        onIncidentRecorded={handleIncidentRecorded}
+      />
+
+      {incidentCount > 0 ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900"
+        >
+          Aviso de integridad: se ha registrado un cambio de pestaña o pérdida
+          de foco ({incidentCount} / 5). Mantén esta pestaña activa hasta
+          finalizar el examen.
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
         <div className="text-xs font-medium text-slate-600">
           Respondidas:{" "}

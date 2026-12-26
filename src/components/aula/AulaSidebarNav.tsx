@@ -58,6 +58,17 @@ export function AulaSidebarNav({ bloques }: { bloques: NavigationBloque[] }) {
           Tests y Casos Prácticos
         </Link>
 
+        <Link
+          href="/aula/fallos"
+          className={`block rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            pathname === "/aula/fallos"
+              ? "bg-iudex-primary text-white"
+              : "text-slate-200 hover:bg-slate-800"
+          }`}
+        >
+          Cuaderno de Fallos
+        </Link>
+
         {bloques.length === 0 ? (
           <p className="px-3 text-xs text-slate-400">
             Aún no hay materiales publicados en tu calendario.
