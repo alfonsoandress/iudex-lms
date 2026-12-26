@@ -18,6 +18,7 @@ build/
 /data/
 pgdata/
 *.sql
+!drizzle/*.sql
 *.dump
 *.tar.gz
 

@@ -22,8 +22,8 @@ if [ -n "$BAD_ENV_FILES" ]; then
   FAILED=1
 fi
 
-# 2. Block private academy binary formats
-BAD_BINARIES="$(printf '%s\n' "$FILES" | grep -iE '\.(mp4|mkv|docx|docm|sql|dump)$' || true)"
+# 2. Block private academy binary formats and raw SQL dumps (allow versioned drizzle/*.sql migrations)
+BAD_BINARIES="$(printf '%s\n' "$FILES" | grep -iE '\.(mp4|mkv|docx|docm|sql|dump)$' | grep -vE '^drizzle/.*\.sql$' || true)"
 if [ -n "$BAD_BINARIES" ]; then
   echo "[secret-guard] ERROR: Private academy binary or dump file detected:" >&2
   printf '%s\n' "$BAD_BINARIES" >&2
