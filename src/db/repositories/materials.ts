@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, lte, or } from "drizzle-orm";
+import { canStudentAccessBloque } from "@/lib/aula/enrollment-service";
 import type { DatabaseConnection } from "../client";
-import { materiales } from "../schema/curriculum";
+import { materiales, subtemas, temas } from "../schema/curriculum";
 import { assertAuthorizedActor, type ActorContext } from "./types";
 
 type Db = DatabaseConnection["db"];
@@ -93,18 +94,31 @@ export async function getAuthorizedMaterialForDelivery(
 ): Promise<MaterialDeliveryDescriptor | null> {
   assertAuthorizedActor(actor);
 
-  const [material] = await db
-    .select()
+  const [row] = await db
+    .select({
+      material: materiales,
+      bloqueId: temas.bloqueId,
+    })
     .from(materiales)
+    .innerJoin(subtemas, eq(subtemas.id, materiales.subtemaId))
+    .innerJoin(temas, eq(temas.id, subtemas.temaId))
     .where(eq(materiales.id, materialId))
     .limit(1);
 
-  if (!material) {
+  if (!row) {
     return null;
   }
 
-  if (actor.rol === "alumno" && !isMaterialVisibleAt(material, now)) {
-    return null;
+  const { material, bloqueId } = row;
+
+  if (actor.rol === "alumno") {
+    if (!isMaterialVisibleAt(material, now)) {
+      return null;
+    }
+    const enrolled = await canStudentAccessBloque(db, actor.perfilId, bloqueId);
+    if (!enrolled) {
+      return null;
+    }
   }
 
   return {

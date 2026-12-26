@@ -37,9 +37,9 @@ export function DynamicWatermarkOverlay({
   const position = WATERMARK_POSITIONS[index] ?? WATERMARK_POSITIONS[0];
   const label = dni ? `${email} · ${dni}` : email;
   const primaryTone =
-    variant === "dark" ? "text-white/30 drop-shadow-sm" : "text-slate-900/20";
+    variant === "dark" ? "text-white/25 drop-shadow-sm" : "text-slate-900/14";
   const secondaryTone =
-    variant === "dark" ? "text-white/25" : "text-iudex-primary/20";
+    variant === "dark" ? "text-white/20" : "text-iudex-primary/14";
 
   return (
     <div

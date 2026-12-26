@@ -1,6 +1,9 @@
 import { StudentsManagerClient } from "@/components/profesor/StudentsManagerClient";
 import { getDb } from "@/db/singleton";
-import { listWhitelistAndStudents } from "@/lib/admin/students-service";
+import {
+  listAllCourseBloques,
+  listWhitelistAndStudents,
+} from "@/lib/admin/students-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function ProfesorAlumnosPage() {
@@ -9,25 +12,36 @@ export default async function ProfesorAlumnosPage() {
     return null;
   }
 
-  const alumnos = await listWhitelistAndStudents(getDb(), {
+  const actor = {
     perfilId: guard.perfil.id,
     rol: guard.perfil.rol,
     activo: guard.perfil.activo,
     politicaAceptada: guard.perfil.politicaAceptada,
-  });
+  };
+
+  const db = getDb();
+  const [alumnos, courses] = await Promise.all([
+    listWhitelistAndStudents(db, actor),
+    listAllCourseBloques(db, actor),
+  ]);
 
   return (
     <main className="space-y-6">
-      <header>
+      <header className="border-b border-slate-200 pb-4">
         <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-          Control de Acceso Cerrado
+          Control de Acceso y Matriculación por Curso
         </p>
         <h1 className="mt-1 text-2xl font-bold text-iudex-primary">
-          Alumnos y Lista Blanca (Whitelist)
+          Alumnos, Lista Blanca y Cursos Permitidos
         </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Autoriza correos de Gmail y elige exactamente a qué cursos/carpetas
+          tiene acceso cada opositor (por ejemplo, ocultar Informática a alumnos
+          de Auxilio Judicial).
+        </p>
       </header>
 
-      <StudentsManagerClient initialStudents={alumnos} />
+      <StudentsManagerClient initialStudents={alumnos} courses={courses} />
     </main>
   );
 }
