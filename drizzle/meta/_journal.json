@@ -15,6 +15,13 @@
       "when": 1798284306766,
       "tag": "0001_giant_freak",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798284438151,
+      "tag": "0002_blushing_wrecking_crew",
+      "breakpoints": true
     }
   ]
 }
