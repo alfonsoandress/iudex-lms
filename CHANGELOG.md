@@ -4,6 +4,12 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+### Added
+- Landing Page pública SEO responsiva en `/` con presentación de Auxilio Judicial y Tramitación Procesal, metodología IUDEX, contacto y acceso Google OAuth (`M7.1`).
+- Motor de notificaciones Telegram Bot API con outbox idempotente (`telegram-service.ts`), endpoint cron `/api/cron/notificaciones` protegido con `CRON_SECRET`, limpieza de temporales PDF y alertas de disco > 80% (`M7.2`).
+
 ## [0.7.0] - 2026-12-26
 
 ### Added
