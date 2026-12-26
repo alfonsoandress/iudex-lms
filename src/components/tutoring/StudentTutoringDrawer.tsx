@@ -143,7 +143,7 @@ export function StudentTutoringDrawer({
             void markAsRead();
           }
         }}
-        className="fixed right-6 bottom-6 z-40 flex items-center gap-2 rounded-full bg-iudex-primary px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-iudex-primary-hover print:hidden"
+        className="fixed right-6 bottom-6 z-40 flex cursor-pointer items-center gap-2 rounded-full bg-iudex-primary px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-iudex-primary-hover print:hidden"
       >
         <span
           className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-300"}`}
@@ -165,7 +165,7 @@ export function StudentTutoringDrawer({
           <header className="flex items-center justify-between border-b border-slate-200 bg-iudex-primary px-5 py-4 text-white">
             <div>
               <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-                Tutoría Privada 1-a-1
+                Tutoría Privada
               </p>
               <h2 className="text-base font-bold">Profesor IUDEX</h2>
             </div>

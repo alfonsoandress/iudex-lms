@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type {
   ExplorerBloqueNode,
   ExplorerFileNode,
+  ExplorerTemaNode,
 } from "@/lib/admin/explorer-service";
 
 export interface FinderFileExplorerProps {
@@ -29,35 +30,131 @@ interface FlatFileMatch {
   breadcrumb: string;
 }
 
+const SYNTHETIC_WRAPPER_NAMES = new Set(["documentos", "archivos"]);
+
+function isFlattenedTema(tema: ExplorerTemaNode): boolean {
+  return (
+    tema.subtemas.length === 1 &&
+    SYNTHETIC_WRAPPER_NAMES.has(
+      tema.subtemas[0]!.tituloVisible.trim().toLowerCase(),
+    )
+  );
+}
+
+function FolderSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M3 6.75A2.25 2.25 0 0 1 5.25 4.5h4.34a2.25 2.25 0 0 1 1.76.85l1.05 1.3a2.25 2.25 0 0 0 1.76.85h4.59A2.25 2.25 0 0 1 21 9.75v7.5A2.25 2.25 0 0 1 18.75 19.5H5.25A2.25 2.25 0 0 1 3 17.25v-10.5Z" />
+    </svg>
+  );
+}
+
+function PdfSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M14 2.75H6.75A2.25 2.25 0 0 0 4.5 5v14a2.25 2.25 0 0 0 2.25 2.25h10.5A2.25 2.25 0 0 0 19.5 19V8.25L14 2.75Z" />
+      <path d="M14 2.75V8.25h5.5" />
+      <path d="M8.5 13h7" />
+      <path d="M8.5 16.5h4.5" />
+    </svg>
+  );
+}
+
+function VideoSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m10 9.5 5 2.5-5 2.5v-5Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function SchemaSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="3.5" y="4" width="6.5" height="5" rx="1" />
+      <rect x="14" y="4" width="6.5" height="5" rx="1" />
+      <rect x="8.75" y="15" width="6.5" height="5" rx="1" />
+      <path d="M6.75 9v2.5h10.5V9M12 11.5V15" />
+    </svg>
+  );
+}
+
+function FileTypeIcon({
+  tipo,
+  size = "md",
+}: {
+  tipo: "pdf" | "video_hls" | "esquema";
+  size?: "sm" | "md";
+}) {
+  const iconCls = size === "sm" ? "h-4 w-4" : "h-6 w-6";
+  if (tipo === "video_hls") return <VideoSvgIcon className={iconCls} />;
+  if (tipo === "esquema") return <SchemaSvgIcon className={iconCls} />;
+  return <PdfSvgIcon className={iconCls} />;
+}
+
 function fileVisual(tipo: "pdf" | "video_hls" | "esquema") {
   if (tipo === "video_hls") {
     return {
-      glyph: "▶",
       label: "Vídeo",
       badgeCls: "bg-indigo-50 text-indigo-700 border-indigo-200",
-      tileCls: "bg-indigo-50 text-indigo-700",
+      tileCls: "bg-indigo-50 text-indigo-700 border border-indigo-100",
     };
   }
   if (tipo === "esquema") {
     return {
-      glyph: "◈",
       label: "Esquema",
       badgeCls: "bg-amber-50 text-amber-800 border-amber-200",
-      tileCls: "bg-amber-50 text-amber-700",
+      tileCls: "bg-amber-50 text-amber-700 border border-amber-100",
     };
   }
   return {
-    glyph: "PDF",
     label: "PDF",
     badgeCls: "bg-rose-50 text-iudex-primary border-rose-200",
-    tileCls: "bg-rose-50 text-iudex-primary",
+    tileCls: "bg-rose-50 text-iudex-primary border border-rose-100",
   };
 }
 
 /**
- * macOS Finder / Windows Explorer style folder navigator (not an indented tree).
- * Users click into folders with a breadcrumb bar, search bar, and grid/list switch.
- * Teachers see all folders/files with instant show/hide controls; students see only visible files.
+ * macOS Finder / Windows Explorer style folder navigator.
+ * Flattens synthetic single-folder wrappers (e.g. "Documentos") automatically,
+ * uses clean vector icons, pointer cursors, and preserves folder URL state.
  */
 export function FinderFileExplorer({
   initialTree,
@@ -80,6 +177,12 @@ export function FinderFileExplorer({
   const [query, setQuery] = useState("");
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
 
+  const isTeacher = mode === "teacher";
+  const materialHrefPrefix = isTeacher
+    ? "/profesor/material"
+    : "/aula/material";
+  const normalizedQuery = query.trim().toLowerCase();
+
   function updatePathState(
     bloqueId: string | null,
     temaId: string | null,
@@ -100,15 +203,13 @@ export function FinderFileExplorer({
       if (subtemaId) url.searchParams.set("subtema", subtemaId);
       else url.searchParams.delete("subtema");
 
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      window.history.replaceState(
+        null,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
     }
   }
-
-  const isTeacher = mode === "teacher";
-  const materialHrefPrefix = isTeacher
-    ? "/profesor/material"
-    : "/aula/material";
-  const normalizedQuery = query.trim().toLowerCase();
 
   async function toggleVisibility(materialIds: string[], visible: boolean) {
     if (!isTeacher || materialIds.length === 0) return;
@@ -153,18 +254,20 @@ export function FinderFileExplorer({
     }
   }
 
-  const activeBloque =
-    tree.find((b) => b.id === selectedBloqueId) ?? null;
+  const activeBloque = tree.find((b) => b.id === selectedBloqueId) ?? null;
   const activeTema =
     activeBloque?.temas.find((t) => t.id === selectedTemaId) ?? null;
-  const activeSubtema =
-    activeTema?.subtemas.find((s) => s.id === selectedSubtemaId) ?? null;
+  const activeTemaFlattened = activeTema ? isFlattenedTema(activeTema) : false;
+  const activeSubtema = activeTemaFlattened
+    ? null
+    : (activeTema?.subtemas.find((s) => s.id === selectedSubtemaId) ?? null);
 
   const searchMatches = useMemo<FlatFileMatch[]>(() => {
     if (!normalizedQuery) return [];
     const results: FlatFileMatch[] = [];
     for (const b of tree) {
       for (const t of b.temas) {
+        const flattened = isFlattenedTema(t);
         for (const s of t.subtemas) {
           for (const f of s.archivos) {
             if (!isTeacher && !f.visible) continue;
@@ -173,7 +276,9 @@ export function FinderFileExplorer({
             if (hay.includes(normalizedQuery)) {
               results.push({
                 file: f,
-                breadcrumb: `${b.tituloVisible} / ${t.tituloVisible} / ${s.tituloVisible}`,
+                breadcrumb: flattened
+                  ? `${b.tituloVisible} / ${t.tituloVisible}`
+                  : `${b.tituloVisible} / ${t.tituloVisible} / ${s.tituloVisible}`,
               });
             }
           }
@@ -222,7 +327,7 @@ export function FinderFileExplorer({
         .filter((f) => isTeacher || f.visibleCount > 0);
     }
 
-    if (!activeSubtema) {
+    if (!activeTemaFlattened && !activeSubtema) {
       return activeTema.subtemas
         .map((s) => {
           const visibleCount = s.archivos.filter((f) => f.visible).length;
@@ -239,12 +344,31 @@ export function FinderFileExplorer({
     }
 
     return [];
-  }, [activeBloque, activeTema, activeSubtema, tree, isTeacher, normalizedQuery]);
+  }, [
+    activeBloque,
+    activeTema,
+    activeTemaFlattened,
+    activeSubtema,
+    tree,
+    isTeacher,
+    normalizedQuery,
+  ]);
 
   const currentFiles: ExplorerFileNode[] = useMemo(() => {
-    if (normalizedQuery || !activeSubtema) return [];
+    if (normalizedQuery) return [];
+    if (activeTemaFlattened && activeTema) {
+      const files = activeTema.subtemas[0]?.archivos ?? [];
+      return files.filter((f) => isTeacher || f.visible);
+    }
+    if (!activeSubtema) return [];
     return activeSubtema.archivos.filter((f) => isTeacher || f.visible);
-  }, [activeSubtema, isTeacher, normalizedQuery]);
+  }, [
+    activeTema,
+    activeTemaFlattened,
+    activeSubtema,
+    isTeacher,
+    normalizedQuery,
+  ]);
 
   function openFolder(folder: FolderEntry) {
     if (folder.level === "bloque") {
@@ -257,16 +381,16 @@ export function FinderFileExplorer({
   }
 
   function goBack() {
-    if (selectedSubtemaId) {
+    if (activeSubtema) {
       updatePathState(selectedBloqueId, selectedTemaId, null);
-    } else if (selectedTemaId) {
+    } else if (activeTema) {
       updatePathState(selectedBloqueId, null, null);
-    } else if (selectedBloqueId) {
+    } else if (activeBloque) {
       updatePathState(null, null, null);
     }
   }
 
-  const atRoot = !selectedBloqueId && !selectedTemaId && !selectedSubtemaId;
+  const atRoot = !activeBloque && !activeTema && !activeSubtema;
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -283,7 +407,7 @@ export function FinderFileExplorer({
                 goBack();
               }
             }}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
+            className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
             ← Atrás
           </button>
@@ -298,7 +422,7 @@ export function FinderFileExplorer({
                 updatePathState(null, null, null);
                 setQuery("");
               }}
-              className={`rounded-md px-2 py-1 hover:bg-slate-200/70 ${
+              className={`cursor-pointer rounded-md px-2 py-1 hover:bg-slate-200/70 ${
                 atRoot ? "font-bold text-iudex-primary" : ""
               }`}
             >
@@ -311,7 +435,7 @@ export function FinderFileExplorer({
                 <button
                   type="button"
                   onClick={() => updatePathState(activeBloque.id, null, null)}
-                  className={`rounded-md px-2 py-1 hover:bg-slate-200/70 ${
+                  className={`cursor-pointer rounded-md px-2 py-1 hover:bg-slate-200/70 ${
                     !activeTema ? "font-bold text-iudex-primary" : ""
                   }`}
                 >
@@ -326,9 +450,13 @@ export function FinderFileExplorer({
                 <button
                   type="button"
                   onClick={() =>
-                    updatePathState(activeBloque?.id ?? null, activeTema.id, null)
+                    updatePathState(
+                      activeBloque?.id ?? null,
+                      activeTema.id,
+                      null,
+                    )
                   }
-                  className={`rounded-md px-2 py-1 hover:bg-slate-200/70 ${
+                  className={`cursor-pointer rounded-md px-2 py-1 hover:bg-slate-200/70 ${
                     !activeSubtema ? "font-bold text-iudex-primary" : ""
                   }`}
                 >
@@ -365,7 +493,7 @@ export function FinderFileExplorer({
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`px-2.5 py-1.5 font-medium ${
+              className={`cursor-pointer px-2.5 py-1.5 font-medium ${
                 viewMode === "grid"
                   ? "bg-iudex-primary text-white"
                   : "text-slate-600 hover:bg-slate-100"
@@ -376,7 +504,7 @@ export function FinderFileExplorer({
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`px-2.5 py-1.5 font-medium ${
+              className={`cursor-pointer px-2.5 py-1.5 font-medium ${
                 viewMode === "list"
                   ? "bg-iudex-primary text-white"
                   : "text-slate-600 hover:bg-slate-100"
@@ -407,9 +535,10 @@ export function FinderFileExplorer({
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${vis.badgeCls}`}
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${vis.badgeCls}`}
                       >
-                        {vis.glyph}
+                        <FileTypeIcon tipo={file.tipo} size="sm" />
+                        {vis.label}
                       </span>
                       <div className="min-w-0">
                         <Link
@@ -431,7 +560,7 @@ export function FinderFileExplorer({
                         onClick={() =>
                           void toggleVisibility([file.id], !file.visible)
                         }
-                        className={`shrink-0 rounded-lg px-3 py-1 text-xs font-semibold ${
+                        className={`shrink-0 cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                           file.visible
                             ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                             : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
@@ -467,11 +596,11 @@ export function FinderFileExplorer({
                     <button
                       type="button"
                       onClick={() => openFolder(folder)}
-                      className="flex flex-col items-start text-left"
+                      className="flex w-full cursor-pointer flex-col items-start text-left"
                     >
                       <div className="flex w-full items-center justify-between">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-2xl">
-                          📁
+                        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-iudex-primary shadow-2xs transition group-hover:border-iudex-primary/40 group-hover:bg-iudex-primary/5">
+                          <FolderSvgIcon className="h-6 w-6" />
                         </span>
                         <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                           {isTeacher
@@ -499,7 +628,7 @@ export function FinderFileExplorer({
                           onClick={() =>
                             void toggleVisibility(folder.fileIds, !allVisible)
                           }
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                             allVisible
                               ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                               : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
@@ -527,9 +656,11 @@ export function FinderFileExplorer({
                     <button
                       type="button"
                       onClick={() => openFolder(folder)}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                     >
-                      <span className="text-xl">📁</span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-iudex-primary">
+                        <FolderSvgIcon className="h-4 w-4" />
+                      </span>
                       <span className="truncate text-sm font-semibold text-slate-900 hover:text-iudex-primary">
                         {folder.name}
                       </span>
@@ -547,7 +678,7 @@ export function FinderFileExplorer({
                           onClick={() =>
                             void toggleVisibility(folder.fileIds, !allVisible)
                           }
-                          className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          className="cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         >
                           {allVisible ? "Ocultar todo" : "Mostrar todo"}
                         </button>
@@ -573,24 +704,24 @@ export function FinderFileExplorer({
                         : "border-slate-200 bg-white hover:border-iudex-primary hover:shadow-sm"
                     }`}
                   >
-                    <div className="flex items-start gap-3">
+                    <Link
+                      href={`${materialHrefPrefix}/${file.id}`}
+                      className="group flex cursor-pointer items-start gap-3"
+                    >
                       <span
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold ${vis.tileCls}`}
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${vis.tileCls}`}
                       >
-                        {vis.glyph}
+                        <FileTypeIcon tipo={file.tipo} size="md" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <Link
-                          href={`${materialHrefPrefix}/${file.id}`}
-                          className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-iudex-primary hover:underline"
-                        >
+                        <p className="line-clamp-2 text-sm font-semibold text-slate-900 group-hover:text-iudex-primary group-hover:underline">
                           {file.tituloVisible}
-                        </Link>
-                        <p className="mt-1 text-[11px] text-slate-500">
+                        </p>
+                        <p className="mt-1 text-[11px] font-medium text-slate-500">
                           {vis.label}
                         </p>
                       </div>
-                    </div>
+                    </Link>
 
                     <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                       {isTeacher ? (
@@ -617,7 +748,7 @@ export function FinderFileExplorer({
                               onClick={() =>
                                 void toggleVisibility([file.id], !file.visible)
                               }
-                              className={`rounded-lg px-3 py-1 text-xs font-semibold transition disabled:opacity-50 ${
+                              className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                                 file.visible
                                   ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                                   : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
@@ -654,19 +785,20 @@ export function FinderFileExplorer({
                     key={file.id}
                     className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <Link
+                      href={`${materialHrefPrefix}/${file.id}`}
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
+                    >
                       <span
-                        className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${vis.badgeCls}`}
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${vis.badgeCls}`}
                       >
-                        {vis.glyph}
+                        <FileTypeIcon tipo={file.tipo} size="sm" />
+                        {vis.label}
                       </span>
-                      <Link
-                        href={`${materialHrefPrefix}/${file.id}`}
-                        className="truncate text-sm font-medium text-slate-900 hover:text-iudex-primary hover:underline"
-                      >
+                      <span className="truncate text-sm font-medium text-slate-900 hover:text-iudex-primary hover:underline">
                         {file.tituloVisible}
-                      </Link>
-                    </div>
+                      </span>
+                    </Link>
 
                     <div className="flex shrink-0 items-center gap-3">
                       {isTeacher ? (
@@ -686,7 +818,7 @@ export function FinderFileExplorer({
                             onClick={() =>
                               void toggleVisibility([file.id], !file.visible)
                             }
-                            className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                            className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {file.visible ? "Ocultar" : "Mostrar"}
                           </button>

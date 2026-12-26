@@ -10,11 +10,14 @@ export interface ProtectedPdfViewerProps {
   watermarkDni: string | null;
 }
 
+type FitMode = "custom" | "fit-width" | "fit-height";
+
 const ZOOM_LEVELS = [0.85, 1, 1.25, 1.5, 1.75] as const;
 
 /**
  * Renders an authorized PDF exclusively onto a virtualized single-page <canvas>
- * with fullscreen mode, instant cached page turns, keyboard shortcuts, and watermark.
+ * with fullscreen mode, fit-to-width / fit-to-height controls, instant cached
+ * page turns, keyboard shortcuts, and nominal watermark.
  */
 export function ProtectedPdfViewer({
   materialId,
@@ -23,6 +26,7 @@ export function ProtectedPdfViewer({
   watermarkDni,
 }: ProtectedPdfViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pdfBytesRef = useRef<{ materialId: string; bytes: Uint8Array } | null>(
     null,
@@ -30,7 +34,9 @@ export function ProtectedPdfViewer({
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState(0);
   const [zoom, setZoom] = useState<number>(1.25);
+  const [fitMode, setFitMode] = useState<FitMode>("custom");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [stageVersion, setStageVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,14 +56,21 @@ export function ProtectedPdfViewer({
 
   useEffect(() => {
     function handleFullscreenChange() {
-      setIsFullscreen(
+      const nextFs =
         document.fullscreenElement === containerRef.current &&
-          containerRef.current !== null,
-      );
+        containerRef.current !== null;
+      setIsFullscreen(nextFs);
+      setStageVersion((v) => v + 1);
+    }
+    function handleResize() {
+      setStageVersion((v) => v + 1);
     }
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
+    window.addEventListener("resize", handleResize);
+    return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   useEffect(() => {
@@ -158,8 +171,21 @@ export function ProtectedPdfViewer({
         const context = canvas.getContext("2d");
         if (!context) return;
 
-        const effectiveZoom = isFullscreen ? Math.max(zoom, 1.4) : zoom;
-        const viewport = page.getViewport({ scale: effectiveZoom });
+        const baseViewport = page.getViewport({ scale: 1 });
+        const stage = stageRef.current;
+        let effectiveScale = zoom;
+
+        if (fitMode === "fit-width" && stage && baseViewport.width > 0) {
+          const availableWidth = Math.max(240, stage.clientWidth - 48);
+          effectiveScale = Math.min(3, Math.max(0.4, availableWidth / baseViewport.width));
+        } else if (fitMode === "fit-height" && stage && baseViewport.height > 0) {
+          const availableHeight = Math.max(240, stage.clientHeight - 48);
+          effectiveScale = Math.min(3, Math.max(0.4, availableHeight / baseViewport.height));
+        } else if (isFullscreen && fitMode === "custom") {
+          effectiveScale = zoom;
+        }
+
+        const viewport = page.getViewport({ scale: effectiveScale });
         canvas.height = viewport.height;
         canvas.width = viewport.width;
 
@@ -191,7 +217,14 @@ export function ProtectedPdfViewer({
       renderTaskCancel?.();
       void destroyDoc?.();
     };
-  }, [materialId, pageNumber, zoom, isFullscreen]);
+  }, [materialId, pageNumber, zoom, fitMode, isFullscreen, stageVersion]);
+
+  const controlButtonCls = (active: boolean) =>
+    active
+      ? "cursor-pointer rounded-md bg-iudex-primary px-2.5 py-1 text-xs font-semibold text-white transition-colors"
+      : isFullscreen
+        ? "cursor-pointer rounded-md border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
+        : "cursor-pointer rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50";
 
   return (
     <div
@@ -216,7 +249,7 @@ export function ProtectedPdfViewer({
             type="button"
             disabled={pageNumber <= 1 || loading}
             onClick={() => setPageNumber((p) => Math.max(p - 1, 1))}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-40 ${
+            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
               isFullscreen
                 ? "border-slate-700 text-slate-100 hover:bg-slate-800"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -231,7 +264,7 @@ export function ProtectedPdfViewer({
             type="button"
             disabled={numPages === 0 || pageNumber >= numPages || loading}
             onClick={() => setPageNumber((p) => Math.min(p + 1, numPages))}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium disabled:opacity-40 ${
+            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
               isFullscreen
                 ? "border-slate-700 text-slate-100 hover:bg-slate-800"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -243,18 +276,34 @@ export function ProtectedPdfViewer({
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setFitMode("fit-width")}
+              className={controlButtonCls(fitMode === "fit-width")}
+            >
+              Ajustar al ancho
+            </button>
+            <button
+              type="button"
+              onClick={() => setFitMode("fit-height")}
+              className={controlButtonCls(fitMode === "fit-height")}
+            >
+              Ajustar al alto
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 border-l border-slate-300/40 pl-2">
             {ZOOM_LEVELS.map((level) => (
               <button
                 key={level}
                 type="button"
-                onClick={() => setZoom(level)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  zoom === level
-                    ? "bg-iudex-primary text-white"
-                    : isFullscreen
-                      ? "border border-slate-700 text-slate-300 hover:bg-slate-800"
-                      : "border border-slate-200 text-slate-600 hover:bg-slate-50"
-                }`}
+                onClick={() => {
+                  setFitMode("custom");
+                  setZoom(level);
+                }}
+                className={controlButtonCls(
+                  fitMode === "custom" && zoom === level,
+                )}
               >
                 {Math.round(level * 100)}%
               </button>
@@ -264,7 +313,7 @@ export function ProtectedPdfViewer({
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
+            className="cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
           >
             {isFullscreen ? "Salir pantalla completa (Esc)" : "⛶ Pantalla completa"}
           </button>
@@ -272,6 +321,7 @@ export function ProtectedPdfViewer({
       </div>
 
       <div
+        ref={stageRef}
         className={`relative flex items-start justify-center overflow-auto rounded-2xl border p-6 shadow-inner ${
           isFullscreen
             ? "flex-1 border-slate-800 bg-slate-900"
@@ -287,7 +337,7 @@ export function ProtectedPdfViewer({
             <canvas
               ref={canvasRef}
               aria-label={`Visor protegido del documento ${title}`}
-              className="block max-w-full"
+              className="block"
             />
             <DynamicWatermarkOverlay email={watermarkEmail} dni={watermarkDni} />
             {loading ? (

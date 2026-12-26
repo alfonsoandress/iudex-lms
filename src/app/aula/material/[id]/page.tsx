@@ -57,9 +57,18 @@ export default async function AulaMaterialPage({
     notFound();
   }
 
+  const isSyntheticWrapper =
+    row.subtemaTitulo.trim().toLowerCase() === "documentos" ||
+    row.subtemaTitulo.trim().toLowerCase() === "archivos";
+
   const bloqueHref = `/aula?bloque=${encodeURIComponent(row.bloqueId)}#archivos`;
   const temaHref = `/aula?bloque=${encodeURIComponent(row.bloqueId)}&tema=${encodeURIComponent(row.temaId)}#archivos`;
-  const parentFolderHref = `/aula?bloque=${encodeURIComponent(row.bloqueId)}&tema=${encodeURIComponent(row.temaId)}&subtema=${encodeURIComponent(row.subtemaId)}#archivos`;
+  const parentFolderHref = isSyntheticWrapper
+    ? temaHref
+    : `/aula?bloque=${encodeURIComponent(row.bloqueId)}&tema=${encodeURIComponent(row.temaId)}&subtema=${encodeURIComponent(row.subtemaId)}#archivos`;
+  const parentFolderName = isSyntheticWrapper
+    ? row.temaTitulo
+    : row.subtemaTitulo;
 
   if (accessState === "proximo") {
     return (
@@ -86,7 +95,7 @@ export default async function AulaMaterialPage({
               href={parentFolderHref}
               className="text-sm font-medium text-iudex-primary underline-offset-4 hover:underline"
             >
-              ← Volver a {row.subtemaTitulo}
+              ← Volver a {parentFolderName}
             </Link>
           </div>
         </section>
@@ -131,7 +140,7 @@ export default async function AulaMaterialPage({
             href={parentFolderHref}
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
           >
-            ← Volver a {row.subtemaTitulo}
+            ← Volver a {parentFolderName}
           </Link>
 
           <nav aria-label="Ruta del archivo" className="flex flex-wrap items-center gap-1">
@@ -146,13 +155,17 @@ export default async function AulaMaterialPage({
             <Link href={temaHref} className="hover:text-iudex-primary hover:underline">
               {row.temaTitulo}
             </Link>
-            <span>/</span>
-            <Link
-              href={parentFolderHref}
-              className="hover:text-iudex-primary hover:underline"
-            >
-              {row.subtemaTitulo}
-            </Link>
+            {!isSyntheticWrapper ? (
+              <>
+                <span>/</span>
+                <Link
+                  href={parentFolderHref}
+                  className="hover:text-iudex-primary hover:underline"
+                >
+                  {row.subtemaTitulo}
+                </Link>
+              </>
+            ) : null}
             <span>/</span>
             <span className="font-semibold text-iudex-primary">
               {row.tituloVisible}
