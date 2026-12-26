@@ -7,6 +7,7 @@ import {
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
 import { SessionHeartbeatMonitor } from "@/components/sessions/SessionHeartbeatMonitor";
+import { StudentTutoringDrawer } from "@/components/tutoring/StudentTutoringDrawer";
 import { getDb } from "@/db/singleton";
 import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
@@ -61,6 +62,7 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
         </aside>
 
         <div className="min-w-0 flex-1 p-8">{children}</div>
+        <StudentTutoringDrawer currentPerfilId={guard.perfil.id} />
       </div>
     </DesktopOnlyClientGuard>
   );
