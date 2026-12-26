@@ -6,13 +6,13 @@ import { useState } from "react";
 const DEMO_ACCOUNTS = [
   {
     label: "Entrar como Profesor (Torre de Control)",
-    email: "profesor@iudex.demo",
+    email: "profesor.demo@iudex.local",
     description:
       "Acceso completo a analítica, gestión de alumnos/whitelist, calendario, cola PDF y tutoría en vivo.",
   },
   {
     label: "Entrar como Alumna (Aula Virtual)",
-    email: "ana.garcia@iudex.demo",
+    email: "ana.demo@iudex.local",
     description:
       "Acceso al Aula Virtual: temarios PDF, vídeos HLS, Tests, Casos Prácticos, Cuaderno de Fallos y Tutoría.",
   },
