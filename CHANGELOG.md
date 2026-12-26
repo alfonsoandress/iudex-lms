@@ -4,6 +4,14 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+- Gestión de alumnos y lista blanca CRUD (`students-service.ts`, `/api/profesor/alumnos`, `/profesor/alumnos`) con sincronización atómica entre `autorizaciones_acceso` y `perfiles` (`M6.1`).
+- Gestor de visibilidad y calendario docente (`calendar-service.ts`, `/api/profesor/calendario`, `/profesor/calendario`) sin subida de binarios (`M6.2`).
+- Motor de estampado PDF forense server-side con `pdf-lib` (`watermark-engine.ts`, concurrencia = 1, marca diagonal, pie forense, token único SHA-256 y limpieza de temporales) y cola docente `/profesor/solicitudes-pdf` (`M6.3`).
+- Dashboard de analítica académica en vivo (`analytics-service.ts`, `/api/profesor/analitica`, `/profesor`) con tiempo de estudio, nota media, top 5 preguntas falladas y alertas de inactividad (`M6.4`).
+
 ## [0.6.0] - 2026-12-26
 
 ### Added
