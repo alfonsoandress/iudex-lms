@@ -4,6 +4,16 @@ Todos los cambios relevantes de **IUDEX Academia (`iudex-lms`)** se documentan e
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Added
+- Motor de calendario docente con zona horaria `Europe/Madrid`, árbol jerárquico autorizado `Bloque -> Tema -> Subtema -> Material` y endpoint `GET /api/aula/navegacion` sin exponer claves internas de disco (`M3.1`).
+- Endpoints protegidos de entrega de medios `GET /api/aula/materiales/[id]/archivo` y `GET /api/aula/materiales/[id]/hls/[segment]` con prevención de *path traversal* y delegación directa a Nginx vía `X-Accel-Redirect` + `Cache-Control: no-store` (`M3.2`).
+- Navegación lateral colapsable en modo oscuro (`slate-900`), elementos futuros bloqueados con fecha de Madrid, dashboard `/aula` y vista `/aula/material/[id]` (`M3.3`).
+- Visor PDF protegido en `<canvas>` (`pdfjs-dist` con carga diferida `next/dynamic`), renderizado página a página, bloqueo de impresión/descarga y marca de agua dinámica con email y DNI (`M3.4`).
+- Reproductor de vídeo HLS protegido (`hls.js` + HLS nativo en Safari con carga diferida), controles pedagógicos (1x–2x, ±10 s, atajos de teclado), limpieza de buffers y marca de agua sobre fondo oscuro (`M3.5`).
+- Flujo de solicitud de copia PDF personalizada (`POST`/`GET /api/aula/solicitudes-pdf`) idempotente y canje atómico de descarga única (`POST /api/aula/solicitudes-pdf/[id]/descarga`) en PostgreSQL 16 con `X-Accel-Redirect` y `nombre_descarga` limpio (`M3.6`).
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
