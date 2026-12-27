@@ -1,9 +1,25 @@
-import { readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { createDb } from "../src/db/client";
 import { runMigrations } from "../src/db/migrate";
 import { bloques, materiales, subtemas, temas } from "../src/db/schema/curriculum";
+
+interface CatalogMapEntry {
+  canonicalKey: string;
+  bloque: string;
+  tema: string;
+  subtema: string;
+  tituloVisible: string;
+  nombreDescarga: string;
+  tipo: "pdf" | "video_hls" | "esquema";
+  sizeBytes?: number;
+}
+
+interface CatalogMapFile {
+  version: number;
+  entries: CatalogMapEntry[];
+}
 
 const DEFAULT_DB_URL =
   process.env.DATABASE_URL ??
@@ -255,15 +271,231 @@ async function indexLocalMedia(sourceDir: string, resetCurriculum: boolean) {
   }
 }
 
-const dirArgIndex = process.argv.indexOf("--dir");
-const sourceDir =
-  (dirArgIndex !== -1 ? process.argv[dirArgIndex + 1] : undefined) ??
-  process.env.MEDIA_ROOT_PATH;
+async function indexFromCatalogMap(
+  mapFilePath: string,
+  mediaRootDir: string,
+  resetCurriculum: boolean,
+) {
+  const absMap = path.resolve(mapFilePath);
+  const absMediaRoot = path.resolve(mediaRootDir);
+  const raw = await readFile(absMap, "utf-8");
+  const parsed = JSON.parse(raw) as CatalogMapFile;
 
-if (!sourceDir) {
-  console.error("Usage: pnpm tsx scripts/index-local-media.ts --dir /path/to/media [--reset]");
-  process.exit(1);
+  if (!Array.isArray(parsed.entries) || parsed.entries.length === 0) {
+    throw new Error(`Catalog map at ${absMap} contains no entries.`);
+  }
+
+  // Verify every canonical file exists on disk before touching PostgreSQL.
+  const verifiedSizes = new Map<string, number>();
+  for (const entry of parsed.entries) {
+    const absFile = path.resolve(absMediaRoot, entry.canonicalKey);
+    if (!absFile.startsWith(absMediaRoot + path.sep)) {
+      throw new Error(`Unsafe canonicalKey outside media root: ${entry.canonicalKey}`);
+    }
+    const fileStat = await stat(absFile);
+    verifiedSizes.set(entry.canonicalKey, fileStat.size);
+  }
+
+  await runMigrations(DEFAULT_DB_URL);
+  const { pool, db } = createDb(DEFAULT_DB_URL);
+
+  try {
+    if (resetCurriculum) {
+      await db.delete(materiales);
+      await db.delete(subtemas);
+      await db.delete(temas);
+      await db.delete(bloques);
+    }
+
+    const bloqueOrder = new Map<string, number>();
+    const temaOrder = new Map<string, number>();
+    const subtemaOrder = new Map<string, number>();
+
+    let inserted = 0;
+    let updated = 0;
+
+    for (const entry of parsed.entries) {
+      const bloqueName = entry.bloque.normalize("NFC");
+      const temaName = entry.tema.normalize("NFC");
+      const subtemaName = entry.subtema.normalize("NFC");
+      const tituloVisible = entry.tituloVisible.normalize("NFC");
+      const nombreDescarga = entry.nombreDescarga.normalize("NFC");
+
+      const bloqueSlug = slugify(bloqueName);
+      if (!bloqueOrder.has(bloqueSlug)) {
+        bloqueOrder.set(bloqueSlug, bloqueOrder.size + 1);
+      }
+
+      await db
+        .insert(bloques)
+        .values({
+          slug: bloqueSlug,
+          tituloVisible: bloqueName,
+          orden: bloqueOrder.get(bloqueSlug)!,
+        })
+        .onConflictDoNothing({ target: bloques.slug });
+
+      const [bloqueRow] = await db
+        .select()
+        .from(bloques)
+        .where(eq(bloques.slug, bloqueSlug))
+        .limit(1);
+      if (!bloqueRow) continue;
+
+      const temaSlug = slugify(temaName);
+      const temaOrderKey = `${bloqueRow.id}:${temaSlug}`;
+      if (!temaOrder.has(temaOrderKey)) {
+        const countForBloque = Array.from(temaOrder.keys()).filter((k) =>
+          k.startsWith(`${bloqueRow.id}:`),
+        ).length;
+        temaOrder.set(temaOrderKey, countForBloque + 1);
+      }
+
+      await db
+        .insert(temas)
+        .values({
+          bloqueId: bloqueRow.id,
+          slug: temaSlug,
+          numeroTema: extractTopicNumber(temaName),
+          tituloVisible: temaName,
+          orden: temaOrder.get(temaOrderKey)!,
+          estadoVisibilidad: "publicado",
+        })
+        .onConflictDoNothing({ target: [temas.bloqueId, temas.slug] });
+
+      const [temaRow] = await db
+        .select()
+        .from(temas)
+        .where(and(eq(temas.bloqueId, bloqueRow.id), eq(temas.slug, temaSlug)))
+        .limit(1);
+      if (!temaRow) continue;
+
+      const subSlug = slugify(subtemaName);
+      const subOrderKey = `${temaRow.id}:${subSlug}`;
+      if (!subtemaOrder.has(subOrderKey)) {
+        const countForTema = Array.from(subtemaOrder.keys()).filter((k) =>
+          k.startsWith(`${temaRow.id}:`),
+        ).length;
+        subtemaOrder.set(subOrderKey, countForTema + 1);
+      }
+
+      await db
+        .insert(subtemas)
+        .values({
+          temaId: temaRow.id,
+          slug: subSlug,
+          tituloVisible: subtemaName,
+          orden: subtemaOrder.get(subOrderKey)!,
+          estadoVisibilidad: "publicado",
+        })
+        .onConflictDoNothing({ target: [subtemas.temaId, subtemas.slug] });
+
+      const [subRow] = await db
+        .select()
+        .from(subtemas)
+        .where(and(eq(subtemas.temaId, temaRow.id), eq(subtemas.slug, subSlug)))
+        .limit(1);
+      if (!subRow) continue;
+
+      const sizeBytes = verifiedSizes.get(entry.canonicalKey) ?? entry.sizeBytes ?? 0;
+
+      // 1. Check if already indexed under canonicalKey
+      const [existingByKey] = await db
+        .select({ id: materiales.id })
+        .from(materiales)
+        .where(eq(materiales.claveAlmacenamiento, entry.canonicalKey))
+        .limit(1);
+
+      if (existingByKey) {
+        await db
+          .update(materiales)
+          .set({
+            subtemaId: subRow.id,
+            tipo: entry.tipo,
+            tituloVisible,
+            nombreDescarga,
+            tamanoBytes: sizeBytes,
+          })
+          .where(eq(materiales.id, existingByKey.id));
+        updated += 1;
+        continue;
+      }
+
+      // 2. Migrate existing row previously indexed from shared/ in place (preserving visibility & IDs)
+      const existingInSubtema = await db
+        .select({
+          id: materiales.id,
+          nombreDescarga: materiales.nombreDescarga,
+          tituloVisible: materiales.tituloVisible,
+        })
+        .from(materiales)
+        .where(eq(materiales.subtemaId, subRow.id));
+
+      const matchedLegacy = existingInSubtema.find(
+        (row) =>
+          row.nombreDescarga.normalize("NFC") === nombreDescarga ||
+          row.tituloVisible.normalize("NFC") === tituloVisible,
+      );
+
+      if (matchedLegacy) {
+        await db
+          .update(materiales)
+          .set({
+            claveAlmacenamiento: entry.canonicalKey,
+            tipo: entry.tipo,
+            tituloVisible,
+            nombreDescarga,
+            tamanoBytes: sizeBytes,
+          })
+          .where(eq(materiales.id, matchedLegacy.id));
+        updated += 1;
+        continue;
+      }
+
+      // 3. Insert fresh material entry
+      await db.insert(materiales).values({
+        subtemaId: subRow.id,
+        tipo: entry.tipo,
+        claveAlmacenamiento: entry.canonicalKey,
+        tituloVisible,
+        nombreDescarga,
+        tamanoBytes: sizeBytes,
+        estadoVisibilidad: "bloqueado",
+      });
+      inserted += 1;
+    }
+
+    console.log(
+      `[index-local-media] Catalog map applied (${bloqueOrder.size} bloques, ${updated} updated, ${inserted} inserted) from ${absMediaRoot}`,
+    );
+  } finally {
+    await pool.end();
+  }
 }
 
+function getArgValue(flag: string): string | undefined {
+  const idx = process.argv.indexOf(flag);
+  return idx !== -1 ? process.argv[idx + 1] : undefined;
+}
+
+const mapFile = getArgValue("--map");
+const mediaRoot = getArgValue("--media-root") ?? process.env.MEDIA_ROOT_PATH;
+const sourceDir = getArgValue("--dir") ?? process.env.MEDIA_ROOT_PATH;
 const resetFlag = process.argv.includes("--reset");
-void indexLocalMedia(sourceDir, resetFlag);
+
+if (mapFile) {
+  if (!mediaRoot) {
+    console.error(
+      "Usage: pnpm tsx scripts/index-local-media.ts --map ../data/media-catalog-map.json --media-root ../lib [--reset]",
+    );
+    process.exit(1);
+  }
+  void indexFromCatalogMap(mapFile, mediaRoot, resetFlag);
+} else if (sourceDir) {
+  void indexLocalMedia(sourceDir, resetFlag);
+} else {
+  console.error(
+    "Usage:\n  pnpm tsx scripts/index-local-media.ts --map ../data/media-catalog-map.json --media-root ../lib [--reset]\n  pnpm tsx scripts/index-local-media.ts --dir /path/to/media [--reset]",
+  );
+  process.exit(1);
+}

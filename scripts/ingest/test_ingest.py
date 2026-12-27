@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from scripts.ingest.caso_practico_parser import parse_caso_practico_text
+from scripts.ingest.export_catalog_map import build_catalog_map
 from scripts.ingest.gift_parser import QuizIntegrityError, parse_gift_text
 from scripts.ingest.media_manifest import (
     build_ffmpeg_hls_command,
@@ -141,6 +142,60 @@ class MediaManifestTests(unittest.TestCase):
 
         sync_cmd = build_rsync_command(Path("/tmp/media"), "user@ubuntu:/data/media/")
         self.assertEqual(sync_cmd[:3], ["rsync", "-avz", "--delete"])
+
+    def test_exports_bijective_catalog_map_between_shared_and_lib(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lib_dir = root / "lib"
+            shared_dir = root / "shared"
+
+            # Synthetic canonical files inside lib/
+            lib_pdf = (
+                lib_dir
+                / "base/docs/volumenI/docs/tema01/docs/apartado01/tema01_apartado01.pdf"
+            )
+            lib_case = lib_dir / "tasks/practicos/docs/caso01/src/caso01_tasks.pdf"
+            lib_mp4 = lib_dir / "video/volumenI/tema01/video01/tema01_video01.mp4"
+            for p, content in [
+                (lib_pdf, b"%PDF-1.7 canonical tema1"),
+                (lib_case, b"%PDF-1.7 canonical caso1"),
+                (lib_mp4, b"synthetic-mp4-video-stream"),
+            ]:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(content)
+
+            # Matching human-readable files inside shared/
+            s_pdf = (
+                shared_dir
+                / "Organización Judicial/Tema 1/Temario/Tema 1 - Apartado 1. Demo.pdf"
+            )
+            s_case = shared_dir / "Casos Prácticos/Tests/Caso Práctico 1.pdf"
+            s_mp4 = shared_dir / "Organización Judicial/Tema 1/Vídeos/Vídeo 1. Demo.mp4"
+            for p, content in [
+                (s_pdf, b"%PDF-1.7 shared copy"),
+                (s_case, b"%PDF-1.7 shared caso"),
+                (s_mp4, b"synthetic-mp4-video-stream"),
+            ]:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(content)
+
+            manifest = build_catalog_map(lib_dir, shared_dir)
+            self.assertEqual(manifest["totalEntries"], 3)
+            by_key = {e["canonicalKey"]: e for e in manifest["entries"]}
+            self.assertEqual(
+                by_key[
+                    "base/docs/volumenI/docs/tema01/docs/apartado01/tema01_apartado01.pdf"
+                ]["tituloVisible"],
+                "Tema 1 - Apartado 1. Demo",
+            )
+            self.assertEqual(
+                by_key["tasks/practicos/docs/caso01/src/caso01_tasks.pdf"]["subtema"],
+                "Documentos",
+            )
+            self.assertEqual(
+                by_key["video/volumenI/tema01/video01/tema01_video01.mp4"]["tipo"],
+                "video_hls",
+            )
 
 
 if __name__ == "__main__":
