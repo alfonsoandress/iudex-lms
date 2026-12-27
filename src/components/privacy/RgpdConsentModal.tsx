@@ -65,16 +65,16 @@ export function RgpdConsentModal({ userName }: { userName: string }) {
 
         <ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-600">
           <li>
-            Registro de horas de entrada, actividad de estudio (heartbeat) y
-            salida para seguimiento docente.
+            Historial de resultados, aciertos y preguntas falladas en simulacros
+            tipo test y casos prácticos para seguimiento académico docente.
           </li>
           <li>
-            Historial de resultados y preguntas falladas en simulacros tipo test
-            y casos prácticos.
+            Mensajes internos de tutoría y solicitudes de copias PDF con marca
+            de agua nominal.
           </li>
           <li>
             Indicadores técnicos minimizados (hashes con sal de IP y navegador)
-            para control de sesión única y prevención de uso compartido.
+            para proteger la autenticación y el uso personal del material.
           </li>
         </ul>
 
@@ -101,8 +101,8 @@ export function RgpdConsentModal({ userName }: { userName: string }) {
           />
           <span className="text-sm text-slate-700">
             He leído la Política de Privacidad y otorgo mi consentimiento
-            explícito para el registro de mis sesiones de estudio y métricas de
-            evaluación.
+            explícito para el tratamiento de mis métricas de evaluación y
+            tutoría académica.
           </span>
         </label>
 

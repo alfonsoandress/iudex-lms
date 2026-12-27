@@ -12,7 +12,6 @@ import {
   opcionesRespuesta,
   perfiles,
   preguntas,
-  sesionesEstudio,
   solicitudesCopiaPdf,
   subtemas,
   temas,
@@ -398,21 +397,7 @@ export async function seedDemo(
       }
     }
 
-    // 4. Historical study session, PDF request & tutoring message (idempotent)
-    await db
-      .insert(sesionesEstudio)
-      .values({
-        perfilId: anaId,
-        tokenHash: "demo-session-ana-completed-01",
-        estado: "cerrada",
-        inicioEn: new Date("2026-02-01T17:00:00+01:00"),
-        ultimoLatidoEn: new Date("2026-02-01T18:30:00+01:00"),
-        finEfectivoEn: new Date("2026-02-01T18:30:00+01:00"),
-        ipHash: "demo-ip-hash",
-        uaHash: "demo-ua-hash",
-      })
-      .onConflictDoNothing({ target: sesionesEstudio.tokenHash });
-
+    // 4. PDF request & tutoring message (idempotent)
     const existingPdfReq = await db
       .select()
       .from(solicitudesCopiaPdf)

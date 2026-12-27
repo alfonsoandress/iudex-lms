@@ -51,20 +51,16 @@ export default async function ProfesorHomePage({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Link
-              href="/profesor/seguimiento"
+              href="/profesor/alumnos"
               className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
             >
-              <p className="text-[11px] font-medium text-slate-500">
-                Seguimiento
-              </p>
+              <p className="text-[11px] font-medium text-slate-500">Alumnos</p>
               <p className="text-lg font-bold text-slate-900">
                 {stats.alumnosActivos}
               </p>
-              <p className="text-[10px] text-emerald-700">
-                {stats.alumnosOnlineAhora} en línea
-              </p>
+              <p className="text-[10px] text-slate-400">Matriculados</p>
             </Link>
             <Link
               href="/profesor/resultados"
@@ -81,16 +77,6 @@ export default async function ProfesorHomePage({
               <p className="text-[10px] text-slate-400">
                 {stats.intentosCompletados} tests
               </p>
-            </Link>
-            <Link
-              href="/profesor/seguimiento"
-              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
-            >
-              <p className="text-[11px] font-medium text-slate-500">Estudio</p>
-              <p className="text-lg font-bold text-iudex-primary">
-                {stats.minutosEstudioTotales}m
-              </p>
-              <p className="text-[10px] text-slate-400">Acumulado</p>
             </Link>
             <Link
               href="/profesor/solicitudes-pdf"

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type DatabaseConnection } from "@/db/client";
 import { runMigrations } from "@/db/migrate";
 import type { ActorContext } from "@/db/repositories/types";
-import { perfiles, sesionesEstudio } from "@/db/schema/identity";
+import { perfiles } from "@/db/schema/identity";
 import {
   listTeacherConversations,
   listThreadMessages,
@@ -17,7 +17,7 @@ const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
   "postgresql://iudex:iudex_dev_password@127.0.0.1:5432/iudex_test";
 
-describe("tutoring-service (asymmetric threads, presence & PG NOTIFY on PostgreSQL 16)", () => {
+describe("tutoring-service (asymmetric threads & PG NOTIFY on PostgreSQL 16)", () => {
   let conn: DatabaseConnection;
   let teacher: ActorContext;
   let studentA: ActorContext;
@@ -73,36 +73,13 @@ describe("tutoring-service (asymmetric threads, presence & PG NOTIFY on PostgreS
       activo: true,
       politicaAceptada: true,
     };
-
-    // Student A has a fresh heartbeat (online); Student B has a stale heartbeat (offline).
-    const now = Date.now();
-    await conn.db.insert(sesionesEstudio).values([
-      {
-        perfilId: studentA.perfilId,
-        tokenHash: `tut-online-${suffix}`,
-        estado: "activa",
-        inicioEn: new Date(now - 60_000),
-        ultimoLatidoEn: new Date(now - 20_000),
-        ipHash: "ip-a",
-        uaHash: "ua-a",
-      },
-      {
-        perfilId: studentB.perfilId,
-        tokenHash: `tut-offline-${suffix}`,
-        estado: "activa",
-        inicioEn: new Date(now - 600_000),
-        ultimoLatidoEn: new Date(now - 240_000),
-        ipHash: "ip-b",
-        uaHash: "ua-b",
-      },
-    ]);
   });
 
   afterAll(async () => {
     await conn.pool.end();
   });
 
-  it("enforces asymmetric isolation, computes online presence, marks read, and emits PG NOTIFY", async () => {
+  it("enforces asymmetric isolation, marks read, and emits PG NOTIFY", async () => {
     const listener = new Client({ connectionString: TEST_DATABASE_URL });
     await listener.connect();
     await listener.query(`LISTEN ${TUTORING_PG_CHANNEL}`);
@@ -136,14 +113,12 @@ describe("tutoring-service (asymmetric threads, presence & PG NOTIFY on PostgreS
       });
       expect(bView).toHaveLength(0);
 
-      // Teacher inbox shows Student A online with 1 unread, Student B offline with 0 unread.
+      // Teacher inbox shows Student A with 1 unread and Student B with 0 unread.
       const inbox = await listTeacherConversations(conn.db, teacher);
       const rowA = inbox.find((c) => c.alumnoId === studentA.perfilId);
       const rowB = inbox.find((c) => c.alumnoId === studentB.perfilId);
 
-      expect(rowA?.online).toBe(true);
       expect(rowA?.noLeidos).toBe(1);
-      expect(rowB?.online).toBe(false);
       expect(rowB?.noLeidos).toBe(0);
 
       // Teacher marks Student A's thread as read and replies.

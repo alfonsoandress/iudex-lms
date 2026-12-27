@@ -20,7 +20,6 @@ export default async function ProfesorTutoriaPage() {
     alumnoId: c.alumnoId,
     nombre: c.nombre,
     email: c.email,
-    online: c.online,
     noLeidos: c.noLeidos,
     ultimoMensaje: c.ultimoMensaje
       ? {

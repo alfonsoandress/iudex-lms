@@ -5,7 +5,6 @@ import {
   DesktopOnlyBlockedScreen,
   DesktopOnlyClientGuard,
 } from "@/components/security/DesktopOnlyGate";
-import { SessionHeartbeatMonitor } from "@/components/sessions/SessionHeartbeatMonitor";
 import { StudentTutoringDrawer } from "@/components/tutoring/StudentTutoringDrawer";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import { getPublicEnv } from "@/lib/env/public";
@@ -49,7 +48,6 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
       >
         {children}
       </MoodleTopShell>
-      <SessionHeartbeatMonitor />
     </DesktopOnlyClientGuard>
   );
 }
