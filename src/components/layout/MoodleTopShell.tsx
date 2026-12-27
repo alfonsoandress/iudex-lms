@@ -10,6 +10,43 @@ export interface TopNavItem {
   label: string;
 }
 
+function SunIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  );
+}
+
+function MoonIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <g transform="translate(1.2 -1.2)">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </g>
+    </svg>
+  );
+}
+
 export interface MoodleTopShellProps {
   portalTitle: string;
   homeHref: string;
@@ -41,6 +78,7 @@ export function MoodleTopShell({
   const [themePreference, setThemePreference] = useState<"light" | "dark">(
     "light",
   );
+  const isDarkPreference = themePreference === "dark";
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -102,73 +140,56 @@ export function MoodleTopShell({
             <button
               type="button"
               role="switch"
-              aria-checked={themePreference === "dark"}
+              aria-checked={isDarkPreference}
               onClick={() =>
                 setThemePreference((prev) =>
                   prev === "light" ? "dark" : "light",
                 )
               }
               aria-label={
-                themePreference === "light"
-                  ? "Preferencia actual: modo claro. Pulsar para seleccionar modo oscuro"
-                  : "Preferencia actual: modo oscuro. Pulsar para seleccionar modo claro"
+                isDarkPreference
+                  ? "Preferencia actual: modo oscuro. Pulsar para cambiar a modo claro"
+                  : "Preferencia actual: modo claro. Pulsar para cambiar a modo oscuro"
               }
               title={
-                themePreference === "light"
-                  ? "Modo claro seleccionado"
-                  : "Modo oscuro seleccionado"
+                isDarkPreference
+                  ? "Modo oscuro seleccionado"
+                  : "Modo claro seleccionado"
               }
-              className={`relative inline-flex h-8 w-[60px] shrink-0 cursor-pointer items-center rounded-full border p-[3px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iudex-accent/70 ${
-                themePreference === "light"
-                  ? "border-iudex-accent/60 bg-iudex-accent/25"
-                  : "border-iudex-accent/40 bg-iudex-primary"
+              className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border p-[3px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iudex-accent/70 ${
+                isDarkPreference
+                  ? "border-iudex-primary bg-iudex-primary"
+                  : "border-slate-700 bg-slate-800 hover:border-slate-600"
               }`}
             >
-              <span className="relative flex h-6 w-full items-center justify-between">
+              <span className="relative block h-6 w-full">
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 left-0 h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-200 ${
-                    themePreference === "light"
-                      ? "translate-x-0"
-                      : "translate-x-[28px]"
+                  className={`pointer-events-none absolute top-0 left-0 flex h-6 w-6 items-center justify-center transition-opacity duration-200 ${
+                    isDarkPreference ? "opacity-80" : "opacity-0"
                   }`}
-                />
-                <span className="relative z-10 flex h-6 w-6 items-center justify-center">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className={`h-3.5 w-3.5 transition-colors ${
-                      themePreference === "light"
-                        ? "text-iudex-primary"
-                        : "text-white/60"
-                    }`}
-                  >
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                  </svg>
+                >
+                  <SunIcon className="h-3.5 w-3.5 text-iudex-accent" />
                 </span>
-                <span className="relative z-10 flex h-6 w-6 items-center justify-center">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className={`h-3.5 w-3.5 transition-colors ${
-                      themePreference === "dark"
-                        ? "text-iudex-primary"
-                        : "text-iudex-accent/80"
-                    }`}
-                  >
-                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                  </svg>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-0 right-0 flex h-6 w-6 items-center justify-center transition-opacity duration-200 ${
+                    isDarkPreference ? "opacity-0" : "opacity-75"
+                  }`}
+                >
+                  <MoonIcon className="h-3.5 w-3.5 text-slate-400" />
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm transition-all duration-200 ${
+                    isDarkPreference ? "left-[calc(100%-1.5rem)]" : "left-0"
+                  }`}
+                >
+                  {isDarkPreference ? (
+                    <MoonIcon className="h-3.5 w-3.5 text-iudex-primary" />
+                  ) : (
+                    <SunIcon className="h-3.5 w-3.5 text-iudex-primary" />
+                  )}
                 </span>
               </span>
             </button>
@@ -177,7 +198,7 @@ export function MoodleTopShell({
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="inline-flex h-8 cursor-pointer items-center rounded-lg border border-slate-700 px-3 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-700 px-3 text-xs font-medium leading-none text-slate-200 transition-colors hover:bg-slate-800 hover:text-white disabled:opacity-50"
             >
               {loggingOut ? "Saliendo..." : "Cerrar sesión"}
             </button>
@@ -187,29 +208,37 @@ export function MoodleTopShell({
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">{children}</div>
 
-      <footer className="mt-8 border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-6 md:grid-cols-3 md:items-start">
-          <div className="md:max-w-xs md:justify-self-start">
-            <div className="flex items-center gap-2.5">
+      <footer className="mt-10 border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-7 md:flex-row md:items-start md:justify-between">
+          <div className="md:max-w-xs">
+            <div className="flex h-7 items-center gap-2.5">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-iudex-primary text-[11px] font-black text-iudex-accent">
                 IX
               </span>
-              <div className="leading-tight">
-                <p className="text-sm font-bold text-white">IUDEX Academia</p>
-                <p className="text-[11px] text-iudex-accent">{portalTitle}</p>
-              </div>
+              <p className="text-sm font-bold text-white">IUDEX Academia</p>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-400">
+            <p className="mt-3 text-xs leading-relaxed text-slate-400">
               Preparación cerrada y personalizada para Auxilio Judicial y
               Tramitación Procesal.
             </p>
+            <p className="mt-1.5 text-[11px] font-medium text-iudex-accent">
+              {portalTitle}
+            </p>
           </div>
 
-          <div className="md:justify-self-center md:text-center">
-            <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-              Navegación rápida
-            </h2>
-            <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs md:justify-center">
+          <div>
+            <div className="flex h-7 items-center">
+              <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+                Navegación
+              </h2>
+            </div>
+            <ul
+              className={
+                navItems.length > 3
+                  ? "mt-3 grid grid-cols-2 gap-x-10 gap-y-2 text-xs"
+                  : "mt-3 space-y-2 text-xs"
+              }
+            >
               {navItems.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -223,11 +252,13 @@ export function MoodleTopShell({
             </ul>
           </div>
 
-          <div className="md:justify-self-end md:text-right">
-            <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-              Contacto y legal
-            </h2>
-            <ul className="mt-2.5 space-y-1.5 text-xs">
+          <div>
+            <div className="flex h-7 items-center">
+              <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+                Contacto y legal
+              </h2>
+            </div>
+            <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <a
                   href={`mailto:${academyEmail}`}
@@ -258,7 +289,7 @@ export function MoodleTopShell({
           </div>
         </div>
 
-        <div className="border-t border-slate-800/80 px-6 py-3">
+        <div className="border-t border-slate-800/80 px-6 py-3.5">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <p>
               © {new Date().getFullYear()} IUDEX Academia · Todos los derechos
