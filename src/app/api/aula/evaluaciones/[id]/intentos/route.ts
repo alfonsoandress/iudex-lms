@@ -4,12 +4,49 @@ import { getDb } from "@/db/singleton";
 import { hmacSha256Hex } from "@/lib/auth/crypto";
 import { getPublicEnv } from "@/lib/env/public";
 import { getServerEnv } from "@/lib/env/server";
-import { startOrResumeEvaluationSession } from "@/lib/evaluation/evaluation-service";
+import {
+  listOwnEvaluationAttempts,
+  startOrResumeEvaluationSession,
+} from "@/lib/evaluation/evaluation-service";
 import { authorizeMediaApiRequest } from "@/lib/media/authorize-request";
 import { recordAuditEvent } from "@/lib/security/audit-service";
 import { isTrustedMutationOrigin } from "@/lib/security/origin-guard";
 
 const IdSchema = z.string().uuid();
+
+/**
+ * Lists the authenticated actor's own attempts for an evaluation.
+ */
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await authorizeMediaApiRequest();
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  const { id } = await context.params;
+  if (!IdSchema.safeParse(id).success) {
+    return NextResponse.json(
+      { error: "invalid_evaluation_id" },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const intentos = await listOwnEvaluationAttempts(getDb(), auth.actor, id);
+  if (intentos === null) {
+    return NextResponse.json(
+      { error: "not_found_or_locked" },
+      { status: 404, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  return NextResponse.json(
+    { intentos },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
+}
 
 /**
  * Starts a new exam attempt or resumes an existing active attempt for the

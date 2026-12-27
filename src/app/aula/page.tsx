@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarBoardClient } from "@/components/calendar/CalendarBoardClient";
 import { FinderFileExplorer } from "@/components/explorer/FinderFileExplorer";
 import { getDb } from "@/db/singleton";
@@ -100,7 +101,7 @@ export default async function AulaHomePage({
             </p>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
               <p className="text-[11px] font-medium text-slate-500">
                 Archivos visibles
@@ -115,6 +116,17 @@ export default async function AulaHomePage({
               </p>
               <p className="text-xl font-bold text-slate-900">{events.length}</p>
             </div>
+            <Link
+              href="/aula/fallos"
+              className="flex flex-col justify-center rounded-xl border border-iudex-primary/20 bg-iudex-primary/5 px-4 py-2.5 text-center transition hover:bg-iudex-primary/10"
+            >
+              <p className="text-[11px] font-semibold text-iudex-primary">
+                Cuaderno de fallos
+              </p>
+              <p className="mt-0.5 text-xs font-medium text-slate-600">
+                Repasar errores →
+              </p>
+            </Link>
           </div>
         </div>
       </section>

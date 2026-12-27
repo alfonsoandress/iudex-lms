@@ -8,9 +8,11 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 import { getPublicEnv } from "@/lib/env/public";
 
 const TEACHER_NAV = [
-  { href: "/profesor", label: "Inicio del Aula" },
-  { href: "/profesor#archivos", label: "Explorador de Archivos" },
+  { href: "/profesor", label: "Inicio" },
+  { href: "/profesor#archivos", label: "Archivos" },
   { href: "/profesor#calendario", label: "Calendario" },
+  { href: "/profesor/resultados", label: "Resultados" },
+  { href: "/profesor/seguimiento", label: "Seguimiento" },
   { href: "/profesor/alumnos", label: "Alumnos" },
   { href: "/profesor/tutoria", label: "Tutoría" },
   { href: "/profesor/solicitudes-pdf", label: "Copias PDF" },
