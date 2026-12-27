@@ -2,12 +2,14 @@ import { and, count, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExamRunnerClient } from "@/components/evaluation/ExamRunnerClient";
+import { bloques, subtemas, temas } from "@/db/schema/curriculum";
 import {
   evaluaciones,
   preguntas,
   sesionesEvaluacion,
 } from "@/db/schema/evaluation";
 import { getDb } from "@/db/singleton";
+import { canStudentAccessBloque } from "@/lib/aula/enrollment-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import {
   evaluateCalendarState,
@@ -36,10 +38,62 @@ export default async function AulaEvaluacionDetailPage({
     notFound();
   }
 
+  if (ev.bloqueId) {
+    const enrolled = await canStudentAccessBloque(
+      db,
+      guard.perfil.id,
+      ev.bloqueId,
+    );
+    if (!enrolled) {
+      notFound();
+    }
+  }
+
   const accessState = evaluateCalendarState(ev);
   if (accessState === "oculto") {
     notFound();
   }
+
+  const folderChain = ev.subtemaId
+    ? (
+        await db
+          .select({
+            subtemaId: subtemas.id,
+            subtemaTitulo: subtemas.tituloVisible,
+            temaId: temas.id,
+            temaTitulo: temas.tituloVisible,
+            bloqueId: bloques.id,
+            bloqueTitulo: bloques.tituloVisible,
+          })
+          .from(subtemas)
+          .innerJoin(temas, eq(temas.id, subtemas.temaId))
+          .innerJoin(bloques, eq(bloques.id, temas.bloqueId))
+          .where(eq(subtemas.id, ev.subtemaId))
+          .limit(1)
+      )[0] ?? null
+    : null;
+
+  const isSyntheticWrapper =
+    folderChain !== null &&
+    (folderChain.subtemaTitulo.trim().toLowerCase() === "documentos" ||
+      folderChain.subtemaTitulo.trim().toLowerCase() === "archivos");
+
+  const bloqueHref = folderChain
+    ? `/aula?bloque=${encodeURIComponent(folderChain.bloqueId)}#archivos`
+    : "/aula#archivos";
+  const temaHref = folderChain
+    ? `/aula?bloque=${encodeURIComponent(folderChain.bloqueId)}&tema=${encodeURIComponent(folderChain.temaId)}#archivos`
+    : "/aula#archivos";
+  const parentFolderHref = folderChain
+    ? isSyntheticWrapper
+      ? temaHref
+      : `/aula?bloque=${encodeURIComponent(folderChain.bloqueId)}&tema=${encodeURIComponent(folderChain.temaId)}&subtema=${encodeURIComponent(folderChain.subtemaId)}#archivos`
+    : "/aula#archivos";
+  const parentFolderName = folderChain
+    ? isSyntheticWrapper
+      ? folderChain.temaTitulo
+      : folderChain.subtemaTitulo
+    : "Explorador de Archivos";
 
   if (accessState === "proximo") {
     return (
@@ -52,7 +106,7 @@ export default async function AulaEvaluacionDetailPage({
             {ev.tituloVisible}
           </h1>
           <p className="mt-4 text-sm text-slate-600">
-            Esta evaluación aún no está desbloqueada. Estará disponible el:
+            Este formulario aún no está desbloqueado. Estará disponible el:
           </p>
           {ev.fechaPublicacion ? (
             <p className="mt-4 inline-block rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900">
@@ -61,10 +115,10 @@ export default async function AulaEvaluacionDetailPage({
           ) : null}
           <div className="mt-8">
             <Link
-              href="/aula/evaluaciones"
+              href={parentFolderHref}
               className="text-sm font-medium text-iudex-primary underline-offset-4 hover:underline"
             >
-              ← Volver a Tests y Casos Prácticos
+              ← Volver a {parentFolderName}
             </Link>
           </div>
         </section>
@@ -91,7 +145,59 @@ export default async function AulaEvaluacionDetailPage({
   ]);
 
   return (
-    <main>
+    <main className="space-y-6">
+      {folderChain ? (
+        <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4 text-xs font-medium text-slate-500">
+          <Link
+            href={parentFolderHref}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            ← Volver a {parentFolderName}
+          </Link>
+
+          <nav
+            aria-label="Ruta del formulario"
+            className="flex flex-wrap items-center gap-1"
+          >
+            <Link
+              href="/aula#archivos"
+              className="hover:text-iudex-primary hover:underline"
+            >
+              Inicio
+            </Link>
+            <span>/</span>
+            <Link
+              href={bloqueHref}
+              className="hover:text-iudex-primary hover:underline"
+            >
+              {folderChain.bloqueTitulo}
+            </Link>
+            <span>/</span>
+            <Link
+              href={temaHref}
+              className="hover:text-iudex-primary hover:underline"
+            >
+              {folderChain.temaTitulo}
+            </Link>
+            {!isSyntheticWrapper ? (
+              <>
+                <span>/</span>
+                <Link
+                  href={parentFolderHref}
+                  className="hover:text-iudex-primary hover:underline"
+                >
+                  {folderChain.subtemaTitulo}
+                </Link>
+              </>
+            ) : null}
+            <span>/</span>
+            <span className="font-semibold text-iudex-primary">
+              {ev.tituloVisible}
+            </span>
+          </nav>
+        </header>
+      ) : null}
+
       <ExamRunnerClient
         evaluacionId={ev.id}
         tituloVisible={ev.tituloVisible}
@@ -99,6 +205,8 @@ export default async function AulaEvaluacionDetailPage({
         instrucciones={ev.instrucciones}
         totalPreguntas={Number(questionCountRow?.total ?? 0)}
         hasActiveAttempt={activeSessions.length > 0}
+        backHref={parentFolderHref}
+        backLabel={`Volver a ${parentFolderName}`}
       />
     </main>
   );

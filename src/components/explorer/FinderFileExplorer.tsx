@@ -19,7 +19,8 @@ export interface FinderFileExplorerProps {
 interface FolderEntry {
   id: string;
   name: string;
-  fileIds: string[];
+  materialIds: string[];
+  evaluacionIds: string[];
   visibleCount: number;
   totalCount: number;
   level: "bloque" | "tema" | "subtema";
@@ -116,36 +117,70 @@ function SchemaSvgIcon({ className }: { className?: string }) {
   );
 }
 
+function FormSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="4" y="3.5" width="16" height="17" rx="2.25" />
+      <path d="M8.5 8.5h7" />
+      <path d="m8 13 1.4 1.4L12 11.8" />
+      <path d="M14 13h2.5" />
+      <path d="m8 17 1.4 1.4L12 15.8" />
+      <path d="M14 17h2.5" />
+    </svg>
+  );
+}
+
 function FileTypeIcon({
   tipo,
   size = "md",
 }: {
-  tipo: "pdf" | "video_hls" | "esquema";
+  tipo: ExplorerFileNode["tipo"];
   size?: "sm" | "md";
 }) {
   const iconCls = size === "sm" ? "h-4 w-4" : "h-6 w-6";
+  if (tipo === "formulario") return <FormSvgIcon className={iconCls} />;
   if (tipo === "video_hls") return <VideoSvgIcon className={iconCls} />;
   if (tipo === "esquema") return <SchemaSvgIcon className={iconCls} />;
   return <PdfSvgIcon className={iconCls} />;
 }
 
-function fileVisual(tipo: "pdf" | "video_hls" | "esquema") {
-  if (tipo === "video_hls") {
+function fileVisual(file: ExplorerFileNode) {
+  if (file.tipo === "formulario") {
+    return {
+      label: file.esCasoPractico ? "Caso Práctico" : "Test interactivo",
+      actionLabel: file.esCasoPractico ? "Realizar caso" : "Realizar test",
+      badgeCls: "bg-emerald-50 text-emerald-800 border-emerald-200",
+      tileCls: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+    };
+  }
+  if (file.tipo === "video_hls") {
     return {
       label: "Vídeo",
+      actionLabel: "Abrir Vídeo",
       badgeCls: "bg-indigo-50 text-indigo-700 border-indigo-200",
       tileCls: "bg-indigo-50 text-indigo-700 border border-indigo-100",
     };
   }
-  if (tipo === "esquema") {
+  if (file.tipo === "esquema") {
     return {
       label: "Esquema",
+      actionLabel: "Abrir Esquema",
       badgeCls: "bg-amber-50 text-amber-800 border-amber-200",
       tileCls: "bg-amber-50 text-amber-700 border border-amber-100",
     };
   }
   return {
     label: "PDF",
+    actionLabel: "Abrir PDF",
     badgeCls: "bg-rose-50 text-iudex-primary border-rose-200",
     tileCls: "bg-rose-50 text-iudex-primary border border-rose-100",
   };
@@ -178,10 +213,18 @@ export function FinderFileExplorer({
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
 
   const isTeacher = mode === "teacher";
-  const materialHrefPrefix = isTeacher
-    ? "/profesor/material"
-    : "/aula/material";
   const normalizedQuery = query.trim().toLowerCase();
+
+  function getItemHref(file: ExplorerFileNode): string {
+    if (file.tipo === "formulario") {
+      return isTeacher
+        ? `/profesor/evaluaciones/${file.id}`
+        : `/aula/evaluaciones/${file.id}`;
+    }
+    return isTeacher
+      ? `/profesor/material/${file.id}`
+      : `/aula/material/${file.id}`;
+  }
 
   function updatePathState(
     bloqueId: string | null,
@@ -211,19 +254,24 @@ export function FinderFileExplorer({
     }
   }
 
-  async function toggleVisibility(materialIds: string[], visible: boolean) {
-    if (!isTeacher || materialIds.length === 0) return;
+  async function toggleVisibility(
+    materialIds: string[],
+    evaluacionIds: string[],
+    visible: boolean,
+  ) {
+    const allIds = [...materialIds, ...evaluacionIds];
+    if (!isTeacher || allIds.length === 0) return;
 
-    setBusyIds((prev) => new Set([...prev, ...materialIds]));
+    setBusyIds((prev) => new Set([...prev, ...allIds]));
     try {
       const res = await fetch("/api/profesor/explorador/visibilidad", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ materialIds, visible }),
+        body: JSON.stringify({ materialIds, evaluacionIds, visible }),
       });
 
       if (res.ok) {
-        const target = new Set(materialIds);
+        const target = new Set(allIds);
         setTree((prev) =>
           prev.map((bloque) => ({
             ...bloque,
@@ -248,9 +296,17 @@ export function FinderFileExplorer({
     } finally {
       setBusyIds((prev) => {
         const next = new Set(prev);
-        for (const id of materialIds) next.delete(id);
+        for (const id of allIds) next.delete(id);
         return next;
       });
+    }
+  }
+
+  function toggleSingleItem(file: ExplorerFileNode, visible: boolean) {
+    if (file.tipo === "formulario") {
+      void toggleVisibility([], [file.id], visible);
+    } else {
+      void toggleVisibility([file.id], [], visible);
     }
   }
 
@@ -301,7 +357,12 @@ export function FinderFileExplorer({
           return {
             id: b.id,
             name: b.tituloVisible,
-            fileIds: allFiles.map((f) => f.id),
+            materialIds: allFiles
+              .filter((f) => f.tipo !== "formulario")
+              .map((f) => f.id),
+            evaluacionIds: allFiles
+              .filter((f) => f.tipo === "formulario")
+              .map((f) => f.id),
             visibleCount,
             totalCount: allFiles.length,
             level: "bloque" as const,
@@ -318,7 +379,12 @@ export function FinderFileExplorer({
           return {
             id: t.id,
             name: t.tituloVisible,
-            fileIds: allFiles.map((f) => f.id),
+            materialIds: allFiles
+              .filter((f) => f.tipo !== "formulario")
+              .map((f) => f.id),
+            evaluacionIds: allFiles
+              .filter((f) => f.tipo === "formulario")
+              .map((f) => f.id),
             visibleCount,
             totalCount: allFiles.length,
             level: "tema" as const,
@@ -334,7 +400,12 @@ export function FinderFileExplorer({
           return {
             id: s.id,
             name: s.tituloVisible,
-            fileIds: s.archivos.map((f) => f.id),
+            materialIds: s.archivos
+              .filter((f) => f.tipo !== "formulario")
+              .map((f) => f.id),
+            evaluacionIds: s.archivos
+              .filter((f) => f.tipo === "formulario")
+              .map((f) => f.id),
             visibleCount,
             totalCount: s.archivos.length,
             level: "subtema" as const,
@@ -481,8 +552,8 @@ export function FinderFileExplorer({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar PDF, vídeo o tema..."
-            className="w-56 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-iudex-primary"
+            placeholder="Buscar PDF, vídeo, test o tema..."
+            className="w-60 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-iudex-primary"
           />
 
           <div
@@ -526,8 +597,9 @@ export function FinderFileExplorer({
           ) : (
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {searchMatches.map(({ file, breadcrumb }) => {
-                const vis = fileVisual(file.tipo);
+                const vis = fileVisual(file);
                 const busy = busyIds.has(file.id);
+                const href = getItemHref(file);
                 return (
                   <li
                     key={file.id}
@@ -542,13 +614,17 @@ export function FinderFileExplorer({
                       </span>
                       <div className="min-w-0">
                         <Link
-                          href={`${materialHrefPrefix}/${file.id}`}
+                          href={href}
                           className="block truncate text-sm font-semibold text-slate-900 hover:text-iudex-primary hover:underline"
                         >
                           {file.tituloVisible}
                         </Link>
                         <p className="truncate text-[11px] text-slate-500">
                           {breadcrumb}
+                          {file.tipo === "formulario" &&
+                          typeof file.totalPreguntas === "number"
+                            ? ` · ${file.totalPreguntas} preguntas`
+                            : ""}
                         </p>
                       </div>
                     </div>
@@ -557,9 +633,7 @@ export function FinderFileExplorer({
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() =>
-                          void toggleVisibility([file.id], !file.visible)
-                        }
+                        onClick={() => toggleSingleItem(file, !file.visible)}
                         className={`shrink-0 cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                           file.visible
                             ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
@@ -570,10 +644,10 @@ export function FinderFileExplorer({
                       </button>
                     ) : (
                       <Link
-                        href={`${materialHrefPrefix}/${file.id}`}
+                        href={href}
                         className="shrink-0 rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
                       >
-                        Abrir
+                        {vis.actionLabel}
                       </Link>
                     )}
                   </li>
@@ -619,7 +693,7 @@ export function FinderFileExplorer({
                       </p>
                     </div>
 
-                    {isTeacher && folder.fileIds.length > 0 ? (
+                    {isTeacher && folder.totalCount > 0 ? (
                       <div
                         className="mt-4 flex items-center justify-between border-t border-slate-200/80 pt-3"
                         onClick={(e) => e.stopPropagation()}
@@ -634,7 +708,11 @@ export function FinderFileExplorer({
                         <button
                           type="button"
                           onClick={() =>
-                            void toggleVisibility(folder.fileIds, !allVisible)
+                            void toggleVisibility(
+                              folder.materialIds,
+                              folder.evaluacionIds,
+                              !allVisible,
+                            )
                           }
                           className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                             allVisible
@@ -680,11 +758,15 @@ export function FinderFileExplorer({
                           ? `${folder.visibleCount}/${folder.totalCount} visibles`
                           : `${folder.visibleCount} archivos`}
                       </span>
-                      {isTeacher && folder.fileIds.length > 0 ? (
+                      {isTeacher && folder.totalCount > 0 ? (
                         <button
                           type="button"
                           onClick={() =>
-                            void toggleVisibility(folder.fileIds, !allVisible)
+                            void toggleVisibility(
+                              folder.materialIds,
+                              folder.evaluacionIds,
+                              !allVisible,
+                            )
                           }
                           className="cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                         >
@@ -701,14 +783,20 @@ export function FinderFileExplorer({
           viewMode === "grid" ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {currentFiles.map((file) => {
-                const vis = fileVisual(file.tipo);
+                const vis = fileVisual(file);
                 const busy = busyIds.has(file.id);
+                const href = getItemHref(file);
+                const metaLabel =
+                  file.tipo === "formulario" &&
+                  typeof file.totalPreguntas === "number"
+                    ? `${vis.label} · ${file.totalPreguntas} preguntas`
+                    : vis.label;
 
                 if (!isTeacher) {
                   return (
                     <Link
                       key={file.id}
-                      href={`${materialHrefPrefix}/${file.id}`}
+                      href={href}
                       className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-iudex-primary hover:shadow-sm"
                     >
                       <div className="flex items-start gap-3">
@@ -722,14 +810,14 @@ export function FinderFileExplorer({
                             {file.tituloVisible}
                           </p>
                           <p className="mt-1 text-[11px] font-medium text-slate-500">
-                            {vis.label}
+                            {metaLabel}
                           </p>
                         </div>
                       </div>
 
                       <div className="mt-4 flex items-center justify-end border-t border-slate-100 pt-3">
                         <span className="rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition group-hover:bg-iudex-primary-hover">
-                          Abrir {vis.label}
+                          {vis.actionLabel}
                         </span>
                       </div>
                     </Link>
@@ -746,7 +834,7 @@ export function FinderFileExplorer({
                     }`}
                   >
                     <Link
-                      href={`${materialHrefPrefix}/${file.id}`}
+                      href={href}
                       className="group flex flex-1 cursor-pointer items-start gap-3"
                     >
                       <span
@@ -759,7 +847,7 @@ export function FinderFileExplorer({
                           {file.tituloVisible}
                         </p>
                         <p className="mt-1 text-[11px] font-medium text-slate-500">
-                          {vis.label}
+                          {metaLabel}
                         </p>
                       </div>
                     </Link>
@@ -776,7 +864,7 @@ export function FinderFileExplorer({
                       </span>
                       <div className="flex items-center gap-2">
                         <Link
-                          href={`${materialHrefPrefix}/${file.id}`}
+                          href={href}
                           className="cursor-pointer text-xs font-medium text-slate-600 hover:text-iudex-primary hover:underline"
                         >
                           Ver
@@ -784,9 +872,7 @@ export function FinderFileExplorer({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() =>
-                            void toggleVisibility([file.id], !file.visible)
-                          }
+                          onClick={() => toggleSingleItem(file, !file.visible)}
                           className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                             file.visible
                               ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
@@ -808,15 +894,16 @@ export function FinderFileExplorer({
           ) : (
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {currentFiles.map((file) => {
-                const vis = fileVisual(file.tipo);
+                const vis = fileVisual(file);
                 const busy = busyIds.has(file.id);
+                const href = getItemHref(file);
                 return (
                   <li
                     key={file.id}
                     className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
                   >
                     <Link
-                      href={`${materialHrefPrefix}/${file.id}`}
+                      href={href}
                       className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
                     >
                       <span
@@ -828,6 +915,12 @@ export function FinderFileExplorer({
                       <span className="truncate text-sm font-medium text-slate-900 hover:text-iudex-primary hover:underline">
                         {file.tituloVisible}
                       </span>
+                      {file.tipo === "formulario" &&
+                      typeof file.totalPreguntas === "number" ? (
+                        <span className="shrink-0 text-xs text-slate-400">
+                          ({file.totalPreguntas} preg.)
+                        </span>
+                      ) : null}
                     </Link>
 
                     <div className="flex shrink-0 items-center gap-3">
@@ -845,9 +938,7 @@ export function FinderFileExplorer({
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() =>
-                              void toggleVisibility([file.id], !file.visible)
-                            }
+                            onClick={() => toggleSingleItem(file, !file.visible)}
                             className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {file.visible ? "Ocultar" : "Mostrar"}
@@ -855,10 +946,10 @@ export function FinderFileExplorer({
                         </>
                       ) : (
                         <Link
-                          href={`${materialHrefPrefix}/${file.id}`}
+                          href={href}
                           className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
                         >
-                          Abrir
+                          {vis.actionLabel}
                         </Link>
                       )}
                     </div>

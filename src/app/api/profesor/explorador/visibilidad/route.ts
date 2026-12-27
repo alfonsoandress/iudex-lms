@@ -9,10 +9,16 @@ import { getPublicEnv } from "@/lib/env/public";
 import { authorizeMediaApiRequest } from "@/lib/media/authorize-request";
 import { isTrustedMutationOrigin } from "@/lib/security/origin-guard";
 
-const ToggleVisibilitySchema = z.object({
-  materialIds: z.array(z.string().uuid()).min(1).max(200),
-  visible: z.boolean(),
-});
+const ToggleVisibilitySchema = z
+  .object({
+    materialIds: z.array(z.string().uuid()).max(1000).default([]),
+    evaluacionIds: z.array(z.string().uuid()).max(1000).default([]),
+    visible: z.boolean(),
+  })
+  .refine(
+    (data) => data.materialIds.length + data.evaluacionIds.length > 0,
+    "At least one materialId or evaluacionId is required",
+  );
 
 export async function GET() {
   const auth = await authorizeMediaApiRequest();

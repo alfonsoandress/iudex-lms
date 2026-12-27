@@ -1,7 +1,8 @@
-import { asc } from "drizzle-orm";
+import { asc, count, isNotNull } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
 import { bloques, materiales, subtemas, temas } from "@/db/schema/curriculum";
+import { evaluaciones, preguntas } from "@/db/schema/evaluation";
 import { getAllowedBloqueIdsForStudent } from "@/lib/aula/enrollment-service";
 import {
   evaluateCalendarState,
@@ -22,12 +23,23 @@ export interface NavigationMaterial {
   fechaPublicacionMadrid: string | null;
 }
 
+export interface NavigationEvaluacion {
+  id: string;
+  tituloVisible: string;
+  esCasoPractico: boolean;
+  totalPreguntas: number;
+  estadoAcceso: CalendarAccessState;
+  fechaPublicacionIso: string | null;
+  fechaPublicacionMadrid: string | null;
+}
+
 export interface NavigationSubtema {
   id: string;
   slug: string;
   tituloVisible: string;
   orden: number;
   materiales: NavigationMaterial[];
+  evaluaciones: NavigationEvaluacion[];
 }
 
 export interface NavigationTema {
@@ -60,28 +72,58 @@ export async function getAuthorizedNavigationTree(
   assertAuthorizedActor(actor);
   const isTeacher = actor.rol === "profesor";
 
-  const [allBloques, allTemas, allSubtemas, allMateriales, allowedBloques] =
-    await Promise.all([
-      db.select().from(bloques).orderBy(asc(bloques.orden)),
-      db.select().from(temas).orderBy(asc(temas.orden)),
-      db.select().from(subtemas).orderBy(asc(subtemas.orden)),
-      db
-        .select({
-          id: materiales.id,
-          subtemaId: materiales.subtemaId,
-          tipo: materiales.tipo,
-          tituloVisible: materiales.tituloVisible,
-          nombreDescarga: materiales.nombreDescarga,
-          duracionSegundos: materiales.duracionSegundos,
-          estadoVisibilidad: materiales.estadoVisibilidad,
-          fechaPublicacion: materiales.fechaPublicacion,
-        })
-        .from(materiales)
-        .orderBy(asc(materiales.creadoEn)),
-      isTeacher
-        ? Promise.resolve(null)
-        : getAllowedBloqueIdsForStudent(db, actor.perfilId),
-    ]);
+  const [
+    allBloques,
+    allTemas,
+    allSubtemas,
+    allMateriales,
+    allEvaluaciones,
+    questionCounts,
+    allowedBloques,
+  ] = await Promise.all([
+    db.select().from(bloques).orderBy(asc(bloques.orden)),
+    db.select().from(temas).orderBy(asc(temas.orden)),
+    db.select().from(subtemas).orderBy(asc(subtemas.orden)),
+    db
+      .select({
+        id: materiales.id,
+        subtemaId: materiales.subtemaId,
+        tipo: materiales.tipo,
+        tituloVisible: materiales.tituloVisible,
+        nombreDescarga: materiales.nombreDescarga,
+        duracionSegundos: materiales.duracionSegundos,
+        estadoVisibilidad: materiales.estadoVisibilidad,
+        fechaPublicacion: materiales.fechaPublicacion,
+      })
+      .from(materiales)
+      .orderBy(asc(materiales.creadoEn)),
+    db
+      .select({
+        id: evaluaciones.id,
+        subtemaId: evaluaciones.subtemaId,
+        tipo: evaluaciones.tipo,
+        tituloVisible: evaluaciones.tituloVisible,
+        estadoVisibilidad: evaluaciones.estadoVisibilidad,
+        fechaPublicacion: evaluaciones.fechaPublicacion,
+      })
+      .from(evaluaciones)
+      .where(isNotNull(evaluaciones.subtemaId))
+      .orderBy(asc(evaluaciones.creadoEn)),
+    db
+      .select({
+        evaluacionId: preguntas.evaluacionId,
+        total: count(preguntas.id),
+      })
+      .from(preguntas)
+      .groupBy(preguntas.evaluacionId),
+    isTeacher
+      ? Promise.resolve(null)
+      : getAllowedBloqueIdsForStudent(db, actor.perfilId),
+  ]);
+
+  const questionCountByEval = new Map<string, number>(
+    questionCounts.map((row) => [row.evaluacionId, Number(row.total)]),
+  );
 
   const materialesBySubtema = new Map<string, NavigationMaterial[]>();
   for (const mat of allMateriales) {
@@ -106,6 +148,29 @@ export async function getAuthorizedNavigationTree(
     materialesBySubtema.set(mat.subtemaId, list);
   }
 
+  const evaluacionesBySubtema = new Map<string, NavigationEvaluacion[]>();
+  for (const ev of allEvaluaciones) {
+    if (!ev.subtemaId) continue;
+    const accessState = evaluateCalendarState(ev, now);
+    if (!isTeacher && accessState === "oculto") {
+      continue;
+    }
+
+    const list = evaluacionesBySubtema.get(ev.subtemaId) ?? [];
+    list.push({
+      id: ev.id,
+      tituloVisible: ev.tituloVisible,
+      esCasoPractico: ev.tipo === "caso_practico",
+      totalPreguntas: questionCountByEval.get(ev.id) ?? 0,
+      estadoAcceso: accessState,
+      fechaPublicacionIso: ev.fechaPublicacion?.toISOString() ?? null,
+      fechaPublicacionMadrid: ev.fechaPublicacion
+        ? formatMadridDateTime(ev.fechaPublicacion)
+        : null,
+    });
+    evaluacionesBySubtema.set(ev.subtemaId, list);
+  }
+
   const subtemasByTema = new Map<string, NavigationSubtema[]>();
   for (const sub of allSubtemas) {
     if (
@@ -122,6 +187,7 @@ export async function getAuthorizedNavigationTree(
       tituloVisible: sub.tituloVisible,
       orden: sub.orden,
       materiales: materialesBySubtema.get(sub.id) ?? [],
+      evaluaciones: evaluacionesBySubtema.get(sub.id) ?? [],
     });
     subtemasByTema.set(sub.temaId, list);
   }

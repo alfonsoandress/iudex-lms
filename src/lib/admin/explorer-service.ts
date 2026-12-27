@@ -1,4 +1,4 @@
-import { asc, inArray } from "drizzle-orm";
+import { asc, count, inArray, isNotNull } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
 import {
@@ -7,16 +7,19 @@ import {
   subtemas,
   temas,
 } from "@/db/schema/curriculum";
+import { evaluaciones, preguntas } from "@/db/schema/evaluation";
 
 type Db = DatabaseConnection["db"];
 
 export interface ExplorerFileNode {
   id: string;
-  tipo: "pdf" | "video_hls" | "esquema";
+  tipo: "pdf" | "video_hls" | "esquema" | "formulario";
   tituloVisible: string;
   nombreDescarga: string;
   visible: boolean;
   estadoVisibilidad: "borrador" | "programado" | "publicado" | "bloqueado";
+  totalPreguntas?: number;
+  esCasoPractico?: boolean;
 }
 
 export interface ExplorerSubtemaNode {
@@ -39,9 +42,9 @@ export interface ExplorerBloqueNode {
 }
 
 /**
- * Returns the full file-explorer tree (Bloque -> Tema -> Carpeta/Subtema -> Archivo)
- * for teachers, showing all uploaded files regardless of visibility state so the
- * teacher can toggle student access on or off instantaneously.
+ * Returns the full file-explorer tree (Bloque -> Tema -> Carpeta/Subtema -> Archivo/Formulario)
+ * for teachers, showing all uploaded materials and interactive tests regardless of visibility
+ * state so the teacher can toggle student access on or off instantaneously.
  */
 export async function getTeacherFileExplorerTree(
   db: Db,
@@ -52,12 +55,41 @@ export async function getTeacherFileExplorerTree(
     throw new Error("Teacher role required");
   }
 
-  const [allBloques, allTemas, allSubtemas, allMateriales] = await Promise.all([
+  const [
+    allBloques,
+    allTemas,
+    allSubtemas,
+    allMateriales,
+    allEvaluaciones,
+    questionCounts,
+  ] = await Promise.all([
     db.select().from(bloques).orderBy(asc(bloques.orden)),
     db.select().from(temas).orderBy(asc(temas.orden)),
     db.select().from(subtemas).orderBy(asc(subtemas.orden)),
     db.select().from(materiales).orderBy(asc(materiales.creadoEn)),
+    db
+      .select({
+        id: evaluaciones.id,
+        subtemaId: evaluaciones.subtemaId,
+        tipo: evaluaciones.tipo,
+        tituloVisible: evaluaciones.tituloVisible,
+        estadoVisibilidad: evaluaciones.estadoVisibilidad,
+      })
+      .from(evaluaciones)
+      .where(isNotNull(evaluaciones.subtemaId))
+      .orderBy(asc(evaluaciones.creadoEn)),
+    db
+      .select({
+        evaluacionId: preguntas.evaluacionId,
+        total: count(preguntas.id),
+      })
+      .from(preguntas)
+      .groupBy(preguntas.evaluacionId),
   ]);
+
+  const questionCountByEval = new Map<string, number>(
+    questionCounts.map((row) => [row.evaluacionId, Number(row.total)]),
+  );
 
   const filesBySubtema = new Map<string, ExplorerFileNode[]>();
   for (const m of allMateriales) {
@@ -71,6 +103,22 @@ export async function getTeacherFileExplorerTree(
       estadoVisibilidad: m.estadoVisibilidad,
     });
     filesBySubtema.set(m.subtemaId, list);
+  }
+
+  for (const ev of allEvaluaciones) {
+    if (!ev.subtemaId) continue;
+    const list = filesBySubtema.get(ev.subtemaId) ?? [];
+    list.push({
+      id: ev.id,
+      tipo: "formulario",
+      tituloVisible: ev.tituloVisible,
+      nombreDescarga: ev.tituloVisible,
+      visible: ev.estadoVisibilidad === "publicado",
+      estadoVisibilidad: ev.estadoVisibilidad,
+      totalPreguntas: questionCountByEval.get(ev.id) ?? 0,
+      esCasoPractico: ev.tipo === "caso_practico",
+    });
+    filesBySubtema.set(ev.subtemaId, list);
   }
 
   const subtemasByTema = new Map<string, ExplorerSubtemaNode[]>();
@@ -104,34 +152,58 @@ export async function getTeacherFileExplorerTree(
 }
 
 /**
- * Toggles visibility (publicado vs bloqueado) for one or more materials in a
- * single atomic update. Publishing clears future fechaPublicacion so students
- * see the file immediately.
+ * Toggles visibility (publicado vs bloqueado) for one or more materials and/or
+ * interactive evaluations in an atomic batch update.
  */
 export async function setMaterialsVisibilityBatch(
   db: Db,
   actor: ActorContext,
-  params: { materialIds: string[]; visible: boolean },
+  params: {
+    materialIds?: string[];
+    evaluacionIds?: string[];
+    visible: boolean;
+  },
 ): Promise<{ updatedCount: number }> {
   assertAuthorizedActor(actor);
   if (actor.rol !== "profesor") {
     throw new Error("Teacher role required");
   }
 
-  if (params.materialIds.length === 0) {
+  const materialIds = params.materialIds ?? [];
+  const evaluacionIds = params.evaluacionIds ?? [];
+
+  if (materialIds.length === 0 && evaluacionIds.length === 0) {
     return { updatedCount: 0 };
   }
 
   const now = new Date();
-  const updated = await db
-    .update(materiales)
-    .set({
-      estadoVisibilidad: params.visible ? "publicado" : "bloqueado",
-      fechaPublicacion: params.visible ? now : null,
-      actualizadoEn: now,
-    })
-    .where(inArray(materiales.id, params.materialIds))
-    .returning({ id: materiales.id });
+  let updatedCount = 0;
 
-  return { updatedCount: updated.length };
+  if (materialIds.length > 0) {
+    const updatedMats = await db
+      .update(materiales)
+      .set({
+        estadoVisibilidad: params.visible ? "publicado" : "bloqueado",
+        fechaPublicacion: params.visible ? now : null,
+        actualizadoEn: now,
+      })
+      .where(inArray(materiales.id, materialIds))
+      .returning({ id: materiales.id });
+    updatedCount += updatedMats.length;
+  }
+
+  if (evaluacionIds.length > 0) {
+    const updatedEvals = await db
+      .update(evaluaciones)
+      .set({
+        estadoVisibilidad: params.visible ? "publicado" : "bloqueado",
+        fechaPublicacion: params.visible ? now : null,
+        actualizadoEn: now,
+      })
+      .where(inArray(evaluaciones.id, evaluacionIds))
+      .returning({ id: evaluaciones.id });
+    updatedCount += updatedEvals.length;
+  }
+
+  return { updatedCount };
 }

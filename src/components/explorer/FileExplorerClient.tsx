@@ -9,7 +9,16 @@ export interface FileExplorerClientProps {
   mode: "teacher" | "student";
 }
 
-function fileIconAndBadge(tipo: "pdf" | "video_hls" | "esquema") {
+function fileIconAndBadge(
+  tipo: "pdf" | "video_hls" | "esquema" | "formulario",
+) {
+  if (tipo === "formulario") {
+    return {
+      icon: "☑",
+      label: "Formulario",
+      cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    };
+  }
   if (tipo === "video_hls") {
     return {
       icon: "▶",
