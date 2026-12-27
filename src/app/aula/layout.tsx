@@ -42,11 +42,13 @@ export default async function AulaLayout({ children }: { children: ReactNode }) 
         navItems={STUDENT_NAV}
         academyEmail={publicEnv.NEXT_PUBLIC_ACADEMY_EMAIL}
         telegramContactUrl={publicEnv.NEXT_PUBLIC_TELEGRAM_CONTACT}
+        floatingAction={
+          <StudentTutoringDrawer currentPerfilId={guard.perfil.id} />
+        }
       >
         {children}
       </MoodleTopShell>
       <SessionHeartbeatMonitor />
-      <StudentTutoringDrawer currentPerfilId={guard.perfil.id} />
     </DesktopOnlyClientGuard>
   );
 }

@@ -55,6 +55,7 @@ export interface MoodleTopShellProps {
   academyEmail: string;
   telegramContactUrl: string;
   rightExtra?: ReactNode;
+  floatingAction?: ReactNode;
   children: ReactNode;
 }
 
@@ -70,6 +71,7 @@ export function MoodleTopShell({
   academyEmail,
   telegramContactUrl,
   rightExtra,
+  floatingAction,
   children,
 }: MoodleTopShellProps) {
   const pathname = usePathname();
@@ -206,9 +208,20 @@ export function MoodleTopShell({
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">{children}</div>
+      <div className="flex flex-1 flex-col">
+        <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">
+          {children}
+        </div>
+        {floatingAction ? (
+          <div className="pointer-events-none sticky bottom-6 z-40 mr-6 mb-6 ml-auto w-fit print:hidden">
+            {floatingAction}
+          </div>
+        ) : null}
+      </div>
 
-      <footer className="mt-10 border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden">
+      <footer
+        className={`${floatingAction ? "" : "mt-10"} border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden`}
+      >
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-7 md:flex-row md:items-start md:justify-between">
           <div className="md:max-w-xs">
             <div className="flex h-7 items-center gap-2.5">

@@ -133,7 +133,7 @@ export function StudentTutoringDrawer({
   }
 
   return (
-    <>
+    <div className="pointer-events-auto relative print:hidden">
       <button
         type="button"
         onClick={() => {
@@ -143,7 +143,7 @@ export function StudentTutoringDrawer({
             void markAsRead();
           }
         }}
-        className="fixed right-6 bottom-6 z-40 flex cursor-pointer items-center gap-2 rounded-full bg-iudex-primary px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-iudex-primary-hover print:hidden"
+        className="flex cursor-pointer items-center gap-2 rounded-full bg-iudex-primary px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-iudex-primary-hover"
       >
         <span
           className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-amber-300"}`}
@@ -160,7 +160,7 @@ export function StudentTutoringDrawer({
       {open ? (
         <aside
           aria-label="Panel flotante de tutoría con el profesor"
-          className="fixed right-6 bottom-20 z-50 flex h-[28rem] max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl print:hidden"
+          className="absolute right-0 bottom-14 z-50 flex h-[28rem] max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
         >
           <header className="flex items-center justify-between border-b border-slate-200 bg-iudex-primary px-5 py-4 text-white">
             <div>
@@ -173,7 +173,7 @@ export function StudentTutoringDrawer({
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Cerrar panel de tutoría"
-              className="rounded-lg px-2.5 py-1 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
+              className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
             >
               Cerrar
             </button>
@@ -237,7 +237,7 @@ export function StudentTutoringDrawer({
               <button
                 type="submit"
                 disabled={sending || !draft.trim()}
-                className="self-end rounded-xl bg-iudex-primary px-4 py-2 text-xs font-semibold text-white hover:bg-iudex-primary-hover disabled:opacity-40"
+                className="cursor-pointer self-end rounded-xl bg-iudex-primary px-4 py-2 text-xs font-semibold text-white hover:bg-iudex-primary-hover disabled:opacity-40"
               >
                 Enviar
               </button>
@@ -245,6 +245,6 @@ export function StudentTutoringDrawer({
           </form>
         </aside>
       ) : null}
-    </>
+    </div>
   );
 }
