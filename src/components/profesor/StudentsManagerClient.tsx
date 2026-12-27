@@ -126,17 +126,6 @@ export function StudentsManagerClient({
     void updateStudentCourses(student.perfilId, next);
   }
 
-  function applyPreset(student: StudentRowDto, preset: "auxilio" | "tramitacion") {
-    if (!student.perfilId) return;
-    const next =
-      preset === "tramitacion"
-        ? courses.map((c) => c.id)
-        : courses
-            .filter((c) => !c.slug.includes("informatica"))
-            .map((c) => c.id);
-    void updateStudentCourses(student.perfilId, next);
-  }
-
   return (
     <div className="space-y-6">
       <form
@@ -214,51 +203,28 @@ export function StudentsManagerClient({
                         Acceso total docente
                       </span>
                     ) : s.perfilId && courses.length > 0 ? (
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap gap-1.5">
-                          {courses.map((course) => {
-                            const enrolled = s.enrolledBloqueIds.includes(
-                              course.id,
-                            );
-                            return (
-                              <button
-                                key={course.id}
-                                type="button"
-                                disabled={isSaving}
-                                onClick={() => toggleCourse(s, course.id)}
-                                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
-                                  enrolled
-                                    ? "border-iudex-primary bg-iudex-primary text-white"
-                                    : "border-slate-300 bg-slate-50 text-slate-500 hover:border-slate-400 hover:text-slate-700"
-                                }`}
-                              >
-                                {enrolled ? "✓ " : "+ "}
-                                {course.tituloVisible}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                          <span className="text-slate-400">Plantillas:</span>
-                          <button
-                            type="button"
-                            disabled={isSaving}
-                            onClick={() => applyPreset(s, "auxilio")}
-                            className="cursor-pointer font-medium text-iudex-primary underline-offset-2 hover:underline disabled:opacity-50"
-                          >
-                            Auxilio (sin Informática)
-                          </button>
-                          <span className="text-slate-300">·</span>
-                          <button
-                            type="button"
-                            disabled={isSaving}
-                            onClick={() => applyPreset(s, "tramitacion")}
-                            className="cursor-pointer font-medium text-iudex-primary underline-offset-2 hover:underline disabled:opacity-50"
-                          >
-                            Tramitación (Todos)
-                          </button>
-                        </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {courses.map((course) => {
+                          const enrolled = s.enrolledBloqueIds.includes(
+                            course.id,
+                          );
+                          return (
+                            <button
+                              key={course.id}
+                              type="button"
+                              disabled={isSaving}
+                              onClick={() => toggleCourse(s, course.id)}
+                              className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                                enrolled
+                                  ? "border-iudex-primary bg-iudex-primary text-white"
+                                  : "border-slate-300 bg-slate-50 text-slate-500 hover:border-slate-400 hover:text-slate-700"
+                              }`}
+                            >
+                              {enrolled ? "✓ " : "+ "}
+                              {course.tituloVisible}
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : (
                       <span className="text-xs text-slate-400">

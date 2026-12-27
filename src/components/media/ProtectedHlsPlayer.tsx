@@ -32,13 +32,38 @@ export function ProtectedHlsPlayer({
   watermarkDni,
   sourceMode = "hls",
 }: ProtectedHlsPlayerProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playbackRate, setPlaybackRate] = useState<PlaybackRate>(1);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState<number>(initialDurationSeconds ?? 0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    function handleFsChange() {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    }
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () =>
+      document.removeEventListener("fullscreenchange", handleFsChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await el.requestFullscreen();
+      }
+    } catch {
+      // Browser blocked fullscreen request outside user gesture
+    }
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -167,26 +192,38 @@ export function ProtectedHlsPlayer({
         }
         event.preventDefault();
         togglePlayPause();
+      } else if (event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        void toggleFullscreen();
       }
     },
-    [skipBy, togglePlayPause],
+    [skipBy, toggleFullscreen, togglePlayPause],
   );
 
   return (
     <section
+      ref={containerRef}
       aria-label={`Reproductor de vídeo: ${title}`}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onContextMenu={(event) => event.preventDefault()}
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-iudex-primary/40 print:hidden"
+      className={
+        isFullscreen
+          ? "flex h-screen w-screen flex-col justify-between bg-slate-950 p-4 outline-none print:hidden"
+          : "space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-iudex-primary/40 print:hidden"
+      }
     >
-      <div className="relative overflow-hidden rounded-xl bg-slate-950">
+      <div
+        className={`relative overflow-hidden rounded-xl bg-slate-950 ${
+          isFullscreen ? "flex flex-1 items-center justify-center" : ""
+        }`}
+      >
         <video
           ref={videoRef}
           controls
           playsInline
           preload="metadata"
-          controlsList="nodownload noplaybackrate"
+          controlsList="nodownload noplaybackrate nofullscreen"
           disablePictureInPicture
           onLoadedMetadata={(event) => {
             const mediaDuration = event.currentTarget.duration;
@@ -203,11 +240,15 @@ export function ProtectedHlsPlayer({
           onPause={() => setIsPlaying(false)}
           onError={() => {
             setErrorMessage(
-              "No se pudo reproducir el archivo HLS. Verifica que el vídeo esté disponible en el servidor.",
+              "No se pudo reproducir el archivo de vídeo. Verifica que esté disponible en el servidor.",
             );
             setStatus("error");
           }}
-          className="aspect-video w-full bg-slate-950"
+          className={
+            isFullscreen
+              ? "max-h-full max-w-full bg-slate-950"
+              : "aspect-video w-full bg-slate-950"
+          }
         />
 
         <DynamicWatermarkOverlay
@@ -217,8 +258,8 @@ export function ProtectedHlsPlayer({
         />
 
         {status === "loading" ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/60 text-sm font-medium text-white">
-            Cargando transmisión HLS protegida...
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/60 text-sm font-medium text-white">
+            Cargando transmisión de vídeo protegida...
           </div>
         ) : null}
       </div>
@@ -232,13 +273,17 @@ export function ProtectedHlsPlayer({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-4 border-t pt-4 ${
+          isFullscreen ? "border-slate-800" : "border-slate-200"
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={togglePlayPause}
             aria-label={isPlaying ? "Pausar vídeo" : "Reproducir vídeo"}
-            className="rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
+            className="cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
           >
             {isPlaying ? "Pausar" : "Reproducir"}
           </button>
@@ -247,7 +292,11 @@ export function ProtectedHlsPlayer({
             type="button"
             onClick={() => skipBy(-SKIP_DELTA_SECONDS)}
             aria-label="Retroceder 10 segundos"
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              isFullscreen
+                ? "border-slate-700 text-slate-200 hover:bg-slate-800"
+                : "border-slate-300 text-slate-700 hover:bg-slate-50"
+            }`}
           >
             −10 s
           </button>
@@ -256,49 +305,91 @@ export function ProtectedHlsPlayer({
             type="button"
             onClick={() => skipBy(SKIP_DELTA_SECONDS)}
             aria-label="Avanzar 10 segundos"
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              isFullscreen
+                ? "border-slate-700 text-slate-200 hover:bg-slate-800"
+                : "border-slate-300 text-slate-700 hover:bg-slate-50"
+            }`}
           >
             +10 s
           </button>
 
-          <span className="ml-2 font-mono text-xs text-slate-600">
+          <span
+            className={`ml-2 font-mono text-xs ${
+              isFullscreen ? "text-slate-300" : "text-slate-600"
+            }`}
+          >
             {formatPlaybackTime(currentTime)} / {formatPlaybackTime(duration)}
           </span>
         </div>
 
-        <div
-          role="group"
-          aria-label="Velocidad de reproducción"
-          className="flex items-center gap-1.5"
-        >
-          <span className="mr-1 text-xs font-medium text-slate-500">
-            Velocidad:
-          </span>
-          {PLAYBACK_RATES.map((rate) => {
-            const active = playbackRate === rate;
-            return (
-              <button
-                key={rate}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setPlaybackRate(rate)}
-                className={
-                  active
-                    ? "rounded-lg bg-iudex-primary px-2.5 py-1 text-xs font-semibold text-white"
-                    : "rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                }
-              >
-                {rate}x
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Velocidad de reproducción"
+            className="flex items-center gap-1.5"
+          >
+            <span
+              className={`mr-1 text-xs font-medium ${
+                isFullscreen ? "text-slate-400" : "text-slate-500"
+              }`}
+            >
+              Velocidad:
+            </span>
+            {PLAYBACK_RATES.map((rate) => {
+              const active = playbackRate === rate;
+              return (
+                <button
+                  key={rate}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPlaybackRate(rate)}
+                  className={
+                    active
+                      ? "cursor-pointer rounded-lg bg-iudex-primary px-2.5 py-1 text-xs font-semibold text-white"
+                      : isFullscreen
+                        ? "cursor-pointer rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+                        : "cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  }
+                >
+                  {rate}x
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            className="cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
+          >
+            {isFullscreen ? "Salir pantalla completa (Esc)" : "⛶ Pantalla completa"}
+          </button>
         </div>
       </div>
 
-      <p className="text-xs text-slate-500">
-        Atajos de teclado: <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">Espacio</kbd>{" "}
-        reproducir/pausar · <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">←</kbd> /{" "}
-        <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">→</kbd> saltar ±10 s.
+      <p
+        className={`text-xs ${
+          isFullscreen ? "text-slate-400" : "text-slate-500"
+        }`}
+      >
+        Atajos de teclado:{" "}
+        <kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-800">
+          Espacio
+        </kbd>{" "}
+        reproducir/pausar ·{" "}
+        <kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-800">
+          ←
+        </kbd>{" "}
+        /{" "}
+        <kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-800">
+          →
+        </kbd>{" "}
+        saltar ±10 s ·{" "}
+        <kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-slate-800">
+          F
+        </kbd>{" "}
+        pantalla completa (mantiene marca de agua).
       </p>
     </section>
   );
