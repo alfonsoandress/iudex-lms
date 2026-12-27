@@ -17,10 +17,7 @@ export default async function ProfesorSolicitudesPdfPage() {
   return (
     <main className="space-y-6">
       <header>
-        <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-          Estampado Forense con pdf-lib (Concurrencia = 1)
-        </p>
-        <h1 className="mt-1 text-2xl font-bold text-iudex-primary">
+        <h1 className="text-2xl font-bold text-iudex-primary">
           Cola de Copias PDF Personalizadas
         </h1>
       </header>
