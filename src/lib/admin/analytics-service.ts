@@ -7,19 +7,14 @@ import {
   respuestasEvaluacion,
   sesionesEvaluacion,
 } from "@/db/schema/evaluation";
-import { perfiles, sesionesEstudio } from "@/db/schema/identity";
+import { perfiles } from "@/db/schema/identity";
 import { mensajesTutoria, solicitudesCopiaPdf } from "@/db/schema/operations";
 import { calculateEvaluationScore } from "@/lib/evaluation/scoring";
-import { ONLINE_PRESENCE_WINDOW_MS } from "@/lib/tutoring/tutoring-service";
 
 type Db = DatabaseConnection["db"];
 
-const INACTIVITY_ALERT_MS = 7 * 24 * 60 * 60 * 1000;
-
 export interface TeacherAnalyticsOverview {
   alumnosActivos: number;
-  alumnosOnlineAhora: number;
-  minutosEstudioTotales: number;
   intentosCompletados: number;
   notaMediaSobre10: number;
   solicitudesPdfPendientes: number;
@@ -30,21 +25,15 @@ export interface TeacherAnalyticsOverview {
     evaluacionTitulo: string;
     totalFallos: number;
   }>;
-  alertasInactividad: Array<{
-    perfilId: string;
-    nombre: string;
-    email: string;
-    ultimoAcceso: Date | null;
-  }>;
 }
 
 /**
- * Computes real-time academic and engagement analytics for the teacher dashboard.
+ * Computes academic evaluation and portal analytics for the teacher dashboard
+ * strictly from student test attempts, tutoring inbox, and PDF requests.
  */
 export async function getTeacherAnalyticsOverview(
   db: Db,
   actor: ActorContext,
-  now: Date = new Date(),
 ): Promise<TeacherAnalyticsOverview> {
   assertAuthorizedActor(actor);
   if (actor.rol !== "profesor") {
@@ -53,7 +42,6 @@ export async function getTeacherAnalyticsOverview(
 
   const [
     students,
-    studySessions,
     evalSessions,
     questionCounts,
     pendingPdfReqs,
@@ -61,24 +49,9 @@ export async function getTeacherAnalyticsOverview(
     wrongAnswers,
   ] = await Promise.all([
     db
-      .select({
-        id: perfiles.id,
-        nombre: perfiles.nombre,
-        email: perfiles.email,
-      })
+      .select({ id: perfiles.id })
       .from(perfiles)
       .where(and(eq(perfiles.rol, "alumno"), eq(perfiles.activo, true))),
-    db
-      .select({
-        perfilId: sesionesEstudio.perfilId,
-        estado: sesionesEstudio.estado,
-        inicioEn: sesionesEstudio.inicioEn,
-        ultimoLatidoEn: sesionesEstudio.ultimoLatidoEn,
-        finEfectivoEn: sesionesEstudio.finEfectivoEn,
-      })
-      .from(sesionesEstudio)
-      .innerJoin(perfiles, eq(perfiles.id, sesionesEstudio.perfilId))
-      .where(eq(perfiles.rol, "alumno")),
     db
       .select({
         id: sesionesEvaluacion.id,
@@ -130,26 +103,6 @@ export async function getTeacherAnalyticsOverview(
       .orderBy(desc(respuestasEvaluacion.respondidoEn)),
   ]);
 
-  const onlineCutoff = now.getTime() - ONLINE_PRESENCE_WINDOW_MS;
-  const onlineSet = new Set<string>();
-  const latestAccessByStudent = new Map<string, Date>();
-  let totalStudyMs = 0;
-
-  for (const s of studySessions) {
-    const endMs = (s.finEfectivoEn ?? s.ultimoLatidoEn).getTime();
-    const durationMs = Math.max(0, endMs - s.inicioEn.getTime());
-    totalStudyMs += durationMs;
-
-    if (s.estado === "activa" && s.ultimoLatidoEn.getTime() >= onlineCutoff) {
-      onlineSet.add(s.perfilId);
-    }
-
-    const prev = latestAccessByStudent.get(s.perfilId);
-    if (!prev || s.ultimoLatidoEn.getTime() > prev.getTime()) {
-      latestAccessByStudent.set(s.perfilId, s.ultimoLatidoEn);
-    }
-  }
-
   const totalQuestionsByEval = new Map<string, number>();
   for (const q of questionCounts) {
     totalQuestionsByEval.set(
@@ -197,33 +150,16 @@ export async function getTeacherAnalyticsOverview(
     .sort((a, b) => b.totalFallos - a.totalFallos)
     .slice(0, 5);
 
-  const inactivityCutoff = now.getTime() - INACTIVITY_ALERT_MS;
-  const alertasInactividad = students
-    .map((st) => ({
-      perfilId: st.id,
-      nombre: st.nombre,
-      email: st.email,
-      ultimoAcceso: latestAccessByStudent.get(st.id) ?? null,
-    }))
-    .filter(
-      (st) =>
-        st.ultimoAcceso === null ||
-        st.ultimoAcceso.getTime() < inactivityCutoff,
-    );
-
   const mensajesNoLeidos = unreadMessages.filter(
     (m) => m.emisorId === m.alumnoId,
   ).length;
 
   return {
     alumnosActivos: students.length,
-    alumnosOnlineAhora: onlineSet.size,
-    minutosEstudioTotales: Math.round(totalStudyMs / 60_000),
     intentosCompletados: evalSessions.length,
     notaMediaSobre10,
     solicitudesPdfPendientes: pendingPdfReqs.length,
     mensajesNoLeidos,
     preguntasMasFalladas,
-    alertasInactividad,
   };
 }

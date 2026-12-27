@@ -53,20 +53,16 @@ export default function PrivacidadPage() {
                 PDF autorizadas).
               </li>
               <li>
-                <strong>Actividad de estudio:</strong> horas de entrada,
-                latidos periódicos de sesión activa (<em>heartbeat</em>) y cierre
-                efectivo, para seguimiento pedagógico personalizado.
+                <strong>Rendimiento académico en evaluaciones:</strong> historial
+                de intentos, aciertos, fallos y respuestas en simulacros tipo
+                test y casos prácticos, así como mensajes internos de tutoría
+                con el profesor.
               </li>
               <li>
-                <strong>Rendimiento académico:</strong> historial de aciertos,
-                fallos y respuestas en simulacros tipo test y casos prácticos,
-                así como mensajes internos de tutoría con el profesor.
-              </li>
-              <li>
-                <strong>Seguridad antifraude minimizada:</strong> dirección IP y{" "}
+                <strong>Seguridad de acceso minimizada:</strong> dirección IP y{" "}
                 <em>User-Agent</em> almacenados únicamente como{" "}
                 <strong>hashes criptográficos con sal secreta</strong> (nunca en
-                claro en logs) para garantizar la política de sesión única.
+                claro en logs) para proteger el acceso autenticado al Aula.
               </li>
             </ul>
           </div>

@@ -40,8 +40,14 @@ export interface EvaluationResultsSummaryItem {
   slug: string;
   tipo: TipoEvaluacion;
   tituloVisible: string;
-  bloqueTitulo: string | null;
+  bloqueId: string | null;
+  bloqueOrden: number;
+  bloqueTitulo: string;
+  temaId: string | null;
+  temaOrden: number;
+  temaNumero: number | null;
   temaTitulo: string | null;
+  esRepaso: boolean;
   estadoVisibilidad: string;
   totalPreguntas: number;
   intentosCompletados: number;
@@ -64,18 +70,32 @@ export interface EvaluationResultsSummaryItem {
   } | null;
 }
 
-export interface GlobalFailedQuestionItem {
-  preguntaId: string;
+export interface ResultsStudentOption {
+  perfilId: string;
+  nombre: string;
+  email: string;
+}
+
+export interface AnalyticsAttemptPoint {
+  sesionId: string;
+  perfilId: string;
+  alumnoNombre: string;
+  alumnoEmail: string;
   evaluacionId: string;
   evaluacionTitulo: string;
-  orden: number;
-  enunciado: string;
-  opcionCorrecta: string | null;
-  totalFallos: number;
-  totalAciertos: number;
-  totalIntentosPregunta: number;
-  tasaFalloPorcentaje: number;
-  alumnosQueFallaron: FailedQuestionStudentDetail[];
+  evaluacionTipo: TipoEvaluacion;
+  bloqueId: string | null;
+  bloqueTitulo: string;
+  temaId: string | null;
+  temaTitulo: string;
+  esRepaso: boolean;
+  totalPreguntas: number;
+  aciertos: number;
+  fallos: number;
+  blancas: number;
+  notaSobre10: number;
+  porcentajeAciertos: number;
+  fechaEn: Date;
 }
 
 export interface TeacherResultsOverview {
@@ -90,8 +110,9 @@ export interface TeacherResultsOverview {
     totalFallos: number;
     totalBlancas: number;
   };
+  alumnos: ResultsStudentOption[];
   evaluaciones: EvaluationResultsSummaryItem[];
-  preguntasMasFalladasGlobal: GlobalFailedQuestionItem[];
+  intentosDataset: AnalyticsAttemptPoint[];
 }
 
 export interface QuestionAnalysisItem {
@@ -173,7 +194,8 @@ export interface EvaluationInternalResults {
 }
 
 /**
- * Computes global and per-test evaluation analytics strictly over student attempts
+ * Computes global, hierarchical (Bloque -> Tema -> Repaso -> Test), and
+ * interactive-chart evaluation analytics strictly over student attempts
  * (excluding teacher practice runs).
  */
 export async function getTeacherResultsOverview(
@@ -182,155 +204,131 @@ export async function getTeacherResultsOverview(
 ): Promise<TeacherResultsOverview> {
   assertTeacher(actor);
 
-  const [evalRows, questionCounts, studentSessions, completedAnswers] =
-    await Promise.all([
-      db
-        .select({
-          id: evaluaciones.id,
-          slug: evaluaciones.slug,
-          tipo: evaluaciones.tipo,
-          tituloVisible: evaluaciones.tituloVisible,
-          estadoVisibilidad: evaluaciones.estadoVisibilidad,
-          creadoEn: evaluaciones.creadoEn,
-          bloqueTituloDirecto: bloques.tituloVisible,
-          temaTitulo: temas.tituloVisible,
-        })
-        .from(evaluaciones)
-        .leftJoin(bloques, eq(bloques.id, evaluaciones.bloqueId))
-        .leftJoin(subtemas, eq(subtemas.id, evaluaciones.subtemaId))
-        .leftJoin(temas, eq(temas.id, subtemas.temaId))
-        .orderBy(asc(evaluaciones.tituloVisible)),
-      db
-        .select({
-          evaluacionId: preguntas.evaluacionId,
-          total: count(),
-        })
-        .from(preguntas)
-        .groupBy(preguntas.evaluacionId),
-      db
-        .select({
-          id: sesionesEvaluacion.id,
-          perfilId: sesionesEvaluacion.perfilId,
-          evaluacionId: sesionesEvaluacion.evaluacionId,
-          estado: sesionesEvaluacion.estado,
-          aciertos: sesionesEvaluacion.aciertos,
-          fallos: sesionesEvaluacion.fallos,
-          blancas: sesionesEvaluacion.blancas,
-          inicioEn: sesionesEvaluacion.inicioEn,
-          finEn: sesionesEvaluacion.finEn,
-        })
-        .from(sesionesEvaluacion)
-        .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
-        .where(eq(perfiles.rol, "alumno")),
-      db
-        .select({
-          preguntaId: respuestasEvaluacion.preguntaId,
-          evaluacionId: preguntas.evaluacionId,
-          evaluacionTitulo: evaluaciones.tituloVisible,
-          orden: preguntas.orden,
-          enunciado: preguntas.enunciado,
-          opcionId: respuestasEvaluacion.opcionId,
-          esCorrecta: respuestasEvaluacion.esCorrecta,
-          respondidoEn: respuestasEvaluacion.respondidoEn,
-          perfilId: perfiles.id,
-          alumnoNombre: perfiles.nombre,
-          alumnoEmail: perfiles.email,
-        })
-        .from(respuestasEvaluacion)
-        .innerJoin(
-          sesionesEvaluacion,
-          eq(sesionesEvaluacion.id, respuestasEvaluacion.sesionId),
-        )
-        .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
-        .innerJoin(preguntas, eq(preguntas.id, respuestasEvaluacion.preguntaId))
-        .innerJoin(evaluaciones, eq(evaluaciones.id, preguntas.evaluacionId))
-        .where(
-          and(
-            eq(sesionesEvaluacion.estado, "completada"),
-            eq(perfiles.rol, "alumno"),
-          ),
-        )
-        .orderBy(desc(respuestasEvaluacion.respondidoEn)),
-    ]);
+  const [
+    allBloques,
+    allStudents,
+    evalRows,
+    questionCounts,
+    studentSessions,
+    wrongAnswers,
+  ] = await Promise.all([
+    db
+      .select({
+        id: bloques.id,
+        orden: bloques.orden,
+        tituloVisible: bloques.tituloVisible,
+      })
+      .from(bloques)
+      .orderBy(asc(bloques.orden)),
+    db
+      .select({
+        perfilId: perfiles.id,
+        nombre: perfiles.nombre,
+        email: perfiles.email,
+      })
+      .from(perfiles)
+      .where(and(eq(perfiles.rol, "alumno"), eq(perfiles.activo, true)))
+      .orderBy(asc(perfiles.nombre)),
+    db
+      .select({
+        id: evaluaciones.id,
+        slug: evaluaciones.slug,
+        tipo: evaluaciones.tipo,
+        tituloVisible: evaluaciones.tituloVisible,
+        estadoVisibilidad: evaluaciones.estadoVisibilidad,
+        bloqueIdDirecto: evaluaciones.bloqueId,
+        temaId: temas.id,
+        temaBloqueId: temas.bloqueId,
+        temaOrden: temas.orden,
+        temaNumero: temas.numeroTema,
+        temaTitulo: temas.tituloVisible,
+      })
+      .from(evaluaciones)
+      .leftJoin(subtemas, eq(subtemas.id, evaluaciones.subtemaId))
+      .leftJoin(temas, eq(temas.id, subtemas.temaId))
+      .orderBy(asc(evaluaciones.tituloVisible)),
+    db
+      .select({
+        evaluacionId: preguntas.evaluacionId,
+        total: count(),
+      })
+      .from(preguntas)
+      .groupBy(preguntas.evaluacionId),
+    db
+      .select({
+        id: sesionesEvaluacion.id,
+        perfilId: sesionesEvaluacion.perfilId,
+        alumnoNombre: perfiles.nombre,
+        alumnoEmail: perfiles.email,
+        evaluacionId: sesionesEvaluacion.evaluacionId,
+        estado: sesionesEvaluacion.estado,
+        aciertos: sesionesEvaluacion.aciertos,
+        fallos: sesionesEvaluacion.fallos,
+        blancas: sesionesEvaluacion.blancas,
+        inicioEn: sesionesEvaluacion.inicioEn,
+        finEn: sesionesEvaluacion.finEn,
+      })
+      .from(sesionesEvaluacion)
+      .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
+      .where(eq(perfiles.rol, "alumno"))
+      .orderBy(asc(sesionesEvaluacion.inicioEn)),
+    db
+      .select({
+        preguntaId: respuestasEvaluacion.preguntaId,
+        evaluacionId: preguntas.evaluacionId,
+        orden: preguntas.orden,
+        enunciado: preguntas.enunciado,
+        opcionId: respuestasEvaluacion.opcionId,
+      })
+      .from(respuestasEvaluacion)
+      .innerJoin(
+        sesionesEvaluacion,
+        eq(sesionesEvaluacion.id, respuestasEvaluacion.sesionId),
+      )
+      .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
+      .innerJoin(preguntas, eq(preguntas.id, respuestasEvaluacion.preguntaId))
+      .where(
+        and(
+          eq(sesionesEvaluacion.estado, "completada"),
+          eq(perfiles.rol, "alumno"),
+          eq(respuestasEvaluacion.esCorrecta, false),
+        ),
+      ),
+  ]);
+
+  const bloqueById = new Map(allBloques.map((b) => [b.id, b]));
 
   const totalQuestionsByEval = new Map<string, number>();
   for (const row of questionCounts) {
     totalQuestionsByEval.set(row.evaluacionId, Number(row.total));
   }
 
-  // Aggregate per-question hits and misses across completed student attempts
-  interface QuestionAgg {
-    preguntaId: string;
-    evaluacionId: string;
-    evaluacionTitulo: string;
-    orden: number;
-    enunciado: string;
-    totalFallos: number;
-    totalAciertos: number;
-    studentsFailed: Map<
-      string,
-      {
-        perfilId: string;
-        nombre: string;
-        email: string;
-        vecesFallada: number;
-        ultimaOpcionId: string | null;
-        ultimoFalloEn: Date;
-      }
-    >;
-  }
-
-  const questionAggMap = new Map<string, QuestionAgg>();
-  for (const ans of completedAnswers) {
+  // Count misses per question to compute most-failed question per evaluation
+  const missCountByQuestion = new Map<
+    string,
+    { preguntaId: string; evaluacionId: string; orden: number; enunciado: string; totalFallos: number }
+  >();
+  for (const ans of wrongAnswers) {
     if (ans.opcionId === null) continue;
-    let agg = questionAggMap.get(ans.preguntaId);
-    if (!agg) {
-      agg = {
+    const existing = missCountByQuestion.get(ans.preguntaId);
+    if (!existing) {
+      missCountByQuestion.set(ans.preguntaId, {
         preguntaId: ans.preguntaId,
         evaluacionId: ans.evaluacionId,
-        evaluacionTitulo: ans.evaluacionTitulo,
         orden: ans.orden,
         enunciado: ans.enunciado,
-        totalFallos: 0,
-        totalAciertos: 0,
-        studentsFailed: new Map(),
-      };
-      questionAggMap.set(ans.preguntaId, agg);
-    }
-
-    if (ans.esCorrecta) {
-      agg.totalAciertos += 1;
+        totalFallos: 1,
+      });
     } else {
-      agg.totalFallos += 1;
-      const existingStudent = agg.studentsFailed.get(ans.perfilId);
-      if (!existingStudent) {
-        agg.studentsFailed.set(ans.perfilId, {
-          perfilId: ans.perfilId,
-          nombre: ans.alumnoNombre,
-          email: ans.alumnoEmail,
-          vecesFallada: 1,
-          ultimaOpcionId: ans.opcionId,
-          ultimoFalloEn: ans.respondidoEn,
-        });
-      } else {
-        existingStudent.vecesFallada += 1;
-        if (
-          ans.respondidoEn.getTime() > existingStudent.ultimoFalloEn.getTime()
-        ) {
-          existingStudent.ultimoFalloEn = ans.respondidoEn;
-          existingStudent.ultimaOpcionId = ans.opcionId;
-        }
-      }
+      existing.totalFallos += 1;
     }
   }
 
-  // Most-failed question per evaluation
   const mostFailedByEval = new Map<
     string,
     { preguntaId: string; orden: number; enunciado: string; totalFallos: number }
   >();
-  for (const agg of questionAggMap.values()) {
-    if (agg.totalFallos === 0) continue;
+  for (const agg of missCountByQuestion.values()) {
     const prev = mostFailedByEval.get(agg.evaluacionId);
     if (
       !prev ||
@@ -346,83 +344,22 @@ export async function getTeacherResultsOverview(
     }
   }
 
-  // Top 30 most-failed questions globally with option text lookup
-  const topFailedQuestions = [...questionAggMap.values()]
-    .filter((agg) => agg.totalFallos > 0)
-    .sort((a, b) => {
-      if (b.totalFallos !== a.totalFallos) {
-        return b.totalFallos - a.totalFallos;
-      }
-      return b.studentsFailed.size - a.studentsFailed.size;
-    })
-    .slice(0, 30);
-
-  const topQuestionIds = topFailedQuestions.map((q) => q.preguntaId);
-  const optionRows =
-    topQuestionIds.length > 0
-      ? await db
-          .select({
-            id: opcionesRespuesta.id,
-            preguntaId: opcionesRespuesta.preguntaId,
-            texto: opcionesRespuesta.texto,
-            esCorrecta: opcionesRespuesta.esCorrecta,
-          })
-          .from(opcionesRespuesta)
-          .where(inArray(opcionesRespuesta.preguntaId, topQuestionIds))
-      : [];
-
-  const optionTextById = new Map<string, string>();
-  const correctTextByQuestion = new Map<string, string>();
-  for (const opt of optionRows) {
-    optionTextById.set(opt.id, opt.texto);
-    if (opt.esCorrecta) {
-      correctTextByQuestion.set(opt.preguntaId, opt.texto);
-    }
+  // Group sessions by evaluation
+  const sessionsByEval = new Map<
+    string,
+    Array<(typeof studentSessions)[number]>
+  >();
+  for (const s of studentSessions) {
+    const list = sessionsByEval.get(s.evaluacionId) ?? [];
+    list.push(s);
+    sessionsByEval.set(s.evaluacionId, list);
   }
 
-  const preguntasMasFalladasGlobal: GlobalFailedQuestionItem[] =
-    topFailedQuestions.map((q) => {
-      const totalIntentosPregunta = q.totalFallos + q.totalAciertos;
-      const alumnosQueFallaron: FailedQuestionStudentDetail[] = [
-        ...q.studentsFailed.values(),
-      ]
-        .sort((a, b) => {
-          if (b.vecesFallada !== a.vecesFallada) {
-            return b.vecesFallada - a.vecesFallada;
-          }
-          return a.nombre.localeCompare(b.nombre, "es");
-        })
-        .map((st) => ({
-          perfilId: st.perfilId,
-          nombre: st.nombre,
-          email: st.email,
-          vecesFallada: st.vecesFallada,
-          ultimaOpcionMarcada: st.ultimaOpcionId
-            ? (optionTextById.get(st.ultimaOpcionId) ?? null)
-            : null,
-          ultimoFalloEn: st.ultimoFalloEn,
-        }));
+  // Also ensure any student who has historical attempts (even if later inactive) appears in filter options
+  const studentMap = new Map<string, ResultsStudentOption>(
+    allStudents.map((st) => [st.perfilId, st]),
+  );
 
-      return {
-        preguntaId: q.preguntaId,
-        evaluacionId: q.evaluacionId,
-        evaluacionTitulo: q.evaluacionTitulo,
-        orden: q.orden,
-        enunciado: q.enunciado,
-        opcionCorrecta: correctTextByQuestion.get(q.preguntaId) ?? null,
-        totalFallos: q.totalFallos,
-        totalAciertos: q.totalAciertos,
-        totalIntentosPregunta,
-        tasaFalloPorcentaje:
-          totalIntentosPregunta > 0
-            ? roundTwo((q.totalFallos / totalIntentosPregunta) * 100)
-            : 0,
-        alumnosQueFallaron,
-      };
-    });
-
-  // Group sessions by evaluation
-  const sessionsByEval = new Map<string, Array<(typeof studentSessions)[number]>>();
   const allStudentsWithCompleted = new Set<string>();
   let globalCompletedCount = 0;
   let globalScoreSum = 0;
@@ -430,15 +367,50 @@ export async function getTeacherResultsOverview(
   let globalFallos = 0;
   let globalBlancas = 0;
 
-  for (const s of studentSessions) {
-    const list = sessionsByEval.get(s.evaluacionId) ?? [];
-    list.push(s);
-    sessionsByEval.set(s.evaluacionId, list);
-  }
+  const evalMetaById = new Map<
+    string,
+    {
+      tituloVisible: string;
+      tipo: TipoEvaluacion;
+      bloqueId: string | null;
+      bloqueTitulo: string;
+      temaId: string | null;
+      temaTitulo: string;
+      esRepaso: boolean;
+      totalPreguntas: number;
+    }
+  >();
 
   const evaluacionesSummary: EvaluationResultsSummaryItem[] = evalRows.map(
     (ev) => {
       const totalPreguntas = totalQuestionsByEval.get(ev.id) ?? 0;
+      const effectiveBloqueId = ev.temaBloqueId ?? ev.bloqueIdDirecto ?? null;
+      const bloque = effectiveBloqueId
+        ? (bloqueById.get(effectiveBloqueId) ?? null)
+        : null;
+      const bloqueTitulo = bloque?.tituloVisible ?? "Otros / Sin categoría";
+      const bloqueOrden = bloque?.orden ?? 9999;
+
+      const normalizedTema = ev.temaTitulo?.trim().toLowerCase() ?? "";
+      const isSyntheticFormularios = normalizedTema === "formularios";
+      const esRepaso =
+        ev.tipo === "test_repaso" || normalizedTema === "repaso";
+
+      const resolvedTemaTitulo = isSyntheticFormularios
+        ? null
+        : (ev.temaTitulo ?? (esRepaso ? "Repaso" : null));
+
+      evalMetaById.set(ev.id, {
+        tituloVisible: ev.tituloVisible,
+        tipo: ev.tipo,
+        bloqueId: effectiveBloqueId,
+        bloqueTitulo,
+        temaId: isSyntheticFormularios ? null : (ev.temaId ?? null),
+        temaTitulo: resolvedTemaTitulo ?? bloqueTitulo,
+        esRepaso,
+        totalPreguntas,
+      });
+
       const sessions = sessionsByEval.get(ev.id) ?? [];
 
       let intentosCompletados = 0;
@@ -494,8 +466,14 @@ export async function getTeacherResultsOverview(
         slug: ev.slug,
         tipo: ev.tipo,
         tituloVisible: ev.tituloVisible,
-        bloqueTitulo: ev.bloqueTituloDirecto ?? null,
-        temaTitulo: ev.temaTitulo ?? null,
+        bloqueId: effectiveBloqueId,
+        bloqueOrden,
+        bloqueTitulo,
+        temaId: isSyntheticFormularios ? null : (ev.temaId ?? null),
+        temaOrden: esRepaso ? 9999 : (ev.temaOrden ?? 9998),
+        temaNumero: ev.temaNumero ?? null,
+        temaTitulo: resolvedTemaTitulo,
+        esRepaso,
         estadoVisibilidad: ev.estadoVisibilidad,
         totalPreguntas,
         intentosCompletados,
@@ -516,15 +494,54 @@ export async function getTeacherResultsOverview(
     },
   );
 
-  // Sort evaluations with activity first (by completed attempts desc, then title)
-  evaluacionesSummary.sort((a, b) => {
-    if (b.intentosCompletados !== a.intentosCompletados) {
-      return b.intentosCompletados - a.intentosCompletados;
+  // Build chronological dataset of completed student attempts for dynamic interactive charts
+  const intentosDataset: AnalyticsAttemptPoint[] = [];
+  for (const s of studentSessions) {
+    if (s.estado !== "completada") continue;
+    const meta = evalMetaById.get(s.evaluacionId);
+    if (!meta) continue;
+
+    if (!studentMap.has(s.perfilId)) {
+      studentMap.set(s.perfilId, {
+        perfilId: s.perfilId,
+        nombre: s.alumnoNombre,
+        email: s.alumnoEmail,
+      });
     }
-    return a.tituloVisible.localeCompare(b.tituloVisible, "es");
-  });
+
+    const sc = calculateEvaluationScore({
+      totalPreguntas: meta.totalPreguntas,
+      aciertos: s.aciertos,
+      fallos: s.fallos,
+    });
+
+    intentosDataset.push({
+      sesionId: s.id,
+      perfilId: s.perfilId,
+      alumnoNombre: s.alumnoNombre,
+      alumnoEmail: s.alumnoEmail,
+      evaluacionId: s.evaluacionId,
+      evaluacionTitulo: meta.tituloVisible,
+      evaluacionTipo: meta.tipo,
+      bloqueId: meta.bloqueId,
+      bloqueTitulo: meta.bloqueTitulo,
+      temaId: meta.temaId,
+      temaTitulo: meta.temaTitulo,
+      esRepaso: meta.esRepaso,
+      totalPreguntas: meta.totalPreguntas,
+      aciertos: s.aciertos,
+      fallos: s.fallos,
+      blancas: s.blancas,
+      notaSobre10: sc.notaSobre10,
+      porcentajeAciertos: sc.porcentajeAciertos,
+      fechaEn: s.finEn ?? s.inicioEn,
+    });
+  }
 
   const globalTotalSlots = globalAciertos + globalFallos + globalBlancas;
+  const alumnos = [...studentMap.values()].sort((a, b) =>
+    a.nombre.localeCompare(b.nombre, "es"),
+  );
 
   return {
     resumenGlobal: {
@@ -546,8 +563,9 @@ export async function getTeacherResultsOverview(
       totalFallos: globalFallos,
       totalBlancas: globalBlancas,
     },
+    alumnos,
     evaluaciones: evaluacionesSummary,
-    preguntasMasFalladasGlobal,
+    intentosDataset,
   };
 }
 
@@ -644,11 +662,8 @@ export async function getEvaluationInternalResults(
     }
   }
 
-  const sessionById = new Map(
-    completedSessions.map((s) => [s.sesionId, s]),
-  );
+  const sessionById = new Map(completedSessions.map((s) => [s.sesionId, s]));
 
-  // Build per-question stats from completed sessions
   const answersByQuestion = new Map<
     string,
     Array<(typeof answerRows)[number]>
@@ -751,7 +766,6 @@ export async function getEvaluationInternalResults(
     };
   });
 
-  // Per-attempt rows & per-student aggregation
   const distinctStudents = new Set<string>();
   const scores: number[] = [];
   let totalAciertos = 0;
@@ -794,7 +808,6 @@ export async function getEvaluationInternalResults(
 
         const existing = perStudentMap.get(s.perfilId);
         if (!existing) {
-          // studentSessions is already ordered by desc(inicioEn), so first seen is latest
           perStudentMap.set(s.perfilId, {
             perfilId: s.perfilId,
             nombre: s.alumnoNombre,

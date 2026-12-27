@@ -48,9 +48,6 @@ export async function requirePortalSession(options: {
   if (verification.status === "superseded") {
     redirect("/?reason=session_superseded");
   }
-  if (verification.status === "inactive") {
-    redirect("/?reason=session_inactive");
-  }
   if (verification.status !== "valid") {
     redirect("/");
   }

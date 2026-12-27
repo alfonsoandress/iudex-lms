@@ -543,7 +543,7 @@ export function TeacherEvaluationWorkspaceClient({
                                       >
                                         <div className="flex flex-wrap items-center gap-2">
                                           <Link
-                                            href={`/profesor/seguimiento/${st.perfilId}`}
+                                            href={`/profesor/resultados?tab=graficas&alumno=${encodeURIComponent(st.perfilId)}`}
                                             className="font-semibold text-iudex-primary hover:underline"
                                           >
                                             {st.nombre}
@@ -620,7 +620,7 @@ export function TeacherEvaluationWorkspaceClient({
                               scope="col"
                               className="px-4 py-3 text-right font-semibold"
                             >
-                              Seguimiento
+                              Evolución
                             </th>
                           </tr>
                         </thead>
@@ -668,10 +668,10 @@ export function TeacherEvaluationWorkspaceClient({
                               </td>
                               <td className="px-4 py-3 text-right">
                                 <Link
-                                  href={`/profesor/seguimiento/${st.perfilId}`}
+                                  href={`/profesor/resultados?tab=graficas&alumno=${encodeURIComponent(st.perfilId)}`}
                                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
                                 >
-                                  Ver ficha →
+                                  Ver gráfica →
                                 </Link>
                               </td>
                             </tr>
@@ -744,7 +744,7 @@ export function TeacherEvaluationWorkspaceClient({
                                   className="px-4 py-3 font-semibold text-slate-900"
                                 >
                                   <Link
-                                    href={`/profesor/seguimiento/${att.perfilId}`}
+                                    href={`/profesor/resultados?tab=graficas&alumno=${encodeURIComponent(att.perfilId)}`}
                                     className="hover:text-iudex-primary hover:underline"
                                   >
                                     {att.alumnoNombre}

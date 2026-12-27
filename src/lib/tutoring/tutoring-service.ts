@@ -1,13 +1,12 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
-import { perfiles, sesionesEstudio } from "@/db/schema/identity";
+import { perfiles } from "@/db/schema/identity";
 import { mensajesTutoria } from "@/db/schema/operations";
 
 type Db = DatabaseConnection["db"];
 
 export const TUTORING_PG_CHANNEL = "iudex_tutoria";
-export const ONLINE_PRESENCE_WINDOW_MS = 3 * 60 * 1000;
 export const MAX_MESSAGE_LENGTH = 2000;
 
 export interface TutoringMessageDto {
@@ -26,8 +25,6 @@ export interface TeacherConversationSummary {
   alumnoId: string;
   nombre: string;
   email: string;
-  online: boolean;
-  ultimoLatidoEn: Date | null;
   noLeidos: number;
   ultimoMensaje: {
     cuerpo: string;
@@ -51,20 +48,19 @@ export type SendMessageResult =
   | { status: "sent"; message: TutoringMessageDto };
 
 /**
- * Lists all student conversations for the teacher inbox with live online/offline
- * presence derived from active desktop heartbeats (< 3 min) and unread counts.
+ * Lists all student conversations for the teacher inbox with unread counts and
+ * latest messages.
  */
 export async function listTeacherConversations(
   db: Db,
   actor: ActorContext,
-  now: Date = new Date(),
 ): Promise<TeacherConversationSummary[]> {
   assertAuthorizedActor(actor);
   if (actor.rol !== "profesor") {
     throw new Error("Teacher role required to list all tutoring conversations");
   }
 
-  const [students, activeSessions, allMessages] = await Promise.all([
+  const [students, allMessages] = await Promise.all([
     db
       .select({
         id: perfiles.id,
@@ -74,14 +70,6 @@ export async function listTeacherConversations(
       .from(perfiles)
       .where(and(eq(perfiles.rol, "alumno"), eq(perfiles.activo, true)))
       .orderBy(asc(perfiles.nombre)),
-    db
-      .select({
-        perfilId: sesionesEstudio.perfilId,
-        ultimoLatidoEn: sesionesEstudio.ultimoLatidoEn,
-      })
-      .from(sesionesEstudio)
-      .where(eq(sesionesEstudio.estado, "activa"))
-      .orderBy(desc(sesionesEstudio.ultimoLatidoEn)),
     db
       .select({
         alumnoId: mensajesTutoria.alumnoId,
@@ -94,13 +82,6 @@ export async function listTeacherConversations(
       .from(mensajesTutoria)
       .orderBy(desc(mensajesTutoria.creadoEn)),
   ]);
-
-  const latestHeartbeatByStudent = new Map<string, Date>();
-  for (const s of activeSessions) {
-    if (!latestHeartbeatByStudent.has(s.perfilId)) {
-      latestHeartbeatByStudent.set(s.perfilId, s.ultimoLatidoEn);
-    }
-  }
 
   const unreadByStudent = new Map<string, number>();
   const latestMessageByStudent = new Map<
@@ -124,30 +105,19 @@ export async function listTeacherConversations(
     }
   }
 
-  const cutoffMs = now.getTime() - ONLINE_PRESENCE_WINDOW_MS;
-
-  const summaries: TeacherConversationSummary[] = students.map((student) => {
-    const lastHeartbeat = latestHeartbeatByStudent.get(student.id) ?? null;
-    const online =
-      lastHeartbeat !== null && lastHeartbeat.getTime() >= cutoffMs;
-
-    return {
-      alumnoId: student.id,
-      nombre: student.nombre,
-      email: student.email,
-      online,
-      ultimoLatidoEn: lastHeartbeat,
-      noLeidos: unreadByStudent.get(student.id) ?? 0,
-      ultimoMensaje: latestMessageByStudent.get(student.id) ?? null,
-    };
-  });
+  const summaries: TeacherConversationSummary[] = students.map((student) => ({
+    alumnoId: student.id,
+    nombre: student.nombre,
+    email: student.email,
+    noLeidos: unreadByStudent.get(student.id) ?? 0,
+    ultimoMensaje: latestMessageByStudent.get(student.id) ?? null,
+  }));
 
   return summaries.sort((a, b) => {
     if (b.noLeidos !== a.noLeidos) return b.noLeidos - a.noLeidos;
     const timeA = a.ultimoMensaje?.creadoEn.getTime() ?? 0;
     const timeB = b.ultimoMensaje?.creadoEn.getTime() ?? 0;
     if (timeB !== timeA) return timeB - timeA;
-    if (a.online !== b.online) return a.online ? -1 : 1;
     return a.nombre.localeCompare(b.nombre, "es");
   });
 }

@@ -6,7 +6,6 @@ export interface ConversationItem {
   alumnoId: string;
   nombre: string;
   email: string;
-  online: boolean;
   noLeidos: number;
   ultimoMensaje: {
     cuerpo: string;
@@ -31,7 +30,7 @@ export interface TeacherTutoringInboxProps {
 
 /**
  * Slack-style dual-column real-time tutoring inbox for the teacher portal,
- * showing live online/offline student presence and unread counters via SSE.
+ * showing student conversations and unread counters via SSE.
  */
 export function TeacherTutoringInbox({
   initialConversations,
@@ -186,17 +185,9 @@ export function TeacherTutoringInbox({
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                          conv.online ? "bg-emerald-500" : "bg-slate-300"
-                        }`}
-                        title={conv.online ? "En línea ahora" : "Desconectado"}
-                      />
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        {conv.nombre}
-                      </p>
-                    </div>
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {conv.nombre}
+                    </p>
                     <p className="mt-1 truncate text-xs text-slate-500">
                       {conv.ultimoMensaje?.cuerpo ?? conv.email}
                     </p>
@@ -223,10 +214,7 @@ export function TeacherTutoringInbox({
                   {selectedStudent.nombre}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {selectedStudent.email} ·{" "}
-                  {selectedStudent.online
-                    ? "Estudiando ahora en el Aula"
-                    : "Desconectado"}
+                  {selectedStudent.email}
                 </p>
               </div>
             </header>
