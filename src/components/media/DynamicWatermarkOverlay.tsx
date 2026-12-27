@@ -10,33 +10,29 @@ const WATERMARK_POSITIONS = [
   { top: "62%", left: "42%" },
 ] as const;
 
+const WATERMARK_INTERVAL_MS = 15_000;
+
 export interface DynamicWatermarkProps {
   email: string;
   dni: string | null;
-  variant?: "light" | "dark";
 }
 
 /**
  * Floating semi-transparent watermark shifting smoothly over protected study content
- * to deter unauthorized captures without modifying server-side media.
+ * (PDFs and videos) with a unified burgundy style to deter unauthorized captures.
  */
-export function DynamicWatermarkOverlay({
-  email,
-  dni,
-  variant = "light",
-}: DynamicWatermarkProps) {
+export function DynamicWatermarkOverlay({ email, dni }: DynamicWatermarkProps) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     const id = window.setInterval(() => {
       setIndex((prev) => (prev + 1) % WATERMARK_POSITIONS.length);
-    }, 4_500);
+    }, WATERMARK_INTERVAL_MS);
     return () => window.clearInterval(id);
   }, []);
 
   const position = WATERMARK_POSITIONS[index] ?? WATERMARK_POSITIONS[0];
   const label = dni ? `${email} · ${dni}` : email;
-  const isDark = variant === "dark";
 
   return (
     <div
@@ -47,21 +43,12 @@ export function DynamicWatermarkOverlay({
         style={{
           top: position.top,
           left: position.left,
-          opacity: isDark ? 0.34 : 0.18,
-          textShadow: isDark
-            ? "0 1px 4px rgba(15, 23, 42, 0.9), 0 0 2px rgba(15, 23, 42, 0.85)"
-            : undefined,
+          opacity: 0.22,
         }}
-        className={`absolute -rotate-24 text-base font-semibold tracking-wide transition-all duration-1000 ease-in-out sm:text-lg ${
-          isDark ? "text-white" : "text-slate-900"
-        }`}
+        className="absolute -rotate-24 text-base font-semibold tracking-wide text-iudex-primary transition-all duration-1000 ease-in-out sm:text-lg"
       >
         <p>{label}</p>
-        <p
-          className={`text-xs ${
-            isDark ? "text-slate-100" : "text-iudex-primary"
-          }`}
-        >
+        <p className="text-xs text-iudex-primary">
           IUDEX Academia · Uso personal intransferible
         </p>
       </div>

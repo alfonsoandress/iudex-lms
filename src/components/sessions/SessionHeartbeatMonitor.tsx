@@ -1,17 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 const HEARTBEAT_MS = 60_000;
 
 /**
- * Sends a lightweight heartbeat every 60s strictly while the desktop tab is visible.
- * Redirects immediately to Landing if another login supersedes this session.
+ * Sends a silent lightweight heartbeat every 60s strictly while the desktop tab
+ * is visible and redirects immediately if another login supersedes this session.
  */
 export function SessionHeartbeatMonitor() {
   const router = useRouter();
-  const [status, setStatus] = useState<"active" | "reconnecting">("active");
 
   useEffect(() => {
     let active = true;
@@ -33,16 +32,9 @@ export function SessionHeartbeatMonitor() {
           const reason = data.reason ?? "session_expired";
           active = false;
           router.replace(`/?reason=${encodeURIComponent(reason)}`);
-          return;
-        }
-
-        if (active) {
-          setStatus(res.ok ? "active" : "reconnecting");
         }
       } catch {
-        if (active) {
-          setStatus("reconnecting");
-        }
+        // Transient network error; next interval will retry
       }
     }
 
@@ -61,23 +53,5 @@ export function SessionHeartbeatMonitor() {
     };
   }, [router]);
 
-  return (
-    <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-        status === "active"
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-          : "border-amber-400/30 bg-amber-400/10 text-amber-200"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={
-          status === "active"
-            ? "inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"
-            : "inline-block h-1.5 w-1.5 rounded-full bg-amber-300"
-        }
-      />
-      <span>{status === "active" ? "Sesión activa" : "Reconectando..."}</span>
-    </div>
-  );
+  return null;
 }

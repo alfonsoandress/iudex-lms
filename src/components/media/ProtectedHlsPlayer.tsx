@@ -251,11 +251,7 @@ export function ProtectedHlsPlayer({
           }
         />
 
-        <DynamicWatermarkOverlay
-          email={watermarkEmail}
-          dni={watermarkDni}
-          variant="dark"
-        />
+        <DynamicWatermarkOverlay email={watermarkEmail} dni={watermarkDni} />
 
         {status === "loading" ? (
           <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/60 text-sm font-medium text-white">
