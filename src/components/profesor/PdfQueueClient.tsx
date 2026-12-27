@@ -127,7 +127,7 @@ export function PdfQueueClient({
                           type="button"
                           disabled={busyId === req.id}
                           onClick={() => void runAction(req.id, "aprobar")}
-                          className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover disabled:opacity-50"
+                          className="cursor-pointer rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
                         >
                           {busyId === req.id
                             ? "Estampando..."
@@ -137,7 +137,7 @@ export function PdfQueueClient({
                           type="button"
                           disabled={busyId === req.id}
                           onClick={() => void runAction(req.id, "rechazar")}
-                          className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                          className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                         >
                           Rechazar
                         </button>

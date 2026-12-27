@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { getPublicEnv } from "@/lib/env/public";
 import { CURRENT_PRIVACY_POLICY_VERSION } from "@/lib/privacy/constants";
 
@@ -15,9 +17,15 @@ export default function PrivacidadPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-14">
       <article className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-12">
-        <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-          IUDEX Academia — Versión {CURRENT_PRIVACY_POLICY_VERSION}
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <BrandLogo size="md" />
+            <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+              IUDEX Academia — Versión {CURRENT_PRIVACY_POLICY_VERSION}
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-iudex-primary">
           Política de Privacidad y Protección de Datos
         </h1>

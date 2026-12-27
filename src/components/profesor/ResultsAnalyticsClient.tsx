@@ -680,7 +680,7 @@ export function ResultsAnalyticsClient({
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          Resultados por test (Árbol)
+          Resultados por test
           <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
             {overview.evaluaciones.length}
           </span>

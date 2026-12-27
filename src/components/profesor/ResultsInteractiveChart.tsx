@@ -1045,7 +1045,11 @@ export function ResultsInteractiveChart({
                             y1={y}
                             x2={svgW - padR}
                             y2={y}
-                            stroke={isPassLine ? "#10b981" : "#e2e8f0"}
+                            className={
+                              isPassLine
+                                ? "stroke-emerald-500 dark:stroke-emerald-400"
+                                : "stroke-slate-200 dark:stroke-slate-700"
+                            }
                             strokeWidth={isPassLine ? 1.4 : 1}
                             strokeDasharray={isPassLine ? "5 4" : undefined}
                           />
@@ -1053,7 +1057,7 @@ export function ResultsInteractiveChart({
                             x={padL - 10}
                             y={y + 4}
                             textAnchor="end"
-                            className="fill-slate-500 text-[11px] font-medium"
+                            className="fill-slate-500 text-[11px] font-medium dark:fill-slate-400"
                           >
                             {metric === "nota" ? tick.toFixed(1) : `${tick}%`}
                           </text>
@@ -1077,7 +1081,7 @@ export function ResultsInteractiveChart({
                           x={svgW - padR}
                           y={yPos(avgReferenceValue) - 6}
                           textAnchor="end"
-                          className="fill-amber-700 text-[10px] font-bold"
+                          className="fill-amber-700 text-[10px] font-bold dark:fill-amber-400"
                         >
                           Media:{" "}
                           {metric === "nota"
@@ -1093,7 +1097,7 @@ export function ResultsInteractiveChart({
                       y1={padT + plotH}
                       x2={svgW - padR}
                       y2={padT + plotH}
-                      stroke="#cbd5e1"
+                      className="stroke-slate-300 dark:stroke-slate-600"
                       strokeWidth={1.2}
                     />
                     {filteredAttempts.map((att, idx) => {
@@ -1114,7 +1118,7 @@ export function ResultsInteractiveChart({
                           x={x}
                           y={svgH - 16}
                           textAnchor="middle"
-                          className="fill-slate-500 text-[10px]"
+                          className="fill-slate-500 text-[10px] dark:fill-slate-400"
                         >
                           {formatShortDate(att.fechaEn)}
                         </text>
@@ -1190,7 +1194,7 @@ export function ResultsInteractiveChart({
                                   cy={pt.cy}
                                   r={isHovered ? 6.5 : 5}
                                   fill={series.color}
-                                  stroke="#ffffff"
+                                  className="stroke-white dark:stroke-slate-900"
                                   strokeWidth={2}
                                 />
                               </g>
