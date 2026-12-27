@@ -270,7 +270,7 @@ export function CalendarBoardClient({
             <button
               type="submit"
               disabled={busy}
-              className="self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-iudex-primary-hover disabled:opacity-50"
+              className="cursor-pointer self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
             >
               {busy ? "Guardando..." : "Publicar evento"}
             </button>
@@ -298,7 +298,7 @@ export function CalendarBoardClient({
                       new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
                   )
                 }
-                className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 ← Anterior
               </button>
@@ -309,7 +309,7 @@ export function CalendarBoardClient({
                   setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1));
                   setSelectedDayKey(toDateKey(now));
                 }}
-                className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Hoy
               </button>
@@ -321,7 +321,7 @@ export function CalendarBoardClient({
                       new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
                   )
                 }
-                className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Siguiente →
               </button>
@@ -353,7 +353,7 @@ export function CalendarBoardClient({
                     setSelectedDayKey(cell.dateKey);
                     if (canEdit) setFecha(cell.dateKey);
                   }}
-                  className={`flex h-20 flex-col items-start justify-between rounded-xl border p-2 text-left transition ${
+                  className={`flex h-20 cursor-pointer flex-col items-start justify-between rounded-xl border p-2 text-left transition ${
                     isSelected
                       ? "border-iudex-primary bg-iudex-primary/5 ring-1 ring-iudex-primary"
                       : "border-slate-200 bg-white hover:border-slate-300"
@@ -445,7 +445,7 @@ export function CalendarBoardClient({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleDeleteEvent(ev.id)}
-                        className="text-[11px] font-medium text-red-700 hover:underline disabled:opacity-50"
+                        className="cursor-pointer text-[11px] font-medium text-red-700 hover:underline disabled:opacity-50"
                       >
                         Eliminar
                       </button>

@@ -344,7 +344,7 @@ export function ProtectedPdfViewer({
             {error}
           </p>
         ) : (
-          <div className="relative inline-block bg-white shadow-md">
+          <div className="iudex-keep-light relative inline-block bg-white shadow-md">
             <canvas
               ref={canvasRef}
               aria-label={`Visor protegido del documento ${title}`}

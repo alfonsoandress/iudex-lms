@@ -1,22 +1,300 @@
 @import "tailwindcss";
 
+@custom-variant dark ([data-theme="dark"] &);
+
 @theme {
   --color-iudex-primary: #6b1d3e;
+  --color-iudex-primary-hover: #581632;
   --color-iudex-primary-dark: #4f142d;
   --color-iudex-accent: #c5a059;
   --color-iudex-surface: #f8fafc;
   --color-iudex-sidebar: #0f172a;
 }
 
+:root {
+  color-scheme: light dark;
+  --iudex-surface: #f8fafc;
+  --iudex-ink: #0f172a;
+  --iudex-primary-bg: #6b1d3e;
+  --iudex-primary-hover-bg: #581632;
+  --iudex-primary-ink: #6b1d3e;
+  --iudex-scrollbar-track: #f1f5f9;
+  --iudex-scrollbar-thumb: #94a3b8;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  accent-color: #6b1d3e;
+  scrollbar-color: var(--iudex-scrollbar-thumb) var(--iudex-scrollbar-track);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-iudex-surface: #0b1120;
+  --color-iudex-sidebar: #070b14;
+  --color-iudex-primary: #7d2248;
+  --color-iudex-primary-hover: #932956;
+  --color-iudex-primary-dark: #5e1835;
+  --color-iudex-accent: #d4b26a;
+  --iudex-surface: #0b1120;
+  --iudex-ink: #f1f5f9;
+  --iudex-primary-ink: #f0a3bf;
+  --iudex-scrollbar-track: #0f172a;
+  --iudex-scrollbar-thumb: #475569;
+  accent-color: #d4b26a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-iudex-surface: #0b1120;
+    --color-iudex-sidebar: #070b14;
+    --color-iudex-primary: #7d2248;
+    --color-iudex-primary-hover: #932956;
+    --color-iudex-primary-dark: #5e1835;
+    --color-iudex-accent: #d4b26a;
+    --iudex-surface: #0b1120;
+    --iudex-ink: #f1f5f9;
+    --iudex-primary-ink: #f0a3bf;
+    --iudex-scrollbar-track: #0f172a;
+    --iudex-scrollbar-thumb: #475569;
+    accent-color: #d4b26a;
+  }
+}
+
 @layer base {
   body {
-    background-color: var(--color-iudex-surface);
-    color: #0f172a;
+    background-color: var(--iudex-surface);
+    color: var(--iudex-ink);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   :focus-visible {
     outline: 2px solid var(--color-iudex-accent);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * Global dark-mode semantic surface and text adaptation.
+ * Scoped with :where([data-theme="dark"]) (specificity 0,1,0) so any explicit
+ * Tailwind `dark:*` utility (specificity 0,2,0) always takes precedence.
+ */
+@layer utilities {
+  :where([data-theme="dark"]) .bg-white:not(.iudex-keep-light) {
+    background-color: #111827;
+  }
+
+  :where([data-theme="dark"]) .bg-white\/90:not(.iudex-keep-light),
+  :where([data-theme="dark"]) .bg-white\/80:not(.iudex-keep-light) {
+    background-color: rgb(17 24 39 / 0.88);
+  }
+
+  :where([data-theme="dark"]) .bg-slate-50,
+  :where([data-theme="dark"]) .bg-slate-50\/80,
+  :where([data-theme="dark"]) .bg-slate-50\/70,
+  :where([data-theme="dark"]) .bg-slate-50\/60,
+  :where([data-theme="dark"]) .bg-slate-50\/40 {
+    background-color: #162033;
+  }
+
+  :where([data-theme="dark"]) .bg-slate-100,
+  :where([data-theme="dark"]) .bg-slate-200\/80 {
+    background-color: #1e293b;
+  }
+
+  :where([data-theme="dark"]) .hover\:bg-white:hover {
+    background-color: #172033;
+  }
+
+  :where([data-theme="dark"]) .hover\:bg-slate-50:hover,
+  :where([data-theme="dark"]) .hover\:bg-slate-50\/70:hover,
+  :where([data-theme="dark"]) .hover\:bg-slate-50\/60:hover {
+    background-color: #1b273d;
+  }
+
+  :where([data-theme="dark"]) .hover\:bg-slate-100:hover,
+  :where([data-theme="dark"]) .hover\:bg-slate-100\/80:hover,
+  :where([data-theme="dark"]) .hover\:bg-slate-100\/70:hover,
+  :where([data-theme="dark"]) .hover\:bg-slate-200:hover,
+  :where([data-theme="dark"]) .hover\:bg-slate-200\/70:hover {
+    background-color: #25334a;
+  }
+
+  :where([data-theme="dark"]) .border-slate-100 {
+    border-color: rgb(30 41 59 / 0.7);
+  }
+
+  :where([data-theme="dark"]) .border-slate-200,
+  :where([data-theme="dark"]) .border-slate-200\/80,
+  :where([data-theme="dark"]) .border-slate-200\/70 {
+    border-color: #1e293b;
+  }
+
+  :where([data-theme="dark"]) .border-slate-300 {
+    border-color: #334155;
+  }
+
+  :where([data-theme="dark"]) .divide-slate-100 > :not(:last-child) {
+    border-color: rgb(30 41 59 / 0.75);
+  }
+
+  :where([data-theme="dark"]) .text-slate-900 {
+    color: #f8fafc;
+  }
+
+  :where([data-theme="dark"]) .text-slate-800 {
+    color: #f1f5f9;
+  }
+
+  :where([data-theme="dark"]) .text-slate-700 {
+    color: #cbd5e1;
+  }
+
+  :where([data-theme="dark"]) .text-slate-600 {
+    color: #94a3b8;
+  }
+
+  :where([data-theme="dark"]) .text-slate-500 {
+    color: #94a3b8;
+  }
+
+  :where([data-theme="dark"]) .text-slate-400 {
+    color: #7c8da5;
+  }
+
+  :where([data-theme="dark"]) .text-iudex-primary {
+    color: var(--iudex-primary-ink);
+  }
+
+  :where([data-theme="dark"]) .hover\:text-iudex-primary:hover {
+    color: #f7bfd4;
+  }
+
+  :where([data-theme="dark"]) .bg-iudex-primary\/5,
+  :where([data-theme="dark"]) .bg-iudex-primary\/\[0\.03\] {
+    background-color: rgb(168 48 98 / 0.14);
+  }
+
+  :where([data-theme="dark"]) .bg-iudex-primary\/10 {
+    background-color: rgb(168 48 98 / 0.22);
+  }
+
+  :where([data-theme="dark"]) .hover\:bg-iudex-primary\/10:hover,
+  :where([data-theme="dark"]) .hover\:bg-iudex-primary\/5:hover {
+    background-color: rgb(168 48 98 / 0.28);
+  }
+
+  :where([data-theme="dark"]) .border-iudex-primary\/20,
+  :where([data-theme="dark"]) .border-iudex-primary\/30,
+  :where([data-theme="dark"]) .border-iudex-primary\/40 {
+    border-color: rgb(240 163 191 / 0.35);
+  }
+
+  /* Semantic jewel tints in dark mode */
+  :where([data-theme="dark"]) .bg-emerald-50,
+  :where([data-theme="dark"]) .bg-emerald-50\/70 {
+    background-color: rgb(16 185 129 / 0.14);
+  }
+
+  :where([data-theme="dark"]) .bg-emerald-100 {
+    background-color: rgb(16 185 129 / 0.2);
+  }
+
+  :where([data-theme="dark"]) .border-emerald-200,
+  :where([data-theme="dark"]) .border-emerald-300 {
+    border-color: rgb(52 211 153 / 0.35);
+  }
+
+  :where([data-theme="dark"]) .text-emerald-700,
+  :where([data-theme="dark"]) .text-emerald-800,
+  :where([data-theme="dark"]) .text-emerald-900 {
+    color: #6ee7b7;
+  }
+
+  :where([data-theme="dark"]) .bg-red-50,
+  :where([data-theme="dark"]) .bg-red-50\/70,
+  :where([data-theme="dark"]) .bg-red-50\/50 {
+    background-color: rgb(239 68 68 / 0.14);
+  }
+
+  :where([data-theme="dark"]) .bg-red-100 {
+    background-color: rgb(239 68 68 / 0.22);
+  }
+
+  :where([data-theme="dark"]) .hover\:bg-red-100:hover {
+    background-color: rgb(239 68 68 / 0.28);
+  }
+
+  :where([data-theme="dark"]) .border-red-100,
+  :where([data-theme="dark"]) .border-red-200,
+  :where([data-theme="dark"]) .border-red-300 {
+    border-color: rgb(248 113 113 / 0.35);
+  }
+
+  :where([data-theme="dark"]) .text-red-700,
+  :where([data-theme="dark"]) .text-red-800,
+  :where([data-theme="dark"]) .text-red-900 {
+    color: #fca5a5;
+  }
+
+  :where([data-theme="dark"]) .bg-amber-50,
+  :where([data-theme="dark"]) .bg-amber-50\/30 {
+    background-color: rgb(245 158 11 / 0.14);
+  }
+
+  :where([data-theme="dark"]) .bg-amber-100 {
+    background-color: rgb(245 158 11 / 0.2);
+  }
+
+  :where([data-theme="dark"]) .border-amber-100,
+  :where([data-theme="dark"]) .border-amber-200,
+  :where([data-theme="dark"]) .border-amber-300 {
+    border-color: rgb(251 191 36 / 0.35);
+  }
+
+  :where([data-theme="dark"]) .text-amber-700,
+  :where([data-theme="dark"]) .text-amber-800,
+  :where([data-theme="dark"]) .text-amber-900 {
+    color: #fcd34d;
+  }
+
+  :where([data-theme="dark"]) .bg-indigo-50 {
+    background-color: rgb(99 102 241 / 0.15);
+  }
+
+  :where([data-theme="dark"]) .border-indigo-100,
+  :where([data-theme="dark"]) .border-indigo-200 {
+    border-color: rgb(129 140 248 / 0.35);
+  }
+
+  :where([data-theme="dark"]) .text-indigo-700 {
+    color: #a5b4fc;
+  }
+
+  :where([data-theme="dark"]) .bg-rose-50 {
+    background-color: rgb(244 63 94 / 0.14);
+  }
+
+  :where([data-theme="dark"]) .border-rose-100,
+  :where([data-theme="dark"]) .border-rose-200 {
+    border-color: rgb(251 113 133 / 0.35);
+  }
+
+  :where([data-theme="dark"]) input,
+  :where([data-theme="dark"]) select,
+  :where([data-theme="dark"]) textarea {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+  }
+
+  :where([data-theme="dark"]) input::placeholder,
+  :where([data-theme="dark"]) textarea::placeholder {
+    color: #64748b;
   }
 }

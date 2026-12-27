@@ -4,47 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { BrandLogo } from "./BrandLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 export interface TopNavItem {
   href: string;
   label: string;
-}
-
-function SunIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-    </svg>
-  );
-}
-
-function MoonIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <g transform="translate(1.2 -1.2)">
-        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-      </g>
-    </svg>
-  );
 }
 
 export interface MoodleTopShellProps {
@@ -60,7 +25,7 @@ export interface MoodleTopShellProps {
 }
 
 /**
- * Clean Moodle-inspired top navigation bar + matching institutional footer
+ * Clean institutional top navigation bar + matching 3-column footer
  * used across both student and teacher portals.
  */
 export function MoodleTopShell({
@@ -77,10 +42,6 @@ export function MoodleTopShell({
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
-  const [themePreference, setThemePreference] = useState<"light" | "dark">(
-    "light",
-  );
-  const isDarkPreference = themePreference === "dark";
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -98,9 +59,7 @@ export function MoodleTopShell({
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-6">
             <Link href={homeHref} className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-iudex-primary text-xs font-black text-iudex-accent">
-                IX
-              </span>
+              <BrandLogo size="md" />
               <div className="leading-tight">
                 <p className="text-sm font-bold text-white">IUDEX Academia</p>
                 <p className="text-[11px] text-iudex-accent">{portalTitle}</p>
@@ -139,62 +98,7 @@ export function MoodleTopShell({
           <div className="flex items-center gap-3">
             {rightExtra}
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isDarkPreference}
-              onClick={() =>
-                setThemePreference((prev) =>
-                  prev === "light" ? "dark" : "light",
-                )
-              }
-              aria-label={
-                isDarkPreference
-                  ? "Preferencia actual: modo oscuro. Pulsar para cambiar a modo claro"
-                  : "Preferencia actual: modo claro. Pulsar para cambiar a modo oscuro"
-              }
-              title={
-                isDarkPreference
-                  ? "Modo oscuro seleccionado"
-                  : "Modo claro seleccionado"
-              }
-              className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border p-[3px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iudex-accent/70 ${
-                isDarkPreference
-                  ? "border-iudex-primary bg-iudex-primary"
-                  : "border-slate-700 bg-slate-800 hover:border-slate-600"
-              }`}
-            >
-              <span className="relative block h-6 w-full">
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 left-0 flex h-6 w-6 items-center justify-center transition-opacity duration-200 ${
-                    isDarkPreference ? "opacity-80" : "opacity-0"
-                  }`}
-                >
-                  <SunIcon className="h-3.5 w-3.5 text-iudex-accent" />
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 right-0 flex h-6 w-6 items-center justify-center transition-opacity duration-200 ${
-                    isDarkPreference ? "opacity-0" : "opacity-75"
-                  }`}
-                >
-                  <MoonIcon className="h-3.5 w-3.5 text-slate-400" />
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-sm transition-all duration-200 ${
-                    isDarkPreference ? "left-[calc(100%-1.5rem)]" : "left-0"
-                  }`}
-                >
-                  {isDarkPreference ? (
-                    <MoonIcon className="h-3.5 w-3.5 text-iudex-primary" />
-                  ) : (
-                    <SunIcon className="h-3.5 w-3.5 text-iudex-primary" />
-                  )}
-                </span>
-              </span>
-            </button>
+            <ThemeToggle />
 
             <button
               type="button"
@@ -225,9 +129,7 @@ export function MoodleTopShell({
         <div className="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-7 md:flex-row md:items-start md:justify-between">
           <div className="md:max-w-xs">
             <div className="flex h-7 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-iudex-primary text-[11px] font-black text-iudex-accent">
-                IX
-              </span>
+              <BrandLogo size="sm" />
               <p className="text-sm font-bold text-white">IUDEX Academia</p>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-slate-400">

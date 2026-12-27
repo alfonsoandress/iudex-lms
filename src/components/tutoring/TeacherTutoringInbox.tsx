@@ -180,7 +180,7 @@ export function TeacherTutoringInbox({
                 <button
                   type="button"
                   onClick={() => setSelectedAlumnoId(conv.alumnoId)}
-                  className={`flex w-full items-start justify-between gap-2 px-4 py-3 text-left transition ${
+                  className={`flex w-full cursor-pointer items-start justify-between gap-2 px-4 py-3 text-left transition ${
                     active ? "bg-iudex-primary/10" : "hover:bg-slate-50"
                   }`}
                 >
@@ -276,7 +276,7 @@ export function TeacherTutoringInbox({
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-iudex-primary-hover disabled:opacity-40"
+                  className="cursor-pointer self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-40"
                 >
                   Enviar
                 </button>

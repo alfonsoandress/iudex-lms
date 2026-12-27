@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { CURRENT_PRIVACY_POLICY_VERSION } from "@/lib/privacy/constants";
 
 /**
@@ -47,9 +48,12 @@ export function RgpdConsentModal({ userName }: { userName: string }) {
         aria-labelledby="rgpd-modal-title"
         className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-xl sm:p-10"
       >
-        <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-          Consentimiento Obligatorio RGPD (v{CURRENT_PRIVACY_POLICY_VERSION})
-        </p>
+        <div className="flex items-center gap-3">
+          <BrandLogo size="md" />
+          <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+            Consentimiento Obligatorio RGPD (v{CURRENT_PRIVACY_POLICY_VERSION})
+          </p>
+        </div>
         <h1
           id="rgpd-modal-title"
           className="mt-2 text-2xl font-bold tracking-tight text-iudex-primary"
@@ -117,7 +121,7 @@ export function RgpdConsentModal({ userName }: { userName: string }) {
             type="button"
             disabled={!checked || submitting}
             onClick={handleAccept}
-            className="rounded-lg bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-iudex-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="cursor-pointer rounded-lg bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-iudex-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "Guardando..." : "Aceptar y acceder al Aula Virtual"}
           </button>
