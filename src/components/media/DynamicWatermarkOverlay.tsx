@@ -36,22 +36,32 @@ export function DynamicWatermarkOverlay({
 
   const position = WATERMARK_POSITIONS[index] ?? WATERMARK_POSITIONS[0];
   const label = dni ? `${email} · ${dni}` : email;
-  const primaryTone =
-    variant === "dark" ? "text-white/25 drop-shadow-sm" : "text-slate-900/14";
-  const secondaryTone =
-    variant === "dark" ? "text-white/20" : "text-iudex-primary/14";
+  const isDark = variant === "dark";
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden select-none"
     >
       <div
-        style={{ top: position.top, left: position.left }}
-        className={`absolute -rotate-24 text-sm font-semibold tracking-wide transition-all duration-1000 ease-in-out ${primaryTone}`}
+        style={{
+          top: position.top,
+          left: position.left,
+          opacity: isDark ? 0.34 : 0.18,
+          textShadow: isDark
+            ? "0 1px 4px rgba(15, 23, 42, 0.9), 0 0 2px rgba(15, 23, 42, 0.85)"
+            : undefined,
+        }}
+        className={`absolute -rotate-24 text-base font-semibold tracking-wide transition-all duration-1000 ease-in-out sm:text-lg ${
+          isDark ? "text-white" : "text-slate-900"
+        }`}
       >
         <p>{label}</p>
-        <p className={`text-[11px] ${secondaryTone}`}>
+        <p
+          className={`text-xs ${
+            isDark ? "text-slate-100" : "text-iudex-primary"
+          }`}
+        >
           IUDEX Academia · Uso personal intransferible
         </p>
       </div>
