@@ -118,18 +118,22 @@ export function MoodleTopShell({
                   ? "Modo claro seleccionado"
                   : "Modo oscuro seleccionado"
               }
-              className="relative inline-flex h-8 w-[58px] shrink-0 cursor-pointer items-center rounded-full border border-slate-700 bg-slate-900/90 p-0.5 transition-colors hover:border-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iudex-accent/70"
+              className={`relative inline-flex h-8 w-[60px] shrink-0 cursor-pointer items-center rounded-full border p-[3px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iudex-accent/70 ${
+                themePreference === "light"
+                  ? "border-iudex-accent/60 bg-iudex-accent/25"
+                  : "border-iudex-accent/40 bg-iudex-primary"
+              }`}
             >
-              <span className="relative grid h-full w-full grid-cols-2 items-center">
+              <span className="relative flex h-6 w-full items-center justify-between">
                 <span
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-y-0 left-0 w-1/2 rounded-full shadow-sm transition-all duration-200 ${
+                  className={`pointer-events-none absolute top-0 left-0 h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-200 ${
                     themePreference === "light"
-                      ? "translate-x-0 bg-iudex-accent"
-                      : "translate-x-full bg-iudex-primary"
+                      ? "translate-x-0"
+                      : "translate-x-[28px]"
                   }`}
                 />
-                <span className="relative z-10 flex h-full w-full items-center justify-center">
+                <span className="relative z-10 flex h-6 w-6 items-center justify-center">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -140,15 +144,15 @@ export function MoodleTopShell({
                     aria-hidden="true"
                     className={`h-3.5 w-3.5 transition-colors ${
                       themePreference === "light"
-                        ? "text-iudex-sidebar"
-                        : "text-slate-500"
+                        ? "text-iudex-primary"
+                        : "text-white/60"
                     }`}
                   >
                     <circle cx="12" cy="12" r="4" />
                     <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                   </svg>
                 </span>
-                <span className="relative z-10 flex h-full w-full items-center justify-center">
+                <span className="relative z-10 flex h-6 w-6 items-center justify-center">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -159,8 +163,8 @@ export function MoodleTopShell({
                     aria-hidden="true"
                     className={`h-3.5 w-3.5 transition-colors ${
                       themePreference === "dark"
-                        ? "text-iudex-accent"
-                        : "text-slate-500"
+                        ? "text-iudex-primary"
+                        : "text-iudex-accent/80"
                     }`}
                   >
                     <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
@@ -183,11 +187,11 @@ export function MoodleTopShell({
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-8">{children}</div>
 
-      <footer className="mt-12 border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 py-10 md:grid-cols-12 md:items-start">
-          <div className="md:col-span-5">
-            <div className="flex h-8 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-iudex-primary text-xs font-black text-iudex-accent">
+      <footer className="mt-8 border-t border-slate-800 bg-iudex-sidebar text-slate-300 print:hidden">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 py-6 md:grid-cols-3 md:items-start">
+          <div className="md:max-w-xs md:justify-self-start">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-iudex-primary text-[11px] font-black text-iudex-accent">
                 IX
               </span>
               <div className="leading-tight">
@@ -195,26 +199,17 @@ export function MoodleTopShell({
                 <p className="text-[11px] text-iudex-accent">{portalTitle}</p>
               </div>
             </div>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-400">
-              Preparación cerrada y personalizada para oposiciones a la
-              Administración de Justicia: Auxilio Judicial y Tramitación
-              Procesal.
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
+              Preparación cerrada y personalizada para Auxilio Judicial y
+              Tramitación Procesal.
             </p>
           </div>
 
-          <div className="md:col-span-4">
-            <div className="flex h-8 items-center">
-              <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-                Navegación rápida
-              </h2>
-            </div>
-            <ul
-              className={
-                navItems.length > 3
-                  ? "mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-xs"
-                  : "mt-3 space-y-2 text-xs"
-              }
-            >
+          <div className="md:justify-self-center md:text-center">
+            <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+              Navegación rápida
+            </h2>
+            <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs md:justify-center">
               {navItems.map((item) => (
                 <li key={item.href}>
                   <Link
@@ -228,13 +223,11 @@ export function MoodleTopShell({
             </ul>
           </div>
 
-          <div className="md:col-span-3">
-            <div className="flex h-8 items-center">
-              <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-                Contacto y legal
-              </h2>
-            </div>
-            <ul className="mt-3 space-y-2 text-xs">
+          <div className="md:justify-self-end md:text-right">
+            <h2 className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+              Contacto y legal
+            </h2>
+            <ul className="mt-2.5 space-y-1.5 text-xs">
               <li>
                 <a
                   href={`mailto:${academyEmail}`}
@@ -265,7 +258,7 @@ export function MoodleTopShell({
           </div>
         </div>
 
-        <div className="border-t border-slate-800/80 px-6 py-4">
+        <div className="border-t border-slate-800/80 px-6 py-3">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <p>
               © {new Date().getFullYear()} IUDEX Academia · Todos los derechos
