@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
 import {
@@ -8,6 +8,7 @@ import {
   respuestasEvaluacion,
   sesionesEvaluacion,
 } from "@/db/schema/evaluation";
+import { perfiles } from "@/db/schema/identity";
 import { canStudentAccessBloque } from "@/lib/aula/enrollment-service";
 import {
   evaluateCalendarState,
@@ -110,8 +111,26 @@ export interface ReviewedQuestionItem {
   }>;
 }
 
+export interface OwnEvaluationAttemptSummary {
+  id: string;
+  estado: "en_curso" | "completada" | "congelada";
+  aciertos: number;
+  fallos: number;
+  blancas: number;
+  totalPreguntas: number;
+  notaSobre10: number | null;
+  porcentajeAciertos: number | null;
+  inicioEn: Date;
+  finEn: Date | null;
+}
+
 export interface CompletedEvaluationReview {
   sesionId: string;
+  alumno?: {
+    perfilId: string;
+    nombre: string;
+    email: string;
+  };
   evaluacion: {
     id: string;
     slug: string;
@@ -493,11 +512,22 @@ async function buildCompletedReview(
   db: Db,
   session: typeof sesionesEvaluacion.$inferSelect,
 ): Promise<CompletedEvaluationReview> {
-  const [ev] = await db
-    .select()
-    .from(evaluaciones)
-    .where(eq(evaluaciones.id, session.evaluacionId))
-    .limit(1);
+  const [[ev], [studentRow]] = await Promise.all([
+    db
+      .select()
+      .from(evaluaciones)
+      .where(eq(evaluaciones.id, session.evaluacionId))
+      .limit(1),
+    db
+      .select({
+        perfilId: perfiles.id,
+        nombre: perfiles.nombre,
+        email: perfiles.email,
+      })
+      .from(perfiles)
+      .where(eq(perfiles.id, session.perfilId))
+      .limit(1),
+  ]);
 
   if (!ev) {
     throw new Error("Evaluation not found for completed session");
@@ -567,6 +597,7 @@ async function buildCompletedReview(
 
   return {
     sesionId: session.id,
+    alumno: studentRow ?? undefined,
     evaluacion: {
       id: ev.id,
       slug: ev.slug,
@@ -708,4 +739,91 @@ export async function getCompletedEvaluationReview(
   }
 
   return buildCompletedReview(db, session);
+}
+
+/**
+ * Lists the authenticated actor's own attempts for a specific evaluation,
+ * newest first. Enforces calendar visibility and course enrollment for students.
+ */
+export async function listOwnEvaluationAttempts(
+  db: Db,
+  actor: ActorContext,
+  evaluacionId: string,
+  now: Date = new Date(),
+): Promise<OwnEvaluationAttemptSummary[] | null> {
+  assertAuthorizedActor(actor);
+
+  const [ev] = await db
+    .select({
+      id: evaluaciones.id,
+      bloqueId: evaluaciones.bloqueId,
+      estadoVisibilidad: evaluaciones.estadoVisibilidad,
+      fechaPublicacion: evaluaciones.fechaPublicacion,
+    })
+    .from(evaluaciones)
+    .where(eq(evaluaciones.id, evaluacionId))
+    .limit(1);
+
+  if (!ev) {
+    return null;
+  }
+
+  if (actor.rol === "alumno") {
+    if (evaluateCalendarState(ev, now) === "oculto") {
+      return null;
+    }
+    if (ev.bloqueId) {
+      const allowed = await canStudentAccessBloque(
+        db,
+        actor.perfilId,
+        ev.bloqueId,
+      );
+      if (!allowed) {
+        return null;
+      }
+    }
+  }
+
+  const [[questionCountRow], sessionRows] = await Promise.all([
+    db
+      .select({ total: count() })
+      .from(preguntas)
+      .where(eq(preguntas.evaluacionId, ev.id)),
+    db
+      .select()
+      .from(sesionesEvaluacion)
+      .where(
+        and(
+          eq(sesionesEvaluacion.perfilId, actor.perfilId),
+          eq(sesionesEvaluacion.evaluacionId, ev.id),
+        ),
+      )
+      .orderBy(desc(sesionesEvaluacion.inicioEn)),
+  ]);
+
+  const totalPreguntas = Number(questionCountRow?.total ?? 0);
+
+  return sessionRows.map((session) => {
+    const score =
+      session.estado === "completada"
+        ? calculateEvaluationScore({
+            totalPreguntas,
+            aciertos: session.aciertos,
+            fallos: session.fallos,
+          })
+        : null;
+
+    return {
+      id: session.id,
+      estado: session.estado,
+      aciertos: session.aciertos,
+      fallos: session.fallos,
+      blancas: session.blancas,
+      totalPreguntas,
+      notaSobre10: score ? score.notaSobre10 : null,
+      porcentajeAciertos: score ? score.porcentajeAciertos : null,
+      inicioEn: session.inicioEn,
+      finEn: session.finEn,
+    };
+  });
 }

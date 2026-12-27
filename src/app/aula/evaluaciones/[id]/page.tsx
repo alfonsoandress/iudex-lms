@@ -1,13 +1,9 @@
-import { and, count, eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExamRunnerClient } from "@/components/evaluation/ExamRunnerClient";
 import { bloques, subtemas, temas } from "@/db/schema/curriculum";
-import {
-  evaluaciones,
-  preguntas,
-  sesionesEvaluacion,
-} from "@/db/schema/evaluation";
+import { evaluaciones, preguntas } from "@/db/schema/evaluation";
 import { getDb } from "@/db/singleton";
 import { canStudentAccessBloque } from "@/lib/aula/enrollment-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
@@ -15,6 +11,7 @@ import {
   evaluateCalendarState,
   formatMadridDateTime,
 } from "@/lib/calendar/madrid";
+import { listOwnEvaluationAttempts } from "@/lib/evaluation/evaluation-service";
 
 export default async function AulaEvaluacionDetailPage({
   params,
@@ -126,23 +123,31 @@ export default async function AulaEvaluacionDetailPage({
     );
   }
 
-  const [[questionCountRow], activeSessions] = await Promise.all([
+  const [[questionCountRow], ownAttempts] = await Promise.all([
     db
       .select({ total: count() })
       .from(preguntas)
       .where(eq(preguntas.evaluacionId, ev.id)),
-    db
-      .select({ id: sesionesEvaluacion.id })
-      .from(sesionesEvaluacion)
-      .where(
-        and(
-          eq(sesionesEvaluacion.perfilId, guard.perfil.id),
-          eq(sesionesEvaluacion.evaluacionId, ev.id),
-          eq(sesionesEvaluacion.estado, "en_curso"),
-        ),
-      )
-      .limit(1),
+    listOwnEvaluationAttempts(
+      db,
+      {
+        perfilId: guard.perfil.id,
+        rol: guard.perfil.rol,
+        activo: guard.perfil.activo,
+        politicaAceptada: guard.perfil.politicaAceptada,
+      },
+      ev.id,
+    ),
   ]);
+
+  const serializedAttempts = (ownAttempts ?? []).map((item) => ({
+    ...item,
+    inicioEn: item.inicioEn.toISOString(),
+    finEn: item.finEn ? item.finEn.toISOString() : null,
+  }));
+  const hasActiveAttempt = serializedAttempts.some(
+    (item) => item.estado === "en_curso",
+  );
 
   return (
     <main className="space-y-6">
@@ -204,7 +209,8 @@ export default async function AulaEvaluacionDetailPage({
         esCasoPractico={ev.tipo === "caso_practico"}
         instrucciones={ev.instrucciones}
         totalPreguntas={Number(questionCountRow?.total ?? 0)}
-        hasActiveAttempt={activeSessions.length > 0}
+        hasActiveAttempt={hasActiveAttempt}
+        initialAttempts={serializedAttempts}
         backHref={parentFolderHref}
         backLabel={`Volver a ${parentFolderName}`}
       />

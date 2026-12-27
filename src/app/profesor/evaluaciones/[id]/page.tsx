@@ -1,6 +1,10 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  TeacherEvaluationWorkspaceClient,
+  type TeacherEvalTab,
+} from "@/components/profesor/TeacherEvaluationWorkspaceClient";
 import { bloques, subtemas, temas } from "@/db/schema/curriculum";
 import {
   evaluaciones,
@@ -8,21 +12,30 @@ import {
   preguntas,
 } from "@/db/schema/evaluation";
 import { getDb } from "@/db/singleton";
+import { getEvaluationInternalResults } from "@/lib/admin/results-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
+import { listOwnEvaluationAttempts } from "@/lib/evaluation/evaluation-service";
 
-const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
+function parseInitialTab(tab?: string): TeacherEvalTab {
+  if (tab === "hacer" || tab === "plantilla" || tab === "resultados") {
+    return tab;
+  }
+  return "resultados";
+}
 
-export default async function ProfesorEvaluacionPreviewPage({
+export default async function ProfesorEvaluacionDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
   if (guard.status === "blocked_device") {
     return null;
   }
 
-  const { id } = await params;
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const db = getDb();
   const [ev] = await db
     .select()
@@ -34,30 +47,44 @@ export default async function ProfesorEvaluacionPreviewPage({
     notFound();
   }
 
-  const [folderChain, questionRows] = await Promise.all([
-    ev.subtemaId
-      ? db
-          .select({
-            subtemaId: subtemas.id,
-            subtemaTitulo: subtemas.tituloVisible,
-            temaId: temas.id,
-            temaTitulo: temas.tituloVisible,
-            bloqueId: bloques.id,
-            bloqueTitulo: bloques.tituloVisible,
-          })
-          .from(subtemas)
-          .innerJoin(temas, eq(temas.id, subtemas.temaId))
-          .innerJoin(bloques, eq(bloques.id, temas.bloqueId))
-          .where(eq(subtemas.id, ev.subtemaId))
-          .limit(1)
-          .then((rows) => rows[0] ?? null)
-      : Promise.resolve(null),
-    db
-      .select()
-      .from(preguntas)
-      .where(eq(preguntas.evaluacionId, ev.id))
-      .orderBy(asc(preguntas.orden)),
-  ]);
+  const actor = {
+    perfilId: guard.perfil.id,
+    rol: guard.perfil.rol,
+    activo: guard.perfil.activo,
+    politicaAceptada: guard.perfil.politicaAceptada,
+  };
+
+  const [folderChain, questionRows, internalResults, teacherAttempts] =
+    await Promise.all([
+      ev.subtemaId
+        ? db
+            .select({
+              subtemaId: subtemas.id,
+              subtemaTitulo: subtemas.tituloVisible,
+              temaId: temas.id,
+              temaTitulo: temas.tituloVisible,
+              bloqueId: bloques.id,
+              bloqueTitulo: bloques.tituloVisible,
+            })
+            .from(subtemas)
+            .innerJoin(temas, eq(temas.id, subtemas.temaId))
+            .innerJoin(bloques, eq(bloques.id, temas.bloqueId))
+            .where(eq(subtemas.id, ev.subtemaId))
+            .limit(1)
+            .then((rows) => rows[0] ?? null)
+        : Promise.resolve(null),
+      db
+        .select()
+        .from(preguntas)
+        .where(eq(preguntas.evaluacionId, ev.id))
+        .orderBy(asc(preguntas.orden)),
+      getEvaluationInternalResults(db, actor, ev.id),
+      listOwnEvaluationAttempts(db, actor, ev.id),
+    ]);
+
+  if (!internalResults) {
+    notFound();
+  }
 
   const questionIds = questionRows.map((q) => q.id);
   const optionRows =
@@ -101,59 +128,108 @@ export default async function ProfesorEvaluacionPreviewPage({
       : folderChain.subtemaTitulo
     : "Explorador de Archivos";
 
+  const serializedResults = {
+    ...internalResults,
+    preguntasAnalisis: internalResults.preguntasAnalisis.map((q) => ({
+      ...q,
+      alumnosQueFallaron: q.alumnosQueFallaron.map((st) => ({
+        ...st,
+        ultimoFalloEn: st.ultimoFalloEn.toISOString(),
+      })),
+    })),
+    intentosAlumnos: internalResults.intentosAlumnos.map((att) => ({
+      ...att,
+      inicioEn: att.inicioEn.toISOString(),
+      finEn: att.finEn ? att.finEn.toISOString() : null,
+    })),
+    resumenPorAlumno: internalResults.resumenPorAlumno.map((st) => ({
+      ...st,
+      ultimoIntentoEn: st.ultimoIntentoEn.toISOString(),
+    })),
+  };
+
+  const serializedTemplate = questionRows.map((q) => ({
+    id: q.id,
+    orden: q.orden,
+    enunciado: q.enunciado,
+    explicacion: q.explicacion,
+    referenciaLegal: q.referenciaLegal,
+    opciones: (optionsByQuestion.get(q.id) ?? []).map((opt) => ({
+      id: opt.id,
+      orden: opt.orden,
+      texto: opt.texto,
+      esCorrecta: opt.esCorrecta,
+    })),
+  }));
+
+  const serializedTeacherAttempts = (teacherAttempts ?? []).map((a) => ({
+    ...a,
+    inicioEn: a.inicioEn.toISOString(),
+    finEn: a.finEn ? a.finEn.toISOString() : null,
+  }));
+
   return (
     <main className="space-y-6">
       <header className="space-y-3 border-b border-slate-200 pb-5">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-          <Link
-            href={parentFolderHref}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
-          >
-            ← Volver a {parentFolderName}
-          </Link>
-
-          {folderChain ? (
-            <nav
-              aria-label="Ruta del formulario"
-              className="flex flex-wrap items-center gap-1"
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-500">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={parentFolderHref}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
             >
-              <Link
-                href="/profesor#archivos"
-                className="hover:text-iudex-primary hover:underline"
+              ← Volver a {parentFolderName}
+            </Link>
+
+            {folderChain ? (
+              <nav
+                aria-label="Ruta del formulario"
+                className="flex flex-wrap items-center gap-1"
               >
-                Inicio
-              </Link>
-              <span>/</span>
-              <Link
-                href={bloqueHref}
-                className="hover:text-iudex-primary hover:underline"
-              >
-                {folderChain.bloqueTitulo}
-              </Link>
-              <span>/</span>
-              <Link
-                href={temaHref}
-                className="hover:text-iudex-primary hover:underline"
-              >
-                {folderChain.temaTitulo}
-              </Link>
-              {!isSyntheticWrapper ? (
-                <>
-                  <span>/</span>
-                  <Link
-                    href={parentFolderHref}
-                    className="hover:text-iudex-primary hover:underline"
-                  >
-                    {folderChain.subtemaTitulo}
-                  </Link>
-                </>
-              ) : null}
-              <span>/</span>
-              <span className="font-semibold text-iudex-primary">
-                {ev.tituloVisible}
-              </span>
-            </nav>
-          ) : null}
+                <Link
+                  href="/profesor#archivos"
+                  className="hover:text-iudex-primary hover:underline"
+                >
+                  Inicio
+                </Link>
+                <span>/</span>
+                <Link
+                  href={bloqueHref}
+                  className="hover:text-iudex-primary hover:underline"
+                >
+                  {folderChain.bloqueTitulo}
+                </Link>
+                <span>/</span>
+                <Link
+                  href={temaHref}
+                  className="hover:text-iudex-primary hover:underline"
+                >
+                  {folderChain.temaTitulo}
+                </Link>
+                {!isSyntheticWrapper ? (
+                  <>
+                    <span>/</span>
+                    <Link
+                      href={parentFolderHref}
+                      className="hover:text-iudex-primary hover:underline"
+                    >
+                      {folderChain.subtemaTitulo}
+                    </Link>
+                  </>
+                ) : null}
+                <span>/</span>
+                <span className="font-semibold text-iudex-primary">
+                  {ev.tituloVisible}
+                </span>
+              </nav>
+            ) : null}
+          </div>
+
+          <Link
+            href="/profesor/resultados"
+            className="text-xs font-semibold text-iudex-primary hover:underline"
+          >
+            Todos los resultados →
+          </Link>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -180,56 +256,23 @@ export default async function ProfesorEvaluacionPreviewPage({
         </div>
       </header>
 
-      {ev.enunciadoCompartido ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-            Supuesto de Hecho
-          </p>
-          <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-            {ev.enunciadoCompartido}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="space-y-4">
-        {questionRows.map((q) => {
-          const opts = optionsByQuestion.get(q.id) ?? [];
-          return (
-            <article
-              key={q.id}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-            >
-              <h2 className="text-sm font-semibold leading-relaxed text-slate-900">
-                {q.orden}. {q.enunciado}
-              </h2>
-              <ul className="mt-3 space-y-1.5">
-                {opts.map((opt, idx) => (
-                  <li
-                    key={opt.id}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-sm ${
-                      opt.esCorrecta
-                        ? "border-emerald-300 bg-emerald-50 font-medium text-emerald-900"
-                        : "border-slate-200 bg-white text-slate-700"
-                    }`}
-                  >
-                    <span>
-                      <strong className="mr-2">
-                        {OPTION_LETTERS[idx] ?? idx + 1})
-                      </strong>
-                      {opt.texto}
-                    </span>
-                    {opt.esCorrecta ? (
-                      <span className="shrink-0 text-xs font-semibold text-emerald-700">
-                        ✓ Correcta
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          );
-        })}
-      </section>
+      <TeacherEvaluationWorkspaceClient
+        initialTab={parseInitialTab(sp.tab)}
+        evaluacion={{
+          id: ev.id,
+          tituloVisible: ev.tituloVisible,
+          tipo: ev.tipo,
+          instrucciones: ev.instrucciones,
+          enunciadoCompartido: ev.enunciadoCompartido,
+          estadoVisibilidad: ev.estadoVisibilidad,
+          totalPreguntas: questionRows.length,
+        }}
+        results={serializedResults}
+        questionsTemplate={serializedTemplate}
+        teacherOwnAttempts={serializedTeacherAttempts}
+        backHref={parentFolderHref}
+        backLabel={`Volver a ${parentFolderName}`}
+      />
     </main>
   );
 }

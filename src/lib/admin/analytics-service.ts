@@ -68,11 +68,32 @@ export async function getTeacherAnalyticsOverview(
       })
       .from(perfiles)
       .where(and(eq(perfiles.rol, "alumno"), eq(perfiles.activo, true))),
-    db.select().from(sesionesEstudio),
     db
-      .select()
+      .select({
+        perfilId: sesionesEstudio.perfilId,
+        estado: sesionesEstudio.estado,
+        inicioEn: sesionesEstudio.inicioEn,
+        ultimoLatidoEn: sesionesEstudio.ultimoLatidoEn,
+        finEfectivoEn: sesionesEstudio.finEfectivoEn,
+      })
+      .from(sesionesEstudio)
+      .innerJoin(perfiles, eq(perfiles.id, sesionesEstudio.perfilId))
+      .where(eq(perfiles.rol, "alumno")),
+    db
+      .select({
+        id: sesionesEvaluacion.id,
+        evaluacionId: sesionesEvaluacion.evaluacionId,
+        aciertos: sesionesEvaluacion.aciertos,
+        fallos: sesionesEvaluacion.fallos,
+      })
       .from(sesionesEvaluacion)
-      .where(eq(sesionesEvaluacion.estado, "completada")),
+      .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
+      .where(
+        and(
+          eq(sesionesEvaluacion.estado, "completada"),
+          eq(perfiles.rol, "alumno"),
+        ),
+      ),
     db.select({ evaluacionId: preguntas.evaluacionId }).from(preguntas),
     db
       .select({ id: solicitudesCopiaPdf.id })
@@ -92,9 +113,20 @@ export async function getTeacherAnalyticsOverview(
         evaluacionTitulo: evaluaciones.tituloVisible,
       })
       .from(respuestasEvaluacion)
+      .innerJoin(
+        sesionesEvaluacion,
+        eq(sesionesEvaluacion.id, respuestasEvaluacion.sesionId),
+      )
+      .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
       .innerJoin(preguntas, eq(preguntas.id, respuestasEvaluacion.preguntaId))
       .innerJoin(evaluaciones, eq(evaluaciones.id, preguntas.evaluacionId))
-      .where(eq(respuestasEvaluacion.esCorrecta, false))
+      .where(
+        and(
+          eq(respuestasEvaluacion.esCorrecta, false),
+          eq(sesionesEvaluacion.estado, "completada"),
+          eq(perfiles.rol, "alumno"),
+        ),
+      )
       .orderBy(desc(respuestasEvaluacion.respondidoEn)),
   ]);
 

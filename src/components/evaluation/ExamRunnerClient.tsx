@@ -6,7 +6,25 @@ import type {
   ActiveEvaluationSessionPayload,
   CompletedEvaluationReview,
 } from "@/lib/evaluation/evaluation-service";
+import {
+  AttemptReviewPanel,
+  type ReviewFilter,
+  type SerializedCompletedReview,
+} from "./AttemptReviewPanel";
 import { ExamIntegrityMonitor } from "./ExamIntegrityMonitor";
+
+export interface SerializedOwnAttemptSummary {
+  id: string;
+  estado: "en_curso" | "completada" | "congelada";
+  aciertos: number;
+  fallos: number;
+  blancas: number;
+  totalPreguntas: number;
+  notaSobre10: number | null;
+  porcentajeAciertos: number | null;
+  inicioEn: string;
+  finEn: string | null;
+}
 
 export interface ExamRunnerClientProps {
   evaluacionId: string;
@@ -15,15 +33,33 @@ export interface ExamRunnerClientProps {
   instrucciones: string | null;
   totalPreguntas: number;
   hasActiveAttempt: boolean;
+  initialAttempts?: SerializedOwnAttemptSummary[];
+  disableIntegrityMonitor?: boolean;
+  isTeacherPreview?: boolean;
   backHref?: string;
   backLabel?: string;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
 
+function formatMadridDateTimeClient(iso: string | null): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 /**
  * Interactive runner for standard civil-service Tests and split-screen Casos Prácticos.
- * Handles attempt start/resume, per-question autosave, and post-submission normative review.
+ * Handles attempt start/resume, per-question autosave, post-submission review,
+ * and browsing previous completed attempts with failed-question filtering.
  */
 export function ExamRunnerClient({
   evaluacionId,
@@ -32,6 +68,9 @@ export function ExamRunnerClient({
   instrucciones,
   totalPreguntas,
   hasActiveAttempt,
+  initialAttempts = [],
+  disableIntegrityMonitor = false,
+  isTeacherPreview = false,
   backHref = "/aula#archivos",
   backLabel = "Volver al explorador",
 }: ExamRunnerClientProps) {
@@ -39,7 +78,14 @@ export function ExamRunnerClient({
   const [session, setSession] = useState<ActiveEvaluationSessionPayload | null>(
     null,
   );
-  const [review, setReview] = useState<CompletedEvaluationReview | null>(null);
+  const [review, setReview] = useState<SerializedCompletedReview | null>(null);
+  const [reviewInitialFilter, setReviewInitialFilter] =
+    useState<ReviewFilter>("todas");
+  const [attempts, setAttempts] =
+    useState<SerializedOwnAttemptSummary[]>(initialAttempts);
+  const [activeAttemptExists, setActiveAttemptExists] =
+    useState(hasActiveAttempt);
+  const [loadingAttemptId, setLoadingAttemptId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | null>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [savingQuestionId, setSavingQuestionId] = useState<string | null>(null);
@@ -87,6 +133,7 @@ export function ExamRunnerClient({
       setSession(data.intento);
       setAnswers(initialAnswers);
       setCurrentIndex(0);
+      setActiveAttemptExists(true);
       setPhase("active");
     } catch {
       setError("Error de conexión al iniciar el intento.");
@@ -94,6 +141,33 @@ export function ExamRunnerClient({
       setBusy(false);
     }
   }, [evaluacionId]);
+
+  const handleOpenPastAttempt = useCallback(
+    async (sesionId: string, initialFilter: ReviewFilter) => {
+      setLoadingAttemptId(sesionId);
+      setError(null);
+      try {
+        const response = await fetch(
+          `/api/aula/intentos/${encodeURIComponent(sesionId)}`,
+        );
+        if (!response.ok) {
+          setError("No se pudo cargar la revisión de ese intento.");
+          return;
+        }
+        const data = (await response.json()) as {
+          revision: SerializedCompletedReview;
+        };
+        setReviewInitialFilter(initialFilter);
+        setReview(data.revision);
+        setPhase("review");
+      } catch {
+        setError("Error de conexión al cargar el intento anterior.");
+      } finally {
+        setLoadingAttemptId(null);
+      }
+    },
+    [],
+  );
 
   const handleSelectOption = useCallback(
     async (preguntaId: string, opcionId: string | null) => {
@@ -147,6 +221,30 @@ export function ExamRunnerClient({
       const data = (await response.json()) as {
         revision: CompletedEvaluationReview;
       };
+      const completedSummary: SerializedOwnAttemptSummary = {
+        id: data.revision.sesionId,
+        estado: "completada",
+        aciertos: data.revision.puntuacion.aciertos,
+        fallos: data.revision.puntuacion.fallos,
+        blancas: data.revision.puntuacion.blancas,
+        totalPreguntas: data.revision.puntuacion.totalPreguntas,
+        notaSobre10: data.revision.puntuacion.notaSobre10,
+        porcentajeAciertos: data.revision.puntuacion.porcentajeAciertos,
+        inicioEn:
+          typeof data.revision.inicioEn === "string"
+            ? data.revision.inicioEn
+            : new Date(data.revision.inicioEn).toISOString(),
+        finEn:
+          typeof data.revision.finEn === "string"
+            ? data.revision.finEn
+            : new Date(data.revision.finEn).toISOString(),
+      };
+      setAttempts((prev) => [
+        completedSummary,
+        ...prev.filter((item) => item.id !== completedSummary.id),
+      ]);
+      setActiveAttemptExists(false);
+      setReviewInitialFilter("todas");
       setReview(data.revision);
       setPhase("review");
       setConfirmFinalize(false);
@@ -158,226 +256,291 @@ export function ExamRunnerClient({
   }, [session]);
 
   if (phase === "intro") {
+    const completedAttempts = attempts.filter((a) => a.estado === "completada");
+
     return (
-      <section className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="space-y-2">
-          <span className="inline-block rounded-full bg-iudex-primary/10 px-3 py-1 text-xs font-semibold text-iudex-primary">
-            {esCasoPractico ? "Caso Práctico (Pantalla Dividida)" : "Simulacro Tipo Test"}
-          </span>
-          <h1 className="text-2xl font-bold text-slate-900">{tituloVisible}</h1>
-          {instrucciones ? (
-            <p className="text-sm leading-relaxed text-slate-600">
-              {instrucciones}
+      <div className="mx-auto max-w-4xl space-y-6">
+        <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          {isTeacherPreview ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+              Modo práctica docente: puedes completar y corregir este test como
+              un alumno. Tus intentos de prueba no afectan a las estadísticas ni
+              al seguimiento del alumnado.
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <span className="inline-block rounded-full bg-iudex-primary/10 px-3 py-1 text-xs font-semibold text-iudex-primary">
+              {esCasoPractico
+                ? "Caso Práctico (Pantalla Dividida)"
+                : "Simulacro Tipo Test"}
+            </span>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {tituloVisible}
+            </h1>
+            {instrucciones ? (
+              <p className="text-sm leading-relaxed text-slate-600">
+                {instrucciones}
+              </p>
+            ) : null}
+          </div>
+
+          <dl className="grid grid-cols-1 gap-4 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-3">
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Preguntas</dt>
+              <dd className="mt-1 font-bold text-slate-900">
+                {totalPreguntas}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Corrección</dt>
+              <dd className="mt-1 font-bold text-slate-900">
+                +1 acierto · −0,25 fallo · 0 blanco
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Tus intentos completados
+              </dt>
+              <dd className="mt-1 font-bold text-iudex-primary">
+                {completedAttempts.length}
+              </dd>
+            </div>
+          </dl>
+
+          {error ? (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              {error}
             </p>
           ) : null}
-        </div>
 
-        <dl className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4 text-sm">
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Preguntas</dt>
-            <dd className="mt-1 font-bold text-slate-900">{totalPreguntas}</dd>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <Link
+              href={backHref}
+              className="text-sm font-medium text-slate-600 hover:text-iudex-primary"
+            >
+              ← {backLabel}
+            </Link>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleStartOrResume}
+              className="cursor-pointer rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
+            >
+              {busy
+                ? "Preparando test..."
+                : activeAttemptExists
+                  ? "Reanudar intento en curso"
+                  : completedAttempts.length > 0
+                    ? "Realizar nuevo intento"
+                    : "Comenzar test"}
+            </button>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-slate-500">Corrección</dt>
-            <dd className="mt-1 font-bold text-slate-900">
-              +1 acierto · −0,25 fallo · 0 blanco
-            </dd>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                {isTeacherPreview
+                  ? "Tus intentos de prueba anteriores"
+                  : "Tus intentos anteriores"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                Consulta tus resultados previos, revisa las preguntas acertadas
+                y repasa exactamente las que fallaste.
+              </p>
+            </div>
+            {!isTeacherPreview ? (
+              <Link
+                href="/aula/fallos"
+                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Cuaderno global de fallos →
+              </Link>
+            ) : null}
           </div>
-        </dl>
 
-        {error ? (
-          <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="flex items-center justify-between pt-2">
-          <Link
-            href={backHref}
-            className="text-sm font-medium text-slate-600 hover:text-iudex-primary"
-          >
-            ← {backLabel}
-          </Link>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={handleStartOrResume}
-            className="cursor-pointer rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
-          >
-            {busy
-              ? "Preparando test..."
-              : hasActiveAttempt
-                ? "Reanudar intento en curso"
-                : "Comenzar test"}
-          </button>
-        </div>
-      </section>
+          {attempts.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-slate-50 px-4 py-5 text-sm text-slate-600">
+              Todavía no has realizado ningún intento en este test. Cuando lo
+              finalices, aquí podrás revisar todas tus respuestas y ver qué
+              preguntas has fallado.
+            </p>
+          ) : (
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="own-attempts-caption"
+              className="mt-4 overflow-x-auto rounded-xl border border-slate-200"
+            >
+              <table className="min-w-[680px] w-full border-collapse text-left text-xs">
+                <caption id="own-attempts-caption" className="sr-only">
+                  Historial de intentos anteriores en {tituloVisible}
+                </caption>
+                <thead className="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-semibold">
+                      Intento y fecha
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      Estado
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      Nota
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      Aciertos
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      Fallos
+                    </th>
+                    <th scope="col" className="px-3 py-3 font-semibold">
+                      Blancas
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">
+                      Revisión
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {attempts.map((attempt, idx) => {
+                    const attemptNumber = attempts.length - idx;
+                    const isLoading = loadingAttemptId === attempt.id;
+                    return (
+                      <tr key={attempt.id} className="hover:bg-slate-50/60">
+                        <th
+                          scope="row"
+                          className="px-4 py-3 font-semibold text-slate-900"
+                        >
+                          <span>Intento #{attemptNumber}</span>
+                          <span className="block text-[11px] font-normal text-slate-500">
+                            {formatMadridDateTimeClient(
+                              attempt.finEn ?? attempt.inicioEn,
+                            )}
+                          </span>
+                        </th>
+                        <td className="px-3 py-3">
+                          {attempt.estado === "completada" ? (
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                              Completado
+                            </span>
+                          ) : attempt.estado === "en_curso" ? (
+                            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                              En curso
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700">
+                              Congelado
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 font-bold text-iudex-primary">
+                          {attempt.notaSobre10 !== null
+                            ? `${attempt.notaSobre10.toFixed(2)} / 10`
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-3 font-semibold text-emerald-700">
+                          {attempt.estado === "completada"
+                            ? attempt.aciertos
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-3 font-semibold text-red-700">
+                          {attempt.estado === "completada"
+                            ? attempt.fallos
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {attempt.estado === "completada"
+                            ? attempt.blancas
+                            : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {attempt.estado === "completada" ? (
+                            <div className="inline-flex flex-wrap justify-end gap-2">
+                              <button
+                                type="button"
+                                disabled={isLoading}
+                                onClick={() =>
+                                  void handleOpenPastAttempt(
+                                    attempt.id,
+                                    "todas",
+                                  )
+                                }
+                                className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+                              >
+                                {isLoading ? "Cargando..." : "Ver revisión"}
+                              </button>
+                              {attempt.fallos > 0 ? (
+                                <button
+                                  type="button"
+                                  disabled={isLoading}
+                                  onClick={() =>
+                                    void handleOpenPastAttempt(
+                                      attempt.id,
+                                      "falladas",
+                                    )
+                                  }
+                                  className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                                >
+                                  Falladas ({attempt.fallos})
+                                </button>
+                              ) : null}
+                            </div>
+                          ) : attempt.estado === "en_curso" ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleStartOrResume()}
+                              className="cursor-pointer rounded-lg bg-iudex-primary px-3 py-1 text-[11px] font-semibold text-white hover:bg-iudex-primary-hover"
+                            >
+                              Continuar
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">
+                              No revisable
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
     );
   }
 
   if (phase === "review" && review) {
     return (
-      <section className="mx-auto max-w-5xl space-y-8">
-        <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-                Corrección Oficial Finalizada
-              </p>
-              <h1 className="mt-1 text-2xl font-bold text-iudex-primary">
-                {review.evaluacion.tituloVisible}
-              </h1>
-            </div>
-            <div className="rounded-2xl bg-iudex-primary px-6 py-3 text-right text-white">
-              <p className="text-xs opacity-80">Nota oficial</p>
-              <p className="text-3xl font-extrabold">
-                {review.puntuacion.notaSobre10.toFixed(2)} / 10
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 grid grid-cols-4 gap-3 text-center">
-            <div className="rounded-xl bg-emerald-50 p-3">
-              <p className="text-xs font-medium text-emerald-700">Aciertos</p>
-              <p className="mt-1 text-xl font-bold text-emerald-800">
-                {review.puntuacion.aciertos}
-              </p>
-            </div>
-            <div className="rounded-xl bg-red-50 p-3">
-              <p className="text-xs font-medium text-red-700">Fallos</p>
-              <p className="mt-1 text-xl font-bold text-red-800">
-                {review.puntuacion.fallos}
-              </p>
-            </div>
-            <div className="rounded-xl bg-slate-100 p-3">
-              <p className="text-xs font-medium text-slate-600">En blanco</p>
-              <p className="mt-1 text-xl font-bold text-slate-800">
-                {review.puntuacion.blancas}
-              </p>
-            </div>
-            <div className="rounded-xl bg-amber-50 p-3">
-              <p className="text-xs font-medium text-amber-800">Precisión</p>
-              <p className="mt-1 text-xl font-bold text-amber-900">
-                {review.puntuacion.porcentajeAciertos.toFixed(1)}%
-              </p>
-            </div>
-          </div>
-        </header>
-
-        {review.evaluacion.esCasoPractico &&
-        review.evaluacion.enunciadoCompartido ? (
-          <details className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <summary className="cursor-pointer text-sm font-semibold text-iudex-primary">
-              Ver supuesto de hecho del Caso Práctico
-            </summary>
-            <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-700">
-              {review.evaluacion.enunciadoCompartido}
-            </div>
-          </details>
-        ) : null}
-
-        <div className="space-y-4">
-          {review.preguntas.map((q) => {
-            const stateLabel =
-              q.opcionSeleccionadaId === null
-                ? { text: "En blanco", cls: "bg-slate-100 text-slate-700" }
-                : q.esCorrecta
-                  ? { text: "Correcta", cls: "bg-emerald-100 text-emerald-800" }
-                  : { text: "Incorrecta", cls: "bg-red-100 text-red-800" };
-
-            return (
-              <article
-                key={q.id}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <h2 className="text-sm font-semibold text-slate-900">
-                    {q.orden}. {q.enunciado}
-                  </h2>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${stateLabel.cls}`}
-                  >
-                    {stateLabel.text}
-                  </span>
-                </div>
-
-                <ul className="mt-4 space-y-2">
-                  {q.opciones.map((opt, idx) => {
-                    const isSelected = opt.id === q.opcionSeleccionadaId;
-                    const isCorrect = opt.esCorrecta;
-                    let tone = "border-slate-200 bg-white text-slate-700";
-                    if (isCorrect) {
-                      tone =
-                        "border-emerald-300 bg-emerald-50 font-medium text-emerald-900";
-                    } else if (isSelected && !isCorrect) {
-                      tone = "border-red-300 bg-red-50 text-red-900";
-                    }
-
-                    return (
-                      <li
-                        key={opt.id}
-                        className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm ${tone}`}
-                      >
-                        <span>
-                          <strong className="mr-2">
-                            {OPTION_LETTERS[idx] ?? idx + 1})
-                          </strong>
-                          {opt.texto}
-                        </span>
-                        {isCorrect ? (
-                          <span className="text-xs font-semibold text-emerald-700">
-                            ✓ Correcta
-                          </span>
-                        ) : isSelected ? (
-                          <span className="text-xs font-semibold text-red-700">
-                            ✗ Tu respuesta
-                          </span>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                {q.explicacion || q.referenciaLegal ? (
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
-                    {q.referenciaLegal ? (
-                      <p className="font-semibold text-iudex-primary">
-                        Referencia normativa: {q.referenciaLegal}
-                      </p>
-                    ) : null}
-                    {q.explicacion ? (
-                      <p className="mt-1 leading-relaxed">{q.explicacion}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setReview(null);
-              setSession(null);
-              setIncidentCount(0);
-              setIsFrozen(false);
-              void handleStartOrResume();
-            }}
-            className="cursor-pointer rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            Repetir test
-          </button>
-          <Link
-            href={backHref}
-            className="rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-iudex-primary-hover"
-          >
-            {backLabel}
-          </Link>
-        </div>
-      </section>
+      <div className="mx-auto max-w-5xl">
+        <AttemptReviewPanel
+          key={`${review.sesionId}-${reviewInitialFilter}`}
+          review={review}
+          initialFilter={reviewInitialFilter}
+          onBackToHistory={() => {
+            setReview(null);
+            setSession(null);
+            setPhase("intro");
+          }}
+          onRepeat={() => {
+            setReview(null);
+            setSession(null);
+            setIncidentCount(0);
+            setIsFrozen(false);
+            void handleStartOrResume();
+          }}
+          repeatBusy={busy}
+          backHref={backHref}
+          backLabel={backLabel}
+        />
+      </div>
     );
   }
 
@@ -421,11 +584,13 @@ export function ExamRunnerClient({
 
   const examWorkspace = (
     <div className="space-y-5">
-      <ExamIntegrityMonitor
-        sesionId={session.sesionId}
-        active={phase === "active" && !isFrozen}
-        onIncidentRecorded={handleIncidentRecorded}
-      />
+      {!disableIntegrityMonitor ? (
+        <ExamIntegrityMonitor
+          sesionId={session.sesionId}
+          active={phase === "active" && !isFrozen}
+          onIncidentRecorded={handleIncidentRecorded}
+        />
+      ) : null}
 
       {incidentCount > 0 ? (
         <div
@@ -482,7 +647,10 @@ export function ExamRunnerClient({
       </div>
 
       {error ? (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
           {error}
         </p>
       ) : null}
@@ -493,8 +661,10 @@ export function ExamRunnerClient({
       >
         {questions.map((q, idx) => {
           const isCurrent = idx === currentIndex;
-          const isAnswered = answers[q.id] !== null && answers[q.id] !== undefined;
-          let tone = "border-slate-300 bg-white text-slate-700 hover:bg-slate-50";
+          const isAnswered =
+            answers[q.id] !== null && answers[q.id] !== undefined;
+          let tone =
+            "border-slate-300 bg-white text-slate-700 hover:bg-slate-50";
           if (isCurrent) {
             tone = "border-iudex-primary bg-iudex-primary text-white";
           } else if (isAnswered) {
