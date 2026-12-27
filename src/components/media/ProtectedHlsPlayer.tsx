@@ -209,69 +209,15 @@ export function ProtectedHlsPlayer({
       onContextMenu={(event) => event.preventDefault()}
       className={
         isFullscreen
-          ? "flex h-screen w-screen flex-col justify-between bg-slate-950 p-4 outline-none print:hidden"
-          : "space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-iudex-primary/40 print:hidden"
+          ? "flex h-screen w-screen flex-col gap-3 bg-slate-950 p-4 outline-none select-none print:hidden"
+          : "space-y-4 outline-none select-none print:hidden"
       }
     >
       <div
-        className={`relative overflow-hidden rounded-xl bg-slate-950 ${
-          isFullscreen ? "flex flex-1 items-center justify-center" : ""
-        }`}
-      >
-        <video
-          ref={videoRef}
-          controls
-          playsInline
-          preload="metadata"
-          controlsList="nodownload noplaybackrate nofullscreen"
-          disablePictureInPicture
-          onLoadedMetadata={(event) => {
-            const mediaDuration = event.currentTarget.duration;
-            if (Number.isFinite(mediaDuration) && mediaDuration > 0) {
-              setDuration(mediaDuration);
-            }
-            setStatus("ready");
-          }}
-          onCanPlay={() => setStatus("ready")}
-          onTimeUpdate={(event) => {
-            setCurrentTime(event.currentTarget.currentTime);
-          }}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          onError={() => {
-            setErrorMessage(
-              "No se pudo reproducir el archivo de vídeo. Verifica que esté disponible en el servidor.",
-            );
-            setStatus("error");
-          }}
-          className={
-            isFullscreen
-              ? "max-h-full max-w-full bg-slate-950"
-              : "aspect-video w-full bg-slate-950"
-          }
-        />
-
-        <DynamicWatermarkOverlay email={watermarkEmail} dni={watermarkDni} />
-
-        {status === "loading" ? (
-          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/60 text-sm font-medium text-white">
-            Cargando transmisión de vídeo protegida...
-          </div>
-        ) : null}
-      </div>
-
-      {status === "error" && errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {errorMessage}
-        </div>
-      ) : null}
-
-      <div
-        className={`flex flex-wrap items-center justify-between gap-4 border-t pt-4 ${
-          isFullscreen ? "border-slate-800" : "border-slate-200"
+        className={`flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-sm ${
+          isFullscreen
+            ? "border-slate-800 bg-slate-900 text-slate-100"
+            : "border-slate-200 bg-white text-slate-700"
         }`}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -364,8 +310,66 @@ export function ProtectedHlsPlayer({
         </div>
       </div>
 
+      {status === "error" && errorMessage ? (
+        <div
+          role="alert"
+          className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {errorMessage}
+        </div>
+      ) : null}
+
+      <div
+        className={`relative overflow-hidden rounded-2xl border bg-slate-950 shadow-sm ${
+          isFullscreen
+            ? "flex min-h-0 flex-1 items-center justify-center border-slate-800"
+            : "border-slate-200"
+        }`}
+      >
+        <video
+          ref={videoRef}
+          controls
+          playsInline
+          preload="metadata"
+          controlsList="nodownload noplaybackrate nofullscreen"
+          disablePictureInPicture
+          onLoadedMetadata={(event) => {
+            const mediaDuration = event.currentTarget.duration;
+            if (Number.isFinite(mediaDuration) && mediaDuration > 0) {
+              setDuration(mediaDuration);
+            }
+            setStatus("ready");
+          }}
+          onCanPlay={() => setStatus("ready")}
+          onTimeUpdate={(event) => {
+            setCurrentTime(event.currentTarget.currentTime);
+          }}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
+          onError={() => {
+            setErrorMessage(
+              "No se pudo reproducir el archivo de vídeo. Verifica que esté disponible en el servidor.",
+            );
+            setStatus("error");
+          }}
+          className={
+            isFullscreen
+              ? "h-full w-full bg-slate-950 object-contain"
+              : "aspect-video w-full bg-slate-950"
+          }
+        />
+
+        <DynamicWatermarkOverlay email={watermarkEmail} dni={watermarkDni} />
+
+        {status === "loading" ? (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-slate-950/60 text-sm font-medium text-white">
+            Cargando transmisión de vídeo protegida...
+          </div>
+        ) : null}
+      </div>
+
       <p
-        className={`text-xs ${
+        className={`shrink-0 text-center text-xs ${
           isFullscreen ? "text-slate-400" : "text-slate-500"
         }`}
       >

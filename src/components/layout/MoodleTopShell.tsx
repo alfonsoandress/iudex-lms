@@ -101,58 +101,76 @@ export function MoodleTopShell({
 
             <button
               type="button"
+              role="switch"
+              aria-checked={themePreference === "dark"}
               onClick={() =>
                 setThemePreference((prev) =>
                   prev === "light" ? "dark" : "light",
                 )
               }
-              aria-pressed={themePreference === "dark"}
               aria-label={
                 themePreference === "light"
-                  ? "Tema claro activo. Cambiar preferencia a modo oscuro"
-                  : "Tema oscuro activo. Cambiar preferencia a modo claro"
+                  ? "Preferencia actual: modo claro. Pulsar para seleccionar modo oscuro"
+                  : "Preferencia actual: modo oscuro. Pulsar para seleccionar modo claro"
               }
               title={
                 themePreference === "light"
-                  ? "Modo claro (preferencia visual)"
-                  : "Modo oscuro (preferencia visual)"
+                  ? "Modo claro seleccionado"
+                  : "Modo oscuro seleccionado"
               }
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800 hover:text-white"
+              className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border p-1 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-iudex-accent/70 ${
+                themePreference === "light"
+                  ? "border-amber-400/50 bg-slate-800"
+                  : "border-sky-400/60 bg-slate-950"
+              }`}
             >
-              {themePreference === "light" ? (
-                <>
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-1 h-6 w-6 rounded-full shadow-sm transition-transform duration-200 ${
+                  themePreference === "light"
+                    ? "translate-x-0 bg-amber-300"
+                    : "translate-x-8 bg-sky-400"
+                }`}
+              />
+              <span className="relative z-10 flex w-full items-center justify-between">
+                <span className="flex h-6 w-6 items-center justify-center">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="h-3.5 w-3.5 text-amber-300"
+                    className={`h-3.5 w-3.5 transition-colors ${
+                      themePreference === "light"
+                        ? "text-slate-950"
+                        : "text-slate-500"
+                    }`}
                   >
                     <circle cx="12" cy="12" r="4" />
                     <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                   </svg>
-                  <span>Claro</span>
-                </>
-              ) : (
-                <>
+                </span>
+                <span className="flex h-6 w-6 items-center justify-center">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className="h-3.5 w-3.5 text-sky-300"
+                    className={`h-3.5 w-3.5 transition-colors ${
+                      themePreference === "dark"
+                        ? "text-slate-950"
+                        : "text-slate-500"
+                    }`}
                   >
                     <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
                   </svg>
-                  <span>Oscuro</span>
-                </>
-              )}
+                </span>
+              </span>
             </button>
 
             <button
