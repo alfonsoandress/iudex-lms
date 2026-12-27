@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 interface MessageItem {
@@ -23,6 +25,7 @@ export interface StudentTutoringDrawerProps {
 export function StudentTutoringDrawer({
   currentPerfilId,
 }: StudentTutoringDrawerProps) {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -67,6 +70,9 @@ export function StudentTutoringDrawer({
   }, [currentPerfilId, markAsRead]);
 
   useEffect(() => {
+    if (pathname === "/aula/tutoria") {
+      return;
+    }
     let active = true;
     fetch("/api/tutoria/mensajes", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -83,9 +89,12 @@ export function StudentTutoringDrawer({
     return () => {
       active = false;
     };
-  }, [currentPerfilId]);
+  }, [currentPerfilId, pathname]);
 
   useEffect(() => {
+    if (pathname === "/aula/tutoria") {
+      return;
+    }
     const source = new EventSource("/api/tutoria/stream");
 
     source.addEventListener("ready", () => {
@@ -103,7 +112,7 @@ export function StudentTutoringDrawer({
     return () => {
       source.close();
     };
-  }, [loadMessages]);
+  }, [loadMessages, pathname]);
 
   useEffect(() => {
     if (open) {
@@ -130,6 +139,10 @@ export function StudentTutoringDrawer({
     } finally {
       setSending(false);
     }
+  }
+
+  if (pathname === "/aula/tutoria") {
+    return null;
   }
 
   return (
@@ -169,14 +182,24 @@ export function StudentTutoringDrawer({
               </p>
               <h2 className="text-base font-bold">Profesor IUDEX</h2>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Cerrar panel de tutoría"
-              className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
-            >
-              Cerrar
-            </button>
+            <div className="flex items-center gap-1">
+              <Link
+                href="/aula/tutoria"
+                onClick={() => setOpen(false)}
+                title="Abrir tutoría en pantalla completa"
+                className="rounded-lg px-2 py-1 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                Ampliar ↗
+              </Link>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Cerrar panel de tutoría"
+                className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                Cerrar
+              </button>
+            </div>
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">

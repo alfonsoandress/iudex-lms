@@ -14,6 +14,7 @@ const STUDENT_NAV = [
   { href: "/aula", label: "Inicio del Aula" },
   { href: "/aula#archivos", label: "Explorador de Archivos" },
   { href: "/aula#calendario", label: "Calendario" },
+  { href: "/aula/tutoria", label: "Tutoría" },
 ];
 
 export default async function AulaLayout({ children }: { children: ReactNode }) {

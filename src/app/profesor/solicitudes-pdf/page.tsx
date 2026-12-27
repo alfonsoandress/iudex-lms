@@ -16,10 +16,17 @@ export default async function ProfesorSolicitudesPdfPage() {
 
   return (
     <main className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-iudex-primary">
+      <header className="border-b border-slate-200 pb-4">
+        <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
+          Gestión de Descargas Protegidas
+        </p>
+        <h1 className="mt-1 text-2xl font-bold text-iudex-primary">
           Cola de Copias PDF Personalizadas
         </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Aprueba o rechaza las solicitudes de los alumnos para generar copias
+          en PDF marcadas con sus datos personales.
+        </p>
       </header>
 
       <PdfQueueClient
