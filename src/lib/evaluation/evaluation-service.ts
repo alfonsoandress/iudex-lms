@@ -8,6 +8,7 @@ import {
   respuestasEvaluacion,
   sesionesEvaluacion,
 } from "@/db/schema/evaluation";
+import { canStudentAccessBloque } from "@/lib/aula/enrollment-service";
 import {
   evaluateCalendarState,
   formatMadridDateTime,
@@ -266,8 +267,20 @@ export async function startOrResumeEvaluationSession(
     return { status: "not_found_or_locked" };
   }
 
-  if (actor.rol === "alumno" && evaluateCalendarState(ev, now) !== "disponible") {
-    return { status: "not_found_or_locked" };
+  if (actor.rol === "alumno") {
+    if (evaluateCalendarState(ev, now) !== "disponible") {
+      return { status: "not_found_or_locked" };
+    }
+    if (ev.bloqueId) {
+      const allowed = await canStudentAccessBloque(
+        db,
+        actor.perfilId,
+        ev.bloqueId,
+      );
+      if (!allowed) {
+        return { status: "not_found_or_locked" };
+      }
+    }
   }
 
   const questionRows = await db

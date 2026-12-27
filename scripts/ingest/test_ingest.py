@@ -9,6 +9,7 @@ import unittest
 from scripts.ingest.caso_practico_parser import parse_caso_practico_text
 from scripts.ingest.export_catalog_map import build_catalog_map
 from scripts.ingest.gift_parser import QuizIntegrityError, parse_gift_text
+from scripts.ingest.parse_qmd_tests import parse_tests_directory
 from scripts.ingest.media_manifest import (
     build_ffmpeg_hls_command,
     build_media_manifest,
@@ -196,6 +197,72 @@ class MediaManifestTests(unittest.TestCase):
                 by_key["video/volumenI/tema01/video01/tema01_video01.mp4"]["tipo"],
                 "video_hls",
             )
+
+    def test_parses_qmd_tema_and_caso_practico_directories(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tests_dir = Path(tmp)
+            tema_qmd = (
+                tests_dir
+                / "teoricos/docs/volumenI/docs/tema01/src/tema01_tests.qmd"
+            )
+            tema_qmd.parent.mkdir(parents=True, exist_ok=True)
+            tema_qmd.write_text(
+                r"""---
+title: "Tema 1"
+---
+# Test 1 - Apartado 1. Demo
+\begin{enumerate}
+\item \begin{minipage}[t]{\linewidth}
+\textbf{¿Porcentaje aplicable: 25\%?}
+\begin{enumerate}
+  \item Incorrecta
+  \item \hl{Correcta con \textbf{énfasis}}
+\end{enumerate}
+\end{minipage}
+\end{enumerate}
+""",
+                encoding="utf-8",
+            )
+
+            caso_qmd = tests_dir / "practicos/docs/caso01/src/caso01_tests.qmd"
+            caso_qmd.parent.mkdir(parents=True, exist_ok=True)
+            caso_qmd.write_text(
+                r"""---
+title: "Civil Demo"
+---
+# Enunciado
+Hechos probados:
+\begin{itemize}
+  \item Primer punto
+  \item Segundo punto
+\end{itemize}
+# Preguntas
+\begin{enumerate}
+\item \begin{minipage}[t]{\linewidth}
+\textbf{¿Qué procede?}
+\begin{enumerate}
+  \item \hl{Admitir a trámite}
+  \item Inadmitir
+\end{enumerate}
+\end{minipage}
+\end{enumerate}
+""",
+                encoding="utf-8",
+            )
+
+            catalog = parse_tests_directory(tests_dir)
+            self.assertEqual(catalog["totalEvaluations"], 2)
+            self.assertEqual(catalog["totalQuestions"], 2)
+            self.assertEqual(catalog["warningsCount"], 0)
+            by_slug = {e["slug"]: e for e in catalog["evaluations"]}
+            tema_ev = by_slug["organizacion-judicial-tema-01-test-1-apartado-1-demo"]
+            self.assertEqual(tema_ev["subtema"], "Formularios")
+            self.assertEqual(tema_ev["preguntas"][0]["enunciado"], "¿Porcentaje aplicable: 25%?")
+            self.assertEqual(tema_ev["preguntas"][0]["opciones"][1]["texto"], "Correcta con énfasis")
+
+            caso_ev = by_slug["casos-practicos-caso-01"]
+            self.assertEqual(caso_ev["tipo"], "caso_practico")
+            self.assertIn("• Primer punto", caso_ev["enunciadoCompartido"])
 
 
 if __name__ == "__main__":

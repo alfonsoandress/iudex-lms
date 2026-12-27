@@ -41,16 +41,30 @@ export default async function AulaHomePage({
       subtemas: t.subtemas.map((s) => ({
         id: s.id,
         tituloVisible: s.tituloVisible,
-        archivos: s.materiales
-          .filter((m) => m.estadoAcceso === "disponible")
-          .map((m) => ({
-            id: m.id,
-            tipo: m.tipo,
-            tituloVisible: m.tituloVisible,
-            nombreDescarga: m.tituloVisible,
-            visible: true,
-            estadoVisibilidad: "publicado",
-          })),
+        archivos: [
+          ...s.materiales
+            .filter((m) => m.estadoAcceso === "disponible")
+            .map((m) => ({
+              id: m.id,
+              tipo: m.tipo,
+              tituloVisible: m.tituloVisible,
+              nombreDescarga: m.tituloVisible,
+              visible: true,
+              estadoVisibilidad: "publicado" as const,
+            })),
+          ...s.evaluaciones
+            .filter((ev) => ev.estadoAcceso === "disponible")
+            .map((ev) => ({
+              id: ev.id,
+              tipo: "formulario" as const,
+              tituloVisible: ev.tituloVisible,
+              nombreDescarga: ev.tituloVisible,
+              visible: true,
+              estadoVisibilidad: "publicado" as const,
+              totalPreguntas: ev.totalPreguntas,
+              esCasoPractico: ev.esCasoPractico,
+            })),
+        ],
       })),
     })),
   }));
@@ -81,8 +95,8 @@ export default async function AulaHomePage({
               Bienvenido/a, {guard.perfil.nombre}
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Accede a tus carpetas de estudio, temarios PDF, videoclases y al
-              calendario semanal publicado por tu profesor.
+              Accede a tus carpetas de estudio, temarios PDF, videoclases,
+              formularios interactivos de test y al calendario semanal.
             </p>
           </div>
 

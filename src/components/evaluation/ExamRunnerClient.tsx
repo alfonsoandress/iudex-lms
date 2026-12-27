@@ -15,6 +15,8 @@ export interface ExamRunnerClientProps {
   instrucciones: string | null;
   totalPreguntas: number;
   hasActiveAttempt: boolean;
+  backHref?: string;
+  backLabel?: string;
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
@@ -30,6 +32,8 @@ export function ExamRunnerClient({
   instrucciones,
   totalPreguntas,
   hasActiveAttempt,
+  backHref = "/aula#archivos",
+  backLabel = "Volver al explorador",
 }: ExamRunnerClientProps) {
   const [phase, setPhase] = useState<"intro" | "active" | "review">("intro");
   const [session, setSession] = useState<ActiveEvaluationSessionPayload | null>(
@@ -189,22 +193,22 @@ export function ExamRunnerClient({
 
         <div className="flex items-center justify-between pt-2">
           <Link
-            href="/aula/evaluaciones"
+            href={backHref}
             className="text-sm font-medium text-slate-600 hover:text-iudex-primary"
           >
-            ← Volver a evaluaciones
+            ← {backLabel}
           </Link>
           <button
             type="button"
             disabled={busy}
             onClick={handleStartOrResume}
-            className="rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
+            className="cursor-pointer rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
           >
             {busy
-              ? "Preparando examen..."
+              ? "Preparando test..."
               : hasActiveAttempt
                 ? "Reanudar intento en curso"
-                : "Comenzar evaluación"}
+                : "Comenzar test"}
           </button>
         </div>
       </section>
@@ -259,6 +263,18 @@ export function ExamRunnerClient({
             </div>
           </div>
         </header>
+
+        {review.evaluacion.esCasoPractico &&
+        review.evaluacion.enunciadoCompartido ? (
+          <details className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <summary className="cursor-pointer text-sm font-semibold text-iudex-primary">
+              Ver supuesto de hecho del Caso Práctico
+            </summary>
+            <div className="mt-4 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+              {review.evaluacion.enunciadoCompartido}
+            </div>
+          </details>
+        ) : null}
 
         <div className="space-y-4">
           {review.preguntas.map((q) => {
@@ -339,12 +355,26 @@ export function ExamRunnerClient({
           })}
         </div>
 
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setReview(null);
+              setSession(null);
+              setIncidentCount(0);
+              setIsFrozen(false);
+              void handleStartOrResume();
+            }}
+            className="cursor-pointer rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            Repetir test
+          </button>
           <Link
-            href="/aula/evaluaciones"
+            href={backHref}
             className="rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-iudex-primary-hover"
           >
-            Volver al listado de evaluaciones
+            {backLabel}
           </Link>
         </div>
       </section>
@@ -372,10 +402,10 @@ export function ExamRunnerClient({
         </p>
         <div className="pt-2">
           <Link
-            href="/aula/evaluaciones"
+            href={backHref}
             className="inline-block rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-iudex-primary-hover"
           >
-            Volver a Tests y Casos Prácticos
+            ← {backLabel}
           </Link>
         </div>
       </section>
@@ -425,9 +455,9 @@ export function ExamRunnerClient({
             <button
               type="button"
               onClick={() => setConfirmFinalize(true)}
-              className="rounded-lg bg-iudex-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+              className="cursor-pointer rounded-lg bg-iudex-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
             >
-              Finalizar examen
+              Finalizar test
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -435,14 +465,14 @@ export function ExamRunnerClient({
                 type="button"
                 disabled={busy}
                 onClick={handleFinalize}
-                className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                className="cursor-pointer rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
               >
                 {busy ? "Corrigiendo..." : "Confirmar entrega"}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmFinalize(false)}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 Cancelar
               </button>
@@ -476,7 +506,7 @@ export function ExamRunnerClient({
               key={q.id}
               type="button"
               onClick={() => setCurrentIndex(idx)}
-              className={`h-8 w-8 rounded-lg border text-xs font-semibold transition ${tone}`}
+              className={`h-8 w-8 cursor-pointer rounded-lg border text-xs font-semibold transition ${tone}`}
             >
               {q.orden}
             </button>
@@ -494,7 +524,7 @@ export function ExamRunnerClient({
               <button
                 type="button"
                 onClick={() => handleSelectOption(activeQuestion.id, null)}
-                className="shrink-0 text-xs font-medium text-slate-500 underline-offset-4 hover:text-iudex-primary hover:underline"
+                className="shrink-0 cursor-pointer text-xs font-medium text-slate-500 underline-offset-4 hover:text-iudex-primary hover:underline"
               >
                 Dejar en blanco
               </button>
@@ -541,7 +571,7 @@ export function ExamRunnerClient({
               type="button"
               disabled={currentIndex === 0}
               onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               ← Anterior
             </button>
@@ -553,7 +583,7 @@ export function ExamRunnerClient({
                   Math.min(questions.length - 1, prev + 1),
                 )
               }
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Siguiente →
             </button>

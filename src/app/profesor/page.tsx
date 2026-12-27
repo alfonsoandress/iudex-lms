@@ -104,7 +104,7 @@ export default async function ProfesorHomePage({
           </h2>
           <p className="text-xs text-slate-500">
             Entra en cualquier carpeta para habilitar o deshabilitar documentos
-            PDF y vídeos de forma instantánea.
+            PDF, vídeos y formularios de test de forma instantánea.
           </p>
         </div>
         <FinderFileExplorer
