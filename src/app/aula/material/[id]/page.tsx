@@ -113,7 +113,10 @@ export default async function AulaMaterialPage({
     );
   }
 
-  const isPdfMaterial = row.tipo === "pdf" || row.tipo === "esquema";
+  const isPdfMaterial =
+    row.tipo === "pdf" ||
+    row.tipo === "esquema" ||
+    row.tipo === "presentacion";
 
   const latestRequest = isPdfMaterial
     ? (
@@ -195,6 +198,7 @@ export default async function AulaMaterialPage({
             title={row.tituloVisible}
             watermarkEmail={guard.perfil.email}
             watermarkDni={guard.perfil.dni}
+            initialFitMode={row.tipo === "presentacion" ? "fit-width" : "custom"}
           />
           <PdfCopyRequestPanel
             materialId={row.id}

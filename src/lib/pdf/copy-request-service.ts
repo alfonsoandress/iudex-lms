@@ -115,7 +115,12 @@ export async function createOrReusePdfCopyRequest(
     materialId,
     now,
   );
-  if (!material || (material.tipo !== "pdf" && material.tipo !== "esquema")) {
+  if (
+    !material ||
+    (material.tipo !== "pdf" &&
+      material.tipo !== "esquema" &&
+      material.tipo !== "presentacion")
+  ) {
     return { status: "material_unavailable" };
   }
 

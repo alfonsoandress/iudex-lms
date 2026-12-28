@@ -27,6 +27,7 @@ describe("pdf copy request & atomic one-time download redemption (PostgreSQL 16)
   let studentA: ActorContext;
   let studentB: ActorContext;
   let publishedPdfId: string;
+  let publishedSlideId: string;
   let futurePdfId: string;
   let videoId: string;
 
@@ -109,7 +110,7 @@ describe("pdf copy request & atomic one-time download redemption (PostgreSQL 16)
       .returning();
     if (!subtema) throw new Error("Failed to seed subtema");
 
-    const [pubPdf, futPdf, vid] = await conn.db
+    const [pubPdf, pubSlide, futPdf, vid] = await conn.db
       .insert(materiales)
       .values([
         {
@@ -118,6 +119,15 @@ describe("pdf copy request & atomic one-time download redemption (PostgreSQL 16)
           claveAlmacenamiento: `org/t01/pdf-${suffix}.pdf`,
           tituloVisible: "Tema 1 — Constitución Española",
           nombreDescarga: "Tema-01-Constitucion-Espanola.pdf",
+          estadoVisibilidad: "publicado",
+          fechaPublicacion: new Date(Date.now() - 60_000),
+        },
+        {
+          subtemaId: subtema.id,
+          tipo: "presentacion",
+          claveAlmacenamiento: `slides/t01/slide-${suffix}.pdf`,
+          tituloVisible: "Presentación — Tema 1",
+          nombreDescarga: "Presentacion-Tema-01.pdf",
           estadoVisibilidad: "publicado",
           fechaPublicacion: new Date(Date.now() - 60_000),
         },
@@ -142,11 +152,12 @@ describe("pdf copy request & atomic one-time download redemption (PostgreSQL 16)
       ])
       .returning();
 
-    if (!pubPdf || !futPdf || !vid) {
+    if (!pubPdf || !pubSlide || !futPdf || !vid) {
       throw new Error("Failed to seed test materials");
     }
 
     publishedPdfId = pubPdf.id;
+    publishedSlideId = pubSlide.id;
     futurePdfId = futPdf.id;
     videoId = vid.id;
   });
@@ -177,6 +188,13 @@ describe("pdf copy request & atomic one-time download redemption (PostgreSQL 16)
     );
     expect(first.status).toBe("created");
     if (first.status !== "created") throw new Error("expected created");
+
+    const slideReq = await createOrReusePdfCopyRequest(
+      conn.db,
+      studentA,
+      publishedSlideId,
+    );
+    expect(slideReq.status).toBe("created");
 
     const second = await createOrReusePdfCopyRequest(
       conn.db,

@@ -117,6 +117,28 @@ function SchemaSvgIcon({ className }: { className?: string }) {
   );
 }
 
+function PresentationSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="2.75" y="4" width="18.5" height="12.5" rx="2" />
+      <path d="M12 16.5V20" />
+      <path d="M8.5 20h7" />
+      <path d="M7 9.5h4.5" />
+      <path d="M7 12.5h3" />
+      <rect x="13.5" y="8" width="4.5" height="5" rx="0.75" />
+    </svg>
+  );
+}
+
 function FormSvgIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -149,6 +171,7 @@ function FileTypeIcon({
   const iconCls = size === "sm" ? "h-4 w-4" : "h-6 w-6";
   if (tipo === "formulario") return <FormSvgIcon className={iconCls} />;
   if (tipo === "video_hls") return <VideoSvgIcon className={iconCls} />;
+  if (tipo === "presentacion") return <PresentationSvgIcon className={iconCls} />;
   if (tipo === "esquema") return <SchemaSvgIcon className={iconCls} />;
   return <PdfSvgIcon className={iconCls} />;
 }
@@ -168,6 +191,14 @@ function fileVisual(file: ExplorerFileNode) {
       actionLabel: "Abrir Vídeo",
       badgeCls: "bg-indigo-50 text-indigo-700 border-indigo-200",
       tileCls: "bg-indigo-50 text-indigo-700 border border-indigo-100",
+    };
+  }
+  if (file.tipo === "presentacion") {
+    return {
+      label: "Presentación",
+      actionLabel: "Abrir Presentación",
+      badgeCls: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200 dark:bg-fuchsia-950/50 dark:text-fuchsia-200 dark:border-fuchsia-800/60",
+      tileCls: "bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/40 dark:text-fuchsia-200 dark:border-fuchsia-800/60",
     };
   }
   if (file.tipo === "esquema") {

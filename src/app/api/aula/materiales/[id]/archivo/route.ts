@@ -50,7 +50,12 @@ export async function GET(
     material.tipo === "video_hls" &&
     material.claveAlmacenamiento.toLowerCase().endsWith(".mp4");
 
-  if (material.tipo !== "pdf" && material.tipo !== "esquema" && !isDirectMp4) {
+  if (
+    material.tipo !== "pdf" &&
+    material.tipo !== "esquema" &&
+    material.tipo !== "presentacion" &&
+    !isDirectMp4
+  ) {
     return NextResponse.json(
       { error: "not_found_or_forbidden" },
       { status: 404, headers: { "Cache-Control": "no-store" } },

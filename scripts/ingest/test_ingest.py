@@ -10,6 +10,7 @@ from scripts.ingest.caso_practico_parser import parse_caso_practico_text
 from scripts.ingest.export_catalog_map import build_catalog_map
 from scripts.ingest.gift_parser import QuizIntegrityError, parse_gift_text
 from scripts.ingest.parse_qmd_tests import parse_tests_directory
+from scripts.ingest.register_study_assets import merge_study_assets_into_catalog
 from scripts.ingest.media_manifest import (
     build_ffmpeg_hls_command,
     build_media_manifest,
@@ -263,6 +264,70 @@ Hechos probados:
             caso_ev = by_slug["casos-practicos-caso-01"]
             self.assertEqual(caso_ev["tipo"], "caso_practico")
             self.assertIn("• Primer punto", caso_ev["enunciadoCompartido"])
+
+    def test_registers_slides_and_schemas_idempotently(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            lib_dir = Path(tmp) / "lib"
+            slide_pdf = lib_dir / "slides/volumenI/tema01/tema01_slides.pdf"
+            schema_pdf = lib_dir / "schemas/volumenI/tema01/tema01_schema.pdf"
+            for p, payload in [
+                (slide_pdf, b"%PDF-1.7 slide demo"),
+                (schema_pdf, b"%PDF-1.7 schema demo"),
+            ]:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(payload)
+
+            initial_catalog = {
+                "version": 1,
+                "entries": [
+                    {
+                        "canonicalKey": "base/docs/volumenI/docs/tema01/src/tema01.pdf",
+                        "bloque": "Organización Judicial",
+                        "tema": "Tema 1",
+                        "subtema": "Temario",
+                        "tituloVisible": "Tema 1 - Demo Institucional",
+                        "nombreDescarga": "Tema 1 - Demo Institucional.pdf",
+                        "tipo": "pdf",
+                        "sizeBytes": 123,
+                        "sha256": "0" * 64,
+                    }
+                ],
+            }
+
+            merged = merge_study_assets_into_catalog(initial_catalog, lib_dir)
+            self.assertEqual(merged["totalEntries"], 3)
+            by_key = {e["canonicalKey"]: e for e in merged["entries"]}
+            self.assertEqual(
+                by_key["slides/volumenI/tema01/tema01_slides.pdf"]["tipo"],
+                "presentacion",
+            )
+            self.assertEqual(
+                by_key["slides/volumenI/tema01/tema01_slides.pdf"]["subtema"],
+                "Presentaciones",
+            )
+            self.assertEqual(
+                by_key["slides/volumenI/tema01/tema01_slides.pdf"]["tituloVisible"],
+                "Presentación - Tema 1. Demo Institucional",
+            )
+            self.assertEqual(
+                by_key["schemas/volumenI/tema01/tema01_schema.pdf"]["tipo"],
+                "esquema",
+            )
+            self.assertEqual(
+                by_key["schemas/volumenI/tema01/tema01_schema.pdf"]["subtema"],
+                "Esquemas y Fichas",
+            )
+
+            # Re-running with title override stays idempotent without duplicates
+            merged_again = merge_study_assets_into_catalog(
+                merged, lib_dir, titles_override={1: "Título Personalizado"}
+            )
+            self.assertEqual(merged_again["totalEntries"], 3)
+            by_key2 = {e["canonicalKey"]: e for e in merged_again["entries"]}
+            self.assertEqual(
+                by_key2["schemas/volumenI/tema01/tema01_schema.pdf"]["tituloVisible"],
+                "Esquema y Ficha - Tema 1. Título Personalizado",
+            )
 
 
 if __name__ == "__main__":
