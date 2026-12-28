@@ -139,6 +139,28 @@ function PresentationSvgIcon({ className }: { className?: string }) {
   );
 }
 
+function QaCardsSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16" />
+      <path d="M6.5 9h2.5" />
+      <path d="M6.5 13h2.5" />
+      <path d="M15 9h2.5" />
+      <path d="M15 13h2.5" />
+    </svg>
+  );
+}
+
 function FormSvgIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -172,6 +194,7 @@ function FileTypeIcon({
   if (tipo === "formulario") return <FormSvgIcon className={iconCls} />;
   if (tipo === "video_hls") return <VideoSvgIcon className={iconCls} />;
   if (tipo === "presentacion") return <PresentationSvgIcon className={iconCls} />;
+  if (tipo === "preguntas_respuestas") return <QaCardsSvgIcon className={iconCls} />;
   if (tipo === "esquema") return <SchemaSvgIcon className={iconCls} />;
   return <PdfSvgIcon className={iconCls} />;
 }
@@ -199,6 +222,14 @@ function fileVisual(file: ExplorerFileNode) {
       actionLabel: "Abrir Presentación",
       badgeCls: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200 dark:bg-fuchsia-950/50 dark:text-fuchsia-200 dark:border-fuchsia-800/60",
       tileCls: "bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 dark:bg-fuchsia-950/40 dark:text-fuchsia-200 dark:border-fuchsia-800/60",
+    };
+  }
+  if (file.tipo === "preguntas_respuestas") {
+    return {
+      label: "Preguntas y Respuestas",
+      actionLabel: "Abrir Preguntas y Respuestas",
+      badgeCls: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-200 dark:border-teal-800/60",
+      tileCls: "bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/40 dark:text-teal-200 dark:border-teal-800/60",
     };
   }
   if (file.tipo === "esquema") {

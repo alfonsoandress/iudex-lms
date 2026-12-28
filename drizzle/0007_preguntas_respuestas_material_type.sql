@@ -1,0 +1,1 @@
+ALTER TYPE "public"."tipo_material" ADD VALUE 'preguntas_respuestas';

@@ -34,6 +34,11 @@ ASSET_KIND_CONFIG: dict[str, dict[str, str]] = {
         "tipo": "esquema",
         "prefix": "Esquema y Ficha",
     },
+    "qa": {
+        "subtema": "Preguntas y Respuestas",
+        "tipo": "preguntas_respuestas",
+        "prefix": "Preguntas y Respuestas",
+    },
 }
 
 
@@ -79,10 +84,25 @@ def scan_study_assets(
         for pdf_path in pdf_paths:
             rel = pdf_path.relative_to(lib_root).as_posix()
             parts = rel.split("/")
-            if len(parts) < 4:
-                continue
-            vol_code = parts[1]
-            tema_code = parts[2]
+            if root_folder == "qa":
+                # Expected canonical per-topic path:
+                # qa/docs/<vol>/docs/temaXX/src/temaXX_qa.pdf
+                if (
+                    len(parts) != 7
+                    or parts[1] != "docs"
+                    or parts[3] != "docs"
+                    or parts[5] != "src"
+                ):
+                    continue
+                vol_code = parts[2]
+                tema_code = parts[4]
+                if not re.match(r"^tema\d+_qa\.pdf$", parts[6], flags=re.IGNORECASE):
+                    continue
+            else:
+                if len(parts) < 4:
+                    continue
+                vol_code = parts[1]
+                tema_code = parts[2]
             bloque = vol_map.get(vol_code)
             tema_match = re.match(r"^tema(\d+)$", tema_code, flags=re.IGNORECASE)
             if not bloque or not tema_match:

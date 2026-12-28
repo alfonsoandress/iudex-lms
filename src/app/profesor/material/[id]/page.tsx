@@ -58,7 +58,8 @@ export default async function ProfesorMaterialPreviewPage({
   const isPdfMaterial =
     row.tipo === "pdf" ||
     row.tipo === "esquema" ||
-    row.tipo === "presentacion";
+    row.tipo === "presentacion" ||
+    row.tipo === "preguntas_respuestas";
   const isMp4Video = row.claveAlmacenamiento.toLowerCase().endsWith(".mp4");
 
   return (

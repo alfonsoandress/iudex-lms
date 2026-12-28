@@ -54,6 +54,7 @@ export async function GET(
     material.tipo !== "pdf" &&
     material.tipo !== "esquema" &&
     material.tipo !== "presentacion" &&
+    material.tipo !== "preguntas_respuestas" &&
     !isDirectMp4
   ) {
     return NextResponse.json(
