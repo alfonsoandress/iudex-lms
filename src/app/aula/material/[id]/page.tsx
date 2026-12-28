@@ -116,7 +116,8 @@ export default async function AulaMaterialPage({
   const isPdfMaterial =
     row.tipo === "pdf" ||
     row.tipo === "esquema" ||
-    row.tipo === "presentacion";
+    row.tipo === "presentacion" ||
+    row.tipo === "preguntas_respuestas";
 
   const latestRequest = isPdfMaterial
     ? (

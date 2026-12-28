@@ -15,6 +15,7 @@ export const tipoMaterialEnum = pgEnum("tipo_material", [
   "video_hls",
   "esquema",
   "presentacion",
+  "preguntas_respuestas",
 ]);
 
 export const estadoVisibilidadEnum = pgEnum("estado_visibilidad", [

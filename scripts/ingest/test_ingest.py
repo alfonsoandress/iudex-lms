@@ -329,6 +329,73 @@ Hechos probados:
                 "Esquema y Ficha - Tema 1. Título Personalizado",
             )
 
+    def test_registers_qa_full_and_apartado_pdfs_ignoring_parent_bundles(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            lib_dir = Path(tmp) / "lib"
+            qa_full = lib_dir / "qa/docs/volumenI/docs/tema01/src/tema01_qa.pdf"
+            qa_ap1 = (
+                lib_dir
+                / "qa/docs/volumenI/docs/tema01/docs/apartado01/tema01_apartado01_qa.pdf"
+            )
+            qa_vol = lib_dir / "qa/docs/volumenI/src/volumenI_qa.pdf"
+            qa_cover = lib_dir / "qa/context/src/portada.pdf"
+            for p, payload in [
+                (qa_full, b"%PDF-1.7 qa full"),
+                (qa_ap1, b"%PDF-1.7 qa ap1"),
+                (qa_vol, b"%PDF-1.7 qa vol"),
+                (qa_cover, b"%PDF-1.7 qa cover"),
+            ]:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(payload)
+
+            initial_catalog = {
+                "version": 1,
+                "entries": [
+                    {
+                        "canonicalKey": "base/docs/volumenI/docs/tema01/src/tema01.pdf",
+                        "bloque": "Organización Judicial",
+                        "tema": "Tema 1",
+                        "subtema": "Temario",
+                        "tituloVisible": "Tema 1 - Demo Institucional",
+                        "nombreDescarga": "Tema 1 - Demo Institucional.pdf",
+                        "tipo": "pdf",
+                        "sizeBytes": 123,
+                        "sha256": "0" * 64,
+                    },
+                    {
+                        "canonicalKey": "base/docs/volumenI/docs/tema01/docs/apartado01/tema01_apartado01.pdf",
+                        "bloque": "Organización Judicial",
+                        "tema": "Tema 1",
+                        "subtema": "Temario",
+                        "tituloVisible": "Tema 1 - Apartado 1. Principios Demo",
+                        "nombreDescarga": "Tema 1 - Apartado 1. Principios Demo.pdf",
+                        "tipo": "pdf",
+                        "sizeBytes": 100,
+                        "sha256": "1" * 64,
+                    },
+                ],
+            }
+
+            merged = merge_study_assets_into_catalog(initial_catalog, lib_dir)
+            self.assertEqual(merged["totalEntries"], 4)
+            by_key = {e["canonicalKey"]: e for e in merged["entries"]}
+            self.assertNotIn("qa/docs/volumenI/src/volumenI_qa.pdf", by_key)
+            self.assertNotIn("qa/context/src/portada.pdf", by_key)
+            self.assertEqual(
+                by_key["qa/docs/volumenI/docs/tema01/src/tema01_qa.pdf"]["tipo"],
+                "preguntas_respuestas",
+            )
+            self.assertEqual(
+                by_key["qa/docs/volumenI/docs/tema01/src/tema01_qa.pdf"]["tituloVisible"],
+                "Preguntas y Respuestas - Tema 1. Demo Institucional",
+            )
+            self.assertEqual(
+                by_key[
+                    "qa/docs/volumenI/docs/tema01/docs/apartado01/tema01_apartado01_qa.pdf"
+                ]["tituloVisible"],
+                "Preguntas y Respuestas - Tema 1 - Apartado 1. Principios Demo",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

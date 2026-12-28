@@ -7,10 +7,11 @@ import { StudentTutoringDrawer } from "@/components/tutoring/StudentTutoringDraw
 import type { NavigationBloque } from "@/lib/aula/navigation-service";
 
 function materialTypeLabel(
-  tipo: "pdf" | "video_hls" | "esquema" | "presentacion",
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "preguntas_respuestas",
 ): string {
   if (tipo === "video_hls") return "Vídeo";
   if (tipo === "presentacion") return "Presentación";
+  if (tipo === "preguntas_respuestas") return "Preguntas y Respuestas";
   if (tipo === "esquema") return "Esquema";
   return "PDF";
 }

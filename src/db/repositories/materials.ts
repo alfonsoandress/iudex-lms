@@ -9,7 +9,7 @@ type Db = DatabaseConnection["db"];
 export interface StudentMaterialSummary {
   id: string;
   subtemaId: string;
-  tipo: "pdf" | "video_hls" | "esquema" | "presentacion";
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "preguntas_respuestas";
   tituloVisible: string;
   nombreDescarga: string;
   duracionSegundos: number | null;

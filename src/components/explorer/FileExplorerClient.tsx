@@ -10,7 +10,13 @@ export interface FileExplorerClientProps {
 }
 
 function fileIconAndBadge(
-  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "formulario",
+  tipo:
+    | "pdf"
+    | "video_hls"
+    | "esquema"
+    | "presentacion"
+    | "preguntas_respuestas"
+    | "formulario",
 ) {
   if (tipo === "formulario") {
     return {
@@ -31,6 +37,13 @@ function fileIconAndBadge(
       icon: "▤",
       label: "Presentación",
       cls: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200",
+    };
+  }
+  if (tipo === "preguntas_respuestas") {
+    return {
+      icon: "⇄",
+      label: "Preguntas y Respuestas",
+      cls: "bg-teal-50 text-teal-800 border-teal-200",
     };
   }
   if (tipo === "esquema") {

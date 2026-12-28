@@ -119,7 +119,8 @@ export async function createOrReusePdfCopyRequest(
     !material ||
     (material.tipo !== "pdf" &&
       material.tipo !== "esquema" &&
-      material.tipo !== "presentacion")
+      material.tipo !== "presentacion" &&
+      material.tipo !== "preguntas_respuestas")
   ) {
     return { status: "material_unavailable" };
   }

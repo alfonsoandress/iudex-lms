@@ -12,7 +12,7 @@ interface CatalogMapEntry {
   subtema: string;
   tituloVisible: string;
   nombreDescarga: string;
-  tipo: "pdf" | "video_hls" | "esquema" | "presentacion";
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "preguntas_respuestas";
   sizeBytes?: number;
 }
 
