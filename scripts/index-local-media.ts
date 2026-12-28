@@ -1,6 +1,6 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createDb } from "../src/db/client";
 import { runMigrations } from "../src/db/migrate";
 import { bloques, materiales, subtemas, temas } from "../src/db/schema/curriculum";
@@ -12,7 +12,7 @@ interface CatalogMapEntry {
   subtema: string;
   tituloVisible: string;
   nombreDescarga: string;
-  tipo: "pdf" | "video_hls" | "esquema";
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion";
   sizeBytes?: number;
 }
 
@@ -307,12 +307,9 @@ async function indexFromCatalogMap(
       await db.delete(bloques);
     }
 
-    const bloqueOrder = new Map<string, number>();
-    const temaOrder = new Map<string, number>();
-    const subtemaOrder = new Map<string, number>();
-
     let inserted = 0;
     let updated = 0;
+    const seenBloques = new Set<string>();
 
     for (const entry of parsed.entries) {
       const bloqueName = entry.bloque.normalize("NFC");
@@ -322,79 +319,96 @@ async function indexFromCatalogMap(
       const nombreDescarga = entry.nombreDescarga.normalize("NFC");
 
       const bloqueSlug = slugify(bloqueName);
-      if (!bloqueOrder.has(bloqueSlug)) {
-        bloqueOrder.set(bloqueSlug, bloqueOrder.size + 1);
-      }
+      seenBloques.add(bloqueSlug);
 
-      await db
-        .insert(bloques)
-        .values({
-          slug: bloqueSlug,
-          tituloVisible: bloqueName,
-          orden: bloqueOrder.get(bloqueSlug)!,
-        })
-        .onConflictDoNothing({ target: bloques.slug });
-
-      const [bloqueRow] = await db
+      let [bloqueRow] = await db
         .select()
         .from(bloques)
         .where(eq(bloques.slug, bloqueSlug))
         .limit(1);
+
+      if (!bloqueRow) {
+        const [maxRow] = await db
+          .select({ next: sql<number>`COALESCE(MAX(${bloques.orden}), 0) + 1` })
+          .from(bloques);
+        await db
+          .insert(bloques)
+          .values({
+            slug: bloqueSlug,
+            tituloVisible: bloqueName,
+            orden: Number(maxRow?.next ?? 1),
+          })
+          .onConflictDoNothing({ target: bloques.slug });
+
+        [bloqueRow] = await db
+          .select()
+          .from(bloques)
+          .where(eq(bloques.slug, bloqueSlug))
+          .limit(1);
+      }
       if (!bloqueRow) continue;
 
       const temaSlug = slugify(temaName);
-      const temaOrderKey = `${bloqueRow.id}:${temaSlug}`;
-      if (!temaOrder.has(temaOrderKey)) {
-        const countForBloque = Array.from(temaOrder.keys()).filter((k) =>
-          k.startsWith(`${bloqueRow.id}:`),
-        ).length;
-        temaOrder.set(temaOrderKey, countForBloque + 1);
-      }
-
-      await db
-        .insert(temas)
-        .values({
-          bloqueId: bloqueRow.id,
-          slug: temaSlug,
-          numeroTema: extractTopicNumber(temaName),
-          tituloVisible: temaName,
-          orden: temaOrder.get(temaOrderKey)!,
-          estadoVisibilidad: "publicado",
-        })
-        .onConflictDoNothing({ target: [temas.bloqueId, temas.slug] });
-
-      const [temaRow] = await db
+      let [temaRow] = await db
         .select()
         .from(temas)
         .where(and(eq(temas.bloqueId, bloqueRow.id), eq(temas.slug, temaSlug)))
         .limit(1);
+
+      if (!temaRow) {
+        const [maxTema] = await db
+          .select({ next: sql<number>`COALESCE(MAX(${temas.orden}), 0) + 1` })
+          .from(temas)
+          .where(eq(temas.bloqueId, bloqueRow.id));
+        await db
+          .insert(temas)
+          .values({
+            bloqueId: bloqueRow.id,
+            slug: temaSlug,
+            numeroTema: extractTopicNumber(temaName),
+            tituloVisible: temaName,
+            orden: Number(maxTema?.next ?? 1),
+            estadoVisibilidad: "publicado",
+          })
+          .onConflictDoNothing({ target: [temas.bloqueId, temas.slug] });
+
+        [temaRow] = await db
+          .select()
+          .from(temas)
+          .where(and(eq(temas.bloqueId, bloqueRow.id), eq(temas.slug, temaSlug)))
+          .limit(1);
+      }
       if (!temaRow) continue;
 
       const subSlug = slugify(subtemaName);
-      const subOrderKey = `${temaRow.id}:${subSlug}`;
-      if (!subtemaOrder.has(subOrderKey)) {
-        const countForTema = Array.from(subtemaOrder.keys()).filter((k) =>
-          k.startsWith(`${temaRow.id}:`),
-        ).length;
-        subtemaOrder.set(subOrderKey, countForTema + 1);
-      }
-
-      await db
-        .insert(subtemas)
-        .values({
-          temaId: temaRow.id,
-          slug: subSlug,
-          tituloVisible: subtemaName,
-          orden: subtemaOrder.get(subOrderKey)!,
-          estadoVisibilidad: "publicado",
-        })
-        .onConflictDoNothing({ target: [subtemas.temaId, subtemas.slug] });
-
-      const [subRow] = await db
+      let [subRow] = await db
         .select()
         .from(subtemas)
         .where(and(eq(subtemas.temaId, temaRow.id), eq(subtemas.slug, subSlug)))
         .limit(1);
+
+      if (!subRow) {
+        const [maxSub] = await db
+          .select({ next: sql<number>`COALESCE(MAX(${subtemas.orden}), 0) + 1` })
+          .from(subtemas)
+          .where(eq(subtemas.temaId, temaRow.id));
+        await db
+          .insert(subtemas)
+          .values({
+            temaId: temaRow.id,
+            slug: subSlug,
+            tituloVisible: subtemaName,
+            orden: Number(maxSub?.next ?? 1),
+            estadoVisibilidad: "publicado",
+          })
+          .onConflictDoNothing({ target: [subtemas.temaId, subtemas.slug] });
+
+        [subRow] = await db
+          .select()
+          .from(subtemas)
+          .where(and(eq(subtemas.temaId, temaRow.id), eq(subtemas.slug, subSlug)))
+          .limit(1);
+      }
       if (!subRow) continue;
 
       const sizeBytes = verifiedSizes.get(entry.canonicalKey) ?? entry.sizeBytes ?? 0;
@@ -466,7 +480,7 @@ async function indexFromCatalogMap(
     }
 
     console.log(
-      `[index-local-media] Catalog map applied (${bloqueOrder.size} bloques, ${updated} updated, ${inserted} inserted) from ${absMediaRoot}`,
+      `[index-local-media] Catalog map applied (${seenBloques.size} bloques, ${updated} updated, ${inserted} inserted) from ${absMediaRoot}`,
     );
   } finally {
     await pool.end();

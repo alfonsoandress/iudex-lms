@@ -8,6 +8,7 @@ export interface ProtectedPdfViewerProps {
   title: string;
   watermarkEmail: string;
   watermarkDni: string | null;
+  initialFitMode?: FitMode;
 }
 
 type FitMode = "custom" | "fit-width" | "fit-height";
@@ -24,6 +25,7 @@ export function ProtectedPdfViewer({
   title,
   watermarkEmail,
   watermarkDni,
+  initialFitMode = "custom",
 }: ProtectedPdfViewerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -34,7 +36,7 @@ export function ProtectedPdfViewer({
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState(0);
   const [zoom, setZoom] = useState<number>(1.25);
-  const [fitMode, setFitMode] = useState<FitMode>("custom");
+  const [fitMode, setFitMode] = useState<FitMode>(initialFitMode);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [stageVersion, setStageVersion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -177,7 +179,15 @@ export function ProtectedPdfViewer({
 
         if (fitMode === "fit-width" && stage && baseViewport.width > 0) {
           const availableWidth = Math.max(240, stage.clientWidth - 48);
-          effectiveScale = Math.min(3, Math.max(0.4, availableWidth / baseViewport.width));
+          const widthScale = availableWidth / baseViewport.width;
+          const isLandscape = baseViewport.width > baseViewport.height;
+          if (isFullscreen && isLandscape && baseViewport.height > 0) {
+            const availableHeight = Math.max(240, stage.clientHeight - 48);
+            const heightScale = availableHeight / baseViewport.height;
+            effectiveScale = Math.min(3, Math.max(0.4, Math.min(widthScale, heightScale)));
+          } else {
+            effectiveScale = Math.min(3, Math.max(0.4, widthScale));
+          }
         } else if (fitMode === "fit-height" && stage && baseViewport.height > 0) {
           const availableHeight = Math.max(240, stage.clientHeight - 48);
           effectiveScale = Math.min(3, Math.max(0.4, availableHeight / baseViewport.height));

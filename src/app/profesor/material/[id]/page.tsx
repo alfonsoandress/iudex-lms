@@ -55,7 +55,10 @@ export default async function ProfesorMaterialPreviewPage({
     ? row.temaTitulo
     : row.subtemaTitulo;
 
-  const isPdfMaterial = row.tipo === "pdf" || row.tipo === "esquema";
+  const isPdfMaterial =
+    row.tipo === "pdf" ||
+    row.tipo === "esquema" ||
+    row.tipo === "presentacion";
   const isMp4Video = row.claveAlmacenamiento.toLowerCase().endsWith(".mp4");
 
   return (
@@ -118,6 +121,7 @@ export default async function ProfesorMaterialPreviewPage({
           title={row.tituloVisible}
           watermarkEmail={guard.perfil.email}
           watermarkDni={guard.perfil.dni}
+          initialFitMode={row.tipo === "presentacion" ? "fit-width" : "custom"}
         />
       ) : (
         <VideoPlayerShell

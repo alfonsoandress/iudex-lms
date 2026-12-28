@@ -6,8 +6,11 @@ import { useState } from "react";
 import { StudentTutoringDrawer } from "@/components/tutoring/StudentTutoringDrawer";
 import type { NavigationBloque } from "@/lib/aula/navigation-service";
 
-function materialTypeLabel(tipo: "pdf" | "video_hls" | "esquema"): string {
+function materialTypeLabel(
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion",
+): string {
   if (tipo === "video_hls") return "Vídeo";
+  if (tipo === "presentacion") return "Presentación";
   if (tipo === "esquema") return "Esquema";
   return "PDF";
 }

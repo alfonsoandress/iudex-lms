@@ -13,7 +13,7 @@ type Db = DatabaseConnection["db"];
 
 export interface ExplorerFileNode {
   id: string;
-  tipo: "pdf" | "video_hls" | "esquema" | "formulario";
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "formulario";
   tituloVisible: string;
   nombreDescarga: string;
   visible: boolean;

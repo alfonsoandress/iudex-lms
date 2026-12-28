@@ -43,6 +43,13 @@
       "when": 1798328859116,
       "tag": "0005_course_enrollments",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798405415604,
+      "tag": "0006_presentacion_material_type",
+      "breakpoints": true
     }
   ]
 }

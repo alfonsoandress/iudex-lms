@@ -14,7 +14,7 @@ type Db = DatabaseConnection["db"];
 
 export interface NavigationMaterial {
   id: string;
-  tipo: "pdf" | "video_hls" | "esquema";
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion";
   tituloVisible: string;
   nombreDescarga: string;
   duracionSegundos: number | null;

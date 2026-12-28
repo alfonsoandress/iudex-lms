@@ -10,7 +10,7 @@ export interface FileExplorerClientProps {
 }
 
 function fileIconAndBadge(
-  tipo: "pdf" | "video_hls" | "esquema" | "formulario",
+  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "formulario",
 ) {
   if (tipo === "formulario") {
     return {
@@ -24,6 +24,13 @@ function fileIconAndBadge(
       icon: "▶",
       label: "Vídeo",
       cls: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    };
+  }
+  if (tipo === "presentacion") {
+    return {
+      icon: "▤",
+      label: "Presentación",
+      cls: "bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200",
     };
   }
   if (tipo === "esquema") {
