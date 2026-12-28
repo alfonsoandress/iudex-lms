@@ -177,6 +177,7 @@ describe("failed-questions-service (PostgreSQL 16 integration)", () => {
     expect(notebookB).toHaveLength(0);
     expect(notebookA).toHaveLength(1);
     expect(notebookA[0]?.preguntaId).toBe(q1Id);
+    expect(notebookA[0]?.numeroPregunta).toBe(1);
     expect(notebookA[0]?.vecesFallada).toBe(2);
     expect(notebookA[0]?.ultimaOpcionMarcada).toBe("10 días hábiles");
     expect(notebookA[0]?.opcionCorrecta).toBe("5 días hábiles");
