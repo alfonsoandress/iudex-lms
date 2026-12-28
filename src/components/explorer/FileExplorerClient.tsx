@@ -16,8 +16,16 @@ function fileIconAndBadge(
     | "esquema"
     | "presentacion"
     | "preguntas_respuestas"
-    | "formulario",
+    | "formulario"
+    | "tarjetas",
 ) {
+  if (tipo === "tarjetas") {
+    return {
+      icon: "⧉",
+      label: "Tarjetas dinámicas",
+      cls: "bg-iudex-primary/10 text-iudex-primary border-iudex-primary/30",
+    };
+  }
   if (tipo === "formulario") {
     return {
       icon: "☑",

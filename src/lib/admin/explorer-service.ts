@@ -8,12 +8,20 @@ import {
   temas,
 } from "@/db/schema/curriculum";
 import { evaluaciones, preguntas } from "@/db/schema/evaluation";
+import { mazosTarjetas, tarjetasDinamicas } from "@/db/schema/flashcards";
 
 type Db = DatabaseConnection["db"];
 
 export interface ExplorerFileNode {
   id: string;
-  tipo: "pdf" | "video_hls" | "esquema" | "presentacion" | "preguntas_respuestas" | "formulario";
+  tipo:
+    | "pdf"
+    | "video_hls"
+    | "esquema"
+    | "presentacion"
+    | "preguntas_respuestas"
+    | "formulario"
+    | "tarjetas";
   tituloVisible: string;
   nombreDescarga: string;
   visible: boolean;
@@ -62,6 +70,8 @@ export async function getTeacherFileExplorerTree(
     allMateriales,
     allEvaluaciones,
     questionCounts,
+    allMazos,
+    cardCounts,
   ] = await Promise.all([
     db.select().from(bloques).orderBy(asc(bloques.orden)),
     db.select().from(temas).orderBy(asc(temas.orden)),
@@ -85,10 +95,30 @@ export async function getTeacherFileExplorerTree(
       })
       .from(preguntas)
       .groupBy(preguntas.evaluacionId),
+    db
+      .select({
+        id: mazosTarjetas.id,
+        subtemaId: mazosTarjetas.subtemaId,
+        tituloVisible: mazosTarjetas.tituloVisible,
+        estadoVisibilidad: mazosTarjetas.estadoVisibilidad,
+      })
+      .from(mazosTarjetas)
+      .where(isNotNull(mazosTarjetas.subtemaId))
+      .orderBy(asc(mazosTarjetas.creadoEn)),
+    db
+      .select({
+        mazoId: tarjetasDinamicas.mazoId,
+        total: count(tarjetasDinamicas.id),
+      })
+      .from(tarjetasDinamicas)
+      .groupBy(tarjetasDinamicas.mazoId),
   ]);
 
   const questionCountByEval = new Map<string, number>(
     questionCounts.map((row) => [row.evaluacionId, Number(row.total)]),
+  );
+  const cardCountByMazo = new Map<string, number>(
+    cardCounts.map((row) => [row.mazoId, Number(row.total)]),
   );
 
   const filesBySubtema = new Map<string, ExplorerFileNode[]>();
@@ -119,6 +149,21 @@ export async function getTeacherFileExplorerTree(
       esCasoPractico: ev.tipo === "caso_practico",
     });
     filesBySubtema.set(ev.subtemaId, list);
+  }
+
+  for (const mazo of allMazos) {
+    if (!mazo.subtemaId) continue;
+    const list = filesBySubtema.get(mazo.subtemaId) ?? [];
+    list.push({
+      id: mazo.id,
+      tipo: "tarjetas",
+      tituloVisible: mazo.tituloVisible,
+      nombreDescarga: mazo.tituloVisible,
+      visible: mazo.estadoVisibilidad === "publicado",
+      estadoVisibilidad: mazo.estadoVisibilidad,
+      totalPreguntas: cardCountByMazo.get(mazo.id) ?? 0,
+    });
+    filesBySubtema.set(mazo.subtemaId, list);
   }
 
   const subtemasByTema = new Map<string, ExplorerSubtemaNode[]>();
@@ -161,6 +206,7 @@ export async function setMaterialsVisibilityBatch(
   params: {
     materialIds?: string[];
     evaluacionIds?: string[];
+    mazoIds?: string[];
     visible: boolean;
   },
 ): Promise<{ updatedCount: number }> {
@@ -171,8 +217,13 @@ export async function setMaterialsVisibilityBatch(
 
   const materialIds = params.materialIds ?? [];
   const evaluacionIds = params.evaluacionIds ?? [];
+  const mazoIds = params.mazoIds ?? [];
 
-  if (materialIds.length === 0 && evaluacionIds.length === 0) {
+  if (
+    materialIds.length === 0 &&
+    evaluacionIds.length === 0 &&
+    mazoIds.length === 0
+  ) {
     return { updatedCount: 0 };
   }
 
@@ -203,6 +254,19 @@ export async function setMaterialsVisibilityBatch(
       .where(inArray(evaluaciones.id, evaluacionIds))
       .returning({ id: evaluaciones.id });
     updatedCount += updatedEvals.length;
+  }
+
+  if (mazoIds.length > 0) {
+    const updatedMazos = await db
+      .update(mazosTarjetas)
+      .set({
+        estadoVisibilidad: params.visible ? "publicado" : "bloqueado",
+        fechaPublicacion: params.visible ? now : null,
+        actualizadoEn: now,
+      })
+      .where(inArray(mazosTarjetas.id, mazoIds))
+      .returning({ id: mazosTarjetas.id });
+    updatedCount += updatedMazos.length;
   }
 
   return { updatedCount };

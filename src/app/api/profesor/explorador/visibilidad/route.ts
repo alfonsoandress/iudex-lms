@@ -13,11 +13,16 @@ const ToggleVisibilitySchema = z
   .object({
     materialIds: z.array(z.string().uuid()).max(1000).default([]),
     evaluacionIds: z.array(z.string().uuid()).max(1000).default([]),
+    mazoIds: z.array(z.string().uuid()).max(1000).default([]),
     visible: z.boolean(),
   })
   .refine(
-    (data) => data.materialIds.length + data.evaluacionIds.length > 0,
-    "At least one materialId or evaluacionId is required",
+    (data) =>
+      data.materialIds.length +
+        data.evaluacionIds.length +
+        data.mazoIds.length >
+      0,
+    "At least one materialId, evaluacionId, or mazoId is required",
   );
 
 export async function GET() {

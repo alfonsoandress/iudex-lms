@@ -65,6 +65,17 @@ export default async function AulaHomePage({
               totalPreguntas: ev.totalPreguntas,
               esCasoPractico: ev.esCasoPractico,
             })),
+          ...s.mazosTarjetas
+            .filter((m) => m.estadoAcceso === "disponible")
+            .map((m) => ({
+              id: m.id,
+              tipo: "tarjetas" as const,
+              tituloVisible: m.tituloVisible,
+              nombreDescarga: m.tituloVisible,
+              visible: true,
+              estadoVisibilidad: "publicado" as const,
+              totalPreguntas: m.totalTarjetas,
+            })),
         ],
       })),
     })),
@@ -116,6 +127,17 @@ export default async function AulaHomePage({
               </p>
               <p className="text-xl font-bold text-slate-900">{events.length}</p>
             </div>
+            <Link
+              href="/aula/tarjetas"
+              className="flex flex-col justify-center rounded-xl border border-iudex-primary bg-iudex-primary px-4 py-2.5 text-center text-white shadow-xs transition hover:bg-iudex-primary-hover"
+            >
+              <p className="text-[11px] font-semibold text-white/90">
+                Tarjetas dinámicas
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-white">
+                Estudiar ahora →
+              </p>
+            </Link>
             <Link
               href="/aula/fallos"
               className="flex flex-col justify-center rounded-xl border border-iudex-primary/20 bg-iudex-primary/5 px-4 py-2.5 text-center transition hover:bg-iudex-primary/10"
