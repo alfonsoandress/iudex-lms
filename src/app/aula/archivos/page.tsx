@@ -48,6 +48,17 @@ export default async function AulaArchivosPage() {
               totalPreguntas: ev.totalPreguntas,
               esCasoPractico: ev.esCasoPractico,
             })),
+          ...s.mazosTarjetas
+            .filter((m) => m.estadoAcceso === "disponible")
+            .map((m) => ({
+              id: m.id,
+              tipo: "tarjetas" as const,
+              tituloVisible: m.tituloVisible,
+              nombreDescarga: m.tituloVisible,
+              visible: true,
+              estadoVisibilidad: "publicado" as const,
+              totalPreguntas: m.totalTarjetas,
+            })),
         ],
       })),
     })),

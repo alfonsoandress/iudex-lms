@@ -21,6 +21,7 @@ interface FolderEntry {
   name: string;
   materialIds: string[];
   evaluacionIds: string[];
+  mazoIds: string[];
   visibleCount: number;
   totalCount: number;
   level: "bloque" | "tema" | "subtema";
@@ -183,6 +184,26 @@ function FormSvgIcon({ className }: { className?: string }) {
   );
 }
 
+function FlashcardsSvgIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="3" y="7" width="15" height="12" rx="2" />
+      <path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1" />
+      <path d="M7.5 12h6" />
+      <path d="M7.5 15h3.5" />
+    </svg>
+  );
+}
+
 function FileTypeIcon({
   tipo,
   size = "md",
@@ -191,6 +212,7 @@ function FileTypeIcon({
   size?: "sm" | "md";
 }) {
   const iconCls = size === "sm" ? "h-4 w-4" : "h-6 w-6";
+  if (tipo === "tarjetas") return <FlashcardsSvgIcon className={iconCls} />;
   if (tipo === "formulario") return <FormSvgIcon className={iconCls} />;
   if (tipo === "video_hls") return <VideoSvgIcon className={iconCls} />;
   if (tipo === "presentacion") return <PresentationSvgIcon className={iconCls} />;
@@ -200,6 +222,16 @@ function FileTypeIcon({
 }
 
 function fileVisual(file: ExplorerFileNode) {
+  if (file.tipo === "tarjetas") {
+    return {
+      label: "Tarjetas dinámicas",
+      actionLabel: "Estudiar tarjetas",
+      badgeCls:
+        "bg-iudex-primary/10 text-iudex-primary border-iudex-primary/30 dark:bg-iudex-primary/25 dark:text-rose-200 dark:border-rose-700/60",
+      tileCls:
+        "bg-iudex-primary/10 text-iudex-primary border border-iudex-primary/25 dark:bg-iudex-primary/20 dark:text-rose-200 dark:border-rose-700/60",
+    };
+  }
   if (file.tipo === "formulario") {
     return {
       label: file.esCasoPractico ? "Caso Práctico" : "Test interactivo",
@@ -278,6 +310,11 @@ export function FinderFileExplorer({
   const normalizedQuery = query.trim().toLowerCase();
 
   function getItemHref(file: ExplorerFileNode): string {
+    if (file.tipo === "tarjetas") {
+      return isTeacher
+        ? `/profesor/tarjetas/${file.id}`
+        : `/aula/tarjetas/${file.id}`;
+    }
     if (file.tipo === "formulario") {
       return isTeacher
         ? `/profesor/evaluaciones/${file.id}`
@@ -320,8 +357,9 @@ export function FinderFileExplorer({
     materialIds: string[],
     evaluacionIds: string[],
     visible: boolean,
+    mazoIds: string[] = [],
   ) {
-    const allIds = [...materialIds, ...evaluacionIds];
+    const allIds = [...materialIds, ...evaluacionIds, ...mazoIds];
     if (!isTeacher || allIds.length === 0) return;
 
     setBusyIds((prev) => new Set([...prev, ...allIds]));
@@ -329,7 +367,7 @@ export function FinderFileExplorer({
       const res = await fetch("/api/profesor/explorador/visibilidad", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ materialIds, evaluacionIds, visible }),
+        body: JSON.stringify({ materialIds, evaluacionIds, mazoIds, visible }),
       });
 
       if (res.ok) {
@@ -365,7 +403,9 @@ export function FinderFileExplorer({
   }
 
   function toggleSingleItem(file: ExplorerFileNode, visible: boolean) {
-    if (file.tipo === "formulario") {
+    if (file.tipo === "tarjetas") {
+      void toggleVisibility([], [], visible, [file.id]);
+    } else if (file.tipo === "formulario") {
       void toggleVisibility([], [file.id], visible);
     } else {
       void toggleVisibility([file.id], [], visible);
@@ -420,10 +460,13 @@ export function FinderFileExplorer({
             id: b.id,
             name: b.tituloVisible,
             materialIds: allFiles
-              .filter((f) => f.tipo !== "formulario")
+              .filter((f) => f.tipo !== "formulario" && f.tipo !== "tarjetas")
               .map((f) => f.id),
             evaluacionIds: allFiles
               .filter((f) => f.tipo === "formulario")
+              .map((f) => f.id),
+            mazoIds: allFiles
+              .filter((f) => f.tipo === "tarjetas")
               .map((f) => f.id),
             visibleCount,
             totalCount: allFiles.length,
@@ -442,10 +485,13 @@ export function FinderFileExplorer({
             id: t.id,
             name: t.tituloVisible,
             materialIds: allFiles
-              .filter((f) => f.tipo !== "formulario")
+              .filter((f) => f.tipo !== "formulario" && f.tipo !== "tarjetas")
               .map((f) => f.id),
             evaluacionIds: allFiles
               .filter((f) => f.tipo === "formulario")
+              .map((f) => f.id),
+            mazoIds: allFiles
+              .filter((f) => f.tipo === "tarjetas")
               .map((f) => f.id),
             visibleCount,
             totalCount: allFiles.length,
@@ -463,10 +509,13 @@ export function FinderFileExplorer({
             id: s.id,
             name: s.tituloVisible,
             materialIds: s.archivos
-              .filter((f) => f.tipo !== "formulario")
+              .filter((f) => f.tipo !== "formulario" && f.tipo !== "tarjetas")
               .map((f) => f.id),
             evaluacionIds: s.archivos
               .filter((f) => f.tipo === "formulario")
+              .map((f) => f.id),
+            mazoIds: s.archivos
+              .filter((f) => f.tipo === "tarjetas")
               .map((f) => f.id),
             visibleCount,
             totalCount: s.archivos.length,
@@ -774,6 +823,7 @@ export function FinderFileExplorer({
                               folder.materialIds,
                               folder.evaluacionIds,
                               !allVisible,
+                              folder.mazoIds,
                             )
                           }
                           className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
@@ -828,6 +878,7 @@ export function FinderFileExplorer({
                               folder.materialIds,
                               folder.evaluacionIds,
                               !allVisible,
+                              folder.mazoIds,
                             )
                           }
                           className="cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"

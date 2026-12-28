@@ -9,6 +9,7 @@ import { getPublicEnv } from "@/lib/env/public";
 
 const TEACHER_NAV = [
   { href: "/profesor", label: "Inicio" },
+  { href: "/profesor/tarjetas", label: "Tarjetas dinámicas" },
   { href: "/profesor#archivos", label: "Archivos" },
   { href: "/profesor#calendario", label: "Calendario" },
   { href: "/profesor/resultados", label: "Resultados" },

@@ -298,3 +298,67 @@
     color: #64748b;
   }
 }
+
+/*
+ * Accessible 3D flip stage for Active Recall Flashcards.
+ * Defaults to instant visibility swap and opts into 3D rotation only when
+ * the user has not requested reduced motion.
+ */
+.flashcard-stage {
+  perspective: 1400px;
+}
+
+.flashcard-inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  position: relative;
+}
+
+.flashcard-face {
+  grid-area: 1 / 1;
+}
+
+.flashcard-face-back {
+  display: none;
+}
+
+.flashcard-inner.is-flipped .flashcard-face-front {
+  display: none;
+}
+
+.flashcard-inner.is-flipped .flashcard-face-back {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flashcard-inner {
+    transform-style: preserve-3d;
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .flashcard-face {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .flashcard-face-back {
+    display: flex;
+    transform: rotateY(180deg);
+    pointer-events: none;
+  }
+
+  .flashcard-inner.is-flipped {
+    transform: rotateY(180deg);
+  }
+
+  .flashcard-inner.is-flipped .flashcard-face-front {
+    display: flex;
+    pointer-events: none;
+  }
+
+  .flashcard-inner.is-flipped .flashcard-face-back {
+    display: flex;
+    pointer-events: auto;
+  }
+}

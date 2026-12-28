@@ -10,6 +10,7 @@ from scripts.ingest.caso_practico_parser import parse_caso_practico_text
 from scripts.ingest.export_catalog_map import build_catalog_map
 from scripts.ingest.gift_parser import QuizIntegrityError, parse_gift_text
 from scripts.ingest.parse_qmd_tests import parse_tests_directory
+from scripts.ingest.parse_qa_qmd import parse_qa_directory, parse_qa_qmd_file
 from scripts.ingest.register_study_assets import merge_study_assets_into_catalog
 from scripts.ingest.media_manifest import (
     build_ffmpeg_hls_command,
@@ -395,6 +396,57 @@ Hechos probados:
                 ]["tituloVisible"],
                 "Preguntas y Respuestas - Tema 1 - Apartado 1. Principios Demo",
             )
+
+    def test_parses_qa_qmd_into_structured_flashcards_with_hints(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            qa_root = Path(tmp) / "qa"
+            qmd = qa_root / "docs/volumenI/docs/tema01/src/tema01_qa.qmd"
+            qmd.parent.mkdir(parents=True, exist_ok=True)
+            qmd.write_text(
+                r"""---
+title: "Constitución Demo"
+subtitle: "Tema 1 - Preguntas y Respuestas"
+---
+
+```{=latex}
+\begin{qablock}
+\section{Estructura General}
+\subsection{Principios Básicos}
+\begin{qatable}
+\qaa{¿Cuál es el plazo de sanción real?}{15 días (art. 91 CE).}
+\qab{¿Qué valores superiores recoge el art. 1.1?}{\textbullet\ Libertad \newline \textbullet\ Justicia \newline \textbullet\ Igualdad \newline \textbullet\ Pluralismo político.}
+\end{qatable}
+\end{qablock}
+
+\newpage
+\begin{qablock}
+\section{La Corona}
+\begin{qatable}
+\qaa{¿Qué porcentaje mínimo exige la ley?}{El 3\% de votos válidos.}
+\end{qatable}
+\end{qablock}
+```
+""",
+                encoding="utf-8",
+            )
+
+            catalog = parse_qa_directory(qa_root)
+            self.assertEqual(catalog["totalDecks"], 1)
+            self.assertEqual(catalog["totalCards"], 3)
+            deck = catalog["decks"][0]
+            self.assertEqual(deck["subtema"], "Tarjetas dinámicas")
+            self.assertEqual(len(deck["apartados"]), 2)
+            c1, c2, c3 = deck["tarjetas"]
+            self.assertEqual(c1["apartadoNumero"], 1)
+            self.assertEqual(c1["subapartadoRuta"], "1.1 Principios Básicos")
+            self.assertIn("art. 91", c1["pista"].lower())
+            self.assertIn("• Libertad", c2["respuesta"])
+            self.assertIn("4 elementos", c2["pista"])
+            self.assertEqual(c3["apartadoNumero"], 2)
+            self.assertEqual(c3["respuesta"], "El 3% de votos válidos.")
+            # Direct single-file parser sanity check
+            single = parse_qa_qmd_file(qmd, "Organización Judicial", 1)
+            self.assertEqual(single["totalTarjetas"], 3)
 
 
 if __name__ == "__main__":

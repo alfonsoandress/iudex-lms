@@ -3,6 +3,7 @@ import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
 import { bloques, materiales, subtemas, temas } from "@/db/schema/curriculum";
 import { evaluaciones, preguntas } from "@/db/schema/evaluation";
+import { mazosTarjetas, tarjetasDinamicas } from "@/db/schema/flashcards";
 import { getAllowedBloqueIdsForStudent } from "@/lib/aula/enrollment-service";
 import {
   evaluateCalendarState,
@@ -33,6 +34,15 @@ export interface NavigationEvaluacion {
   fechaPublicacionMadrid: string | null;
 }
 
+export interface NavigationMazoTarjetas {
+  id: string;
+  tituloVisible: string;
+  totalTarjetas: number;
+  estadoAcceso: CalendarAccessState;
+  fechaPublicacionIso: string | null;
+  fechaPublicacionMadrid: string | null;
+}
+
 export interface NavigationSubtema {
   id: string;
   slug: string;
@@ -40,6 +50,7 @@ export interface NavigationSubtema {
   orden: number;
   materiales: NavigationMaterial[];
   evaluaciones: NavigationEvaluacion[];
+  mazosTarjetas: NavigationMazoTarjetas[];
 }
 
 export interface NavigationTema {
@@ -79,6 +90,8 @@ export async function getAuthorizedNavigationTree(
     allMateriales,
     allEvaluaciones,
     questionCounts,
+    allMazos,
+    cardCounts,
     allowedBloques,
   ] = await Promise.all([
     db.select().from(bloques).orderBy(asc(bloques.orden)),
@@ -116,6 +129,24 @@ export async function getAuthorizedNavigationTree(
       })
       .from(preguntas)
       .groupBy(preguntas.evaluacionId),
+    db
+      .select({
+        id: mazosTarjetas.id,
+        subtemaId: mazosTarjetas.subtemaId,
+        tituloVisible: mazosTarjetas.tituloVisible,
+        estadoVisibilidad: mazosTarjetas.estadoVisibilidad,
+        fechaPublicacion: mazosTarjetas.fechaPublicacion,
+      })
+      .from(mazosTarjetas)
+      .where(isNotNull(mazosTarjetas.subtemaId))
+      .orderBy(asc(mazosTarjetas.creadoEn)),
+    db
+      .select({
+        mazoId: tarjetasDinamicas.mazoId,
+        total: count(tarjetasDinamicas.id),
+      })
+      .from(tarjetasDinamicas)
+      .groupBy(tarjetasDinamicas.mazoId),
     isTeacher
       ? Promise.resolve(null)
       : getAllowedBloqueIdsForStudent(db, actor.perfilId),
@@ -123,6 +154,9 @@ export async function getAuthorizedNavigationTree(
 
   const questionCountByEval = new Map<string, number>(
     questionCounts.map((row) => [row.evaluacionId, Number(row.total)]),
+  );
+  const cardCountByMazo = new Map<string, number>(
+    cardCounts.map((row) => [row.mazoId, Number(row.total)]),
   );
 
   const materialesBySubtema = new Map<string, NavigationMaterial[]>();
@@ -171,6 +205,27 @@ export async function getAuthorizedNavigationTree(
     evaluacionesBySubtema.set(ev.subtemaId, list);
   }
 
+  const mazosBySubtema = new Map<string, NavigationMazoTarjetas[]>();
+  for (const mazo of allMazos) {
+    if (!mazo.subtemaId) continue;
+    const accessState = evaluateCalendarState(mazo, now);
+    if (!isTeacher && accessState === "oculto") {
+      continue;
+    }
+    const list = mazosBySubtema.get(mazo.subtemaId) ?? [];
+    list.push({
+      id: mazo.id,
+      tituloVisible: mazo.tituloVisible,
+      totalTarjetas: cardCountByMazo.get(mazo.id) ?? 0,
+      estadoAcceso: accessState,
+      fechaPublicacionIso: mazo.fechaPublicacion?.toISOString() ?? null,
+      fechaPublicacionMadrid: mazo.fechaPublicacion
+        ? formatMadridDateTime(mazo.fechaPublicacion)
+        : null,
+    });
+    mazosBySubtema.set(mazo.subtemaId, list);
+  }
+
   const subtemasByTema = new Map<string, NavigationSubtema[]>();
   for (const sub of allSubtemas) {
     if (
@@ -188,6 +243,7 @@ export async function getAuthorizedNavigationTree(
       orden: sub.orden,
       materiales: materialesBySubtema.get(sub.id) ?? [],
       evaluaciones: evaluacionesBySubtema.get(sub.id) ?? [],
+      mazosTarjetas: mazosBySubtema.get(sub.id) ?? [],
     });
     subtemasByTema.set(sub.temaId, list);
   }
