@@ -13,6 +13,7 @@ type Db = DatabaseConnection["db"];
 
 export interface FailedQuestionNotebookItem {
   preguntaId: string;
+  numeroPregunta: number;
   evaluacionId: string;
   evaluacionTitulo: string;
   enunciado: string;
@@ -38,6 +39,7 @@ export async function listStudentFailedQuestions(
   const wrongRows = await db
     .select({
       preguntaId: preguntas.id,
+      numeroPregunta: preguntas.orden,
       evaluacionId: evaluaciones.id,
       evaluacionTitulo: evaluaciones.tituloVisible,
       enunciado: preguntas.enunciado,
@@ -70,6 +72,7 @@ export async function listStudentFailedQuestions(
     string,
     {
       preguntaId: string;
+      numeroPregunta: number;
       evaluacionId: string;
       evaluacionTitulo: string;
       enunciado: string;
@@ -89,6 +92,7 @@ export async function listStudentFailedQuestions(
     if (!existing) {
       aggregated.set(row.preguntaId, {
         preguntaId: row.preguntaId,
+        numeroPregunta: row.numeroPregunta,
         evaluacionId: row.evaluacionId,
         evaluacionTitulo: row.evaluacionTitulo,
         enunciado: row.enunciado,
@@ -142,6 +146,7 @@ export async function listStudentFailedQuestions(
 
   return sorted.map((item) => ({
     preguntaId: item.preguntaId,
+    numeroPregunta: item.numeroPregunta,
     evaluacionId: item.evaluacionId,
     evaluacionTitulo: item.evaluacionTitulo,
     enunciado: item.enunciado,

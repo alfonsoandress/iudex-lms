@@ -52,12 +52,17 @@ export default async function AulaFallosPage() {
               className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link
-                  href={`/aula/evaluaciones/${item.evaluacionId}`}
-                  className="text-xs font-semibold text-iudex-accent hover:underline"
-                >
-                  {item.evaluacionTitulo}
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-iudex-primary/10 px-2 py-0.5 font-mono text-xs font-bold text-iudex-primary">
+                    Pregunta #{item.numeroPregunta}
+                  </span>
+                  <Link
+                    href={`/aula/evaluaciones/${item.evaluacionId}`}
+                    className="text-xs font-semibold text-iudex-accent hover:underline"
+                  >
+                    {item.evaluacionTitulo}
+                  </Link>
+                </div>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="rounded-full bg-red-50 px-2.5 py-0.5 font-semibold text-red-700">
                     Fallada {item.vecesFallada}{" "}
@@ -70,6 +75,9 @@ export default async function AulaFallosPage() {
               </div>
 
               <h2 className="mt-3 text-sm font-semibold leading-relaxed text-slate-900">
+                <span className="mr-1.5 text-iudex-primary">
+                  {item.numeroPregunta}.
+                </span>
                 {item.enunciado}
               </h2>
 
