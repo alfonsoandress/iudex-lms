@@ -58,17 +58,38 @@ def extract_topic_titles_from_entries(entries: list[dict[str, Any]]) -> dict[int
     return titles
 
 
+def extract_apartado_titles_from_entries(
+    entries: list[dict[str, Any]],
+) -> dict[tuple[int, int], str]:
+    """Derives per-apartado display suffixes ('Apartado N. Título') from Temario entries."""
+    apartado_titles: dict[tuple[int, int], str] = {}
+    for entry in entries:
+        key = str(entry.get("canonicalKey", ""))
+        match = re.search(r"/tema(\d+)/docs/apartado(\d+)/tema\d+_apartado\d+\.pdf$", key)
+        if not match:
+            continue
+        topic_num = int(match.group(1))
+        apartado_num = int(match.group(2))
+        visible = normalize_nfc(str(entry.get("tituloVisible", ""))).strip()
+        cleaned = re.sub(r"^Tema\s+\d+\s*[-–:]\s*", "", visible, flags=re.IGNORECASE).strip()
+        if cleaned:
+            apartado_titles[(topic_num, apartado_num)] = cleaned
+    return apartado_titles
+
+
 def scan_study_assets(
     lib_dir: Path,
     topic_titles: dict[int, str],
     volume_to_bloque: dict[str, str] | None = None,
+    apartado_titles: dict[tuple[int, int], str] | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Scans `<lib>/slides/<vol>/temaXX/*.pdf` and `<lib>/schemas/<vol>/temaXX/*.pdf`
+    Scans canonical `slides/`, `schemas/`, and `qa/` (full topic + per-apartado) PDFs
     and builds human-readable catalog entries mapped 1-to-1 to canonical keys.
     """
     lib_root = lib_dir.resolve()
     vol_map = volume_to_bloque or VOLUME_TO_BLOQUE
+    ap_titles = apartado_titles or {}
     discovered: list[dict[str, Any]] = []
 
     for root_folder, cfg in ASSET_KIND_CONFIG.items():
@@ -84,19 +105,35 @@ def scan_study_assets(
         for pdf_path in pdf_paths:
             rel = pdf_path.relative_to(lib_root).as_posix()
             parts = rel.split("/")
+            apartado_num: int | None = None
             if root_folder == "qa":
-                # Expected canonical per-topic path:
-                # qa/docs/<vol>/docs/temaXX/src/temaXX_qa.pdf
+                # Full-topic path: qa/docs/<vol>/docs/temaXX/src/temaXX_qa.pdf
                 if (
-                    len(parts) != 7
-                    or parts[1] != "docs"
-                    or parts[3] != "docs"
-                    or parts[5] != "src"
+                    len(parts) == 7
+                    and parts[1] == "docs"
+                    and parts[3] == "docs"
+                    and parts[5] == "src"
+                    and re.match(r"^tema\d+_qa\.pdf$", parts[6], flags=re.IGNORECASE)
                 ):
-                    continue
-                vol_code = parts[2]
-                tema_code = parts[4]
-                if not re.match(r"^tema\d+_qa\.pdf$", parts[6], flags=re.IGNORECASE):
+                    vol_code = parts[2]
+                    tema_code = parts[4]
+                # Per-apartado path: qa/docs/<vol>/docs/temaXX/docs/apartadoYY/temaXX_apartadoYY_qa.pdf
+                elif (
+                    len(parts) == 8
+                    and parts[1] == "docs"
+                    and parts[3] == "docs"
+                    and parts[5] == "docs"
+                    and re.match(r"^apartado(\d+)$", parts[6], flags=re.IGNORECASE)
+                    and re.match(
+                        r"^tema\d+_apartado\d+_qa\.pdf$", parts[7], flags=re.IGNORECASE
+                    )
+                ):
+                    vol_code = parts[2]
+                    tema_code = parts[4]
+                    ap_match = re.match(r"^apartado(\d+)$", parts[6], flags=re.IGNORECASE)
+                    assert ap_match is not None
+                    apartado_num = int(ap_match.group(1))
+                else:
                     continue
             else:
                 if len(parts) < 4:
@@ -109,11 +146,15 @@ def scan_study_assets(
                 continue
 
             topic_num = int(tema_match.group(1))
-            topic_title = topic_titles.get(topic_num)
-            if topic_title:
-                titulo_visible = f"{cfg['prefix']} - Tema {topic_num}. {topic_title}"
+            if apartado_num is not None:
+                ap_label = ap_titles.get((topic_num, apartado_num)) or f"Apartado {apartado_num}"
+                titulo_visible = f"{cfg['prefix']} - Tema {topic_num} - {ap_label}"
             else:
-                titulo_visible = f"{cfg['prefix']} - Tema {topic_num}"
+                topic_title = topic_titles.get(topic_num)
+                if topic_title:
+                    titulo_visible = f"{cfg['prefix']} - Tema {topic_num}. {topic_title}"
+                else:
+                    titulo_visible = f"{cfg['prefix']} - Tema {topic_num}"
 
             titulo_visible = normalize_nfc(titulo_visible)
             nombre_descarga = f"{titulo_visible}.pdf"
@@ -139,19 +180,24 @@ def merge_study_assets_into_catalog(
     lib_dir: Path,
     titles_override: dict[int, str] | None = None,
 ) -> dict[str, Any]:
-    """Idempotently upserts `slides/` and `schemas/` entries into an existing catalog map."""
+    """Idempotently upserts `slides/`, `schemas/`, and `qa/` entries into an existing catalog map."""
     existing_entries: list[dict[str, Any]] = list(catalog_data.get("entries", []))
     derived_titles = extract_topic_titles_from_entries(existing_entries)
+    derived_apartados = extract_apartado_titles_from_entries(existing_entries)
     if titles_override:
         derived_titles.update(titles_override)
 
-    new_assets = scan_study_assets(lib_dir, derived_titles)
+    new_assets = scan_study_assets(
+        lib_dir, derived_titles, apartado_titles=derived_apartados
+    )
     new_by_key = {entry["canonicalKey"]: entry for entry in new_assets}
 
     preserved = [
         entry
         for entry in existing_entries
-        if not str(entry.get("canonicalKey", "")).startswith(("slides/", "schemas/"))
+        if not str(entry.get("canonicalKey", "")).startswith(
+            ("slides/", "schemas/", "qa/")
+        )
         and entry.get("canonicalKey") not in new_by_key
     ]
     merged = preserved + new_assets
