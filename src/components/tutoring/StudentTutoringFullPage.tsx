@@ -109,9 +109,9 @@ export function StudentTutoringFullPage({
   return (
     <section
       aria-label="Chat de tutoría a pantalla completa"
-      className="flex h-[calc(100vh-16rem)] min-h-[500px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      className="flex h-[calc(100dvh-16rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:min-h-[500px]"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-iudex-primary px-6 py-4 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-iudex-primary px-4 py-3.5 text-white sm:gap-3 sm:px-6 sm:py-4">
         <div>
           <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
             Tutoría Privada
@@ -130,7 +130,7 @@ export function StudentTutoringFullPage({
         </span>
       </header>
 
-      <div className="flex-1 space-y-4 overflow-y-auto bg-slate-50 p-6">
+      <div className="flex-1 space-y-3.5 overflow-y-auto bg-slate-50 p-3.5 sm:space-y-4 sm:p-6">
         {loading ? (
           <p className="py-12 text-center text-sm text-slate-400">
             Cargando conversación...
@@ -154,7 +154,7 @@ export function StudentTutoringFullPage({
                 className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}
               >
                 <div
-                  className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
+                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs sm:max-w-[75%] sm:px-4 sm:py-3 ${
                     isMine
                       ? "bg-iudex-primary text-white"
                       : "border border-slate-200 bg-white text-slate-800"
@@ -180,11 +180,11 @@ export function StudentTutoringFullPage({
 
       <form
         onSubmit={handleSend}
-        className="border-t border-slate-200 bg-white p-4"
+        className="border-t border-slate-200 bg-white p-3 sm:p-4"
       >
-        <div className="flex items-end gap-3">
+        <div className="flex items-end gap-2 sm:gap-3">
           <textarea
-            rows={3}
+            rows={2}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
@@ -193,13 +193,13 @@ export function StudentTutoringFullPage({
                 void handleSend(e);
               }
             }}
-            placeholder="Escribe tu consulta detallada al profesor... (Enter para enviar, Shift + Enter para salto de línea)"
-            className="flex-1 resize-none rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+            placeholder="Escribe tu consulta al profesor..."
+            className="flex-1 resize-none rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:px-4 sm:py-3"
           />
           <button
             type="submit"
             disabled={sending || !draft.trim()}
-            className="cursor-pointer rounded-xl bg-iudex-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-40"
+            className="min-h-11 shrink-0 cursor-pointer rounded-xl bg-iudex-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-40 sm:px-6 sm:py-3"
           >
             {sending ? "Enviando..." : "Enviar"}
           </button>

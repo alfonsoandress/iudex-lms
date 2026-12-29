@@ -210,7 +210,7 @@ export function RichTextAnnouncementEditor({
   }
 
   function toolbarBtnClass(active: boolean) {
-    return `inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+    return `inline-flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 sm:h-8 sm:min-w-8 ${
       active
         ? "border-iudex-primary bg-iudex-primary text-white shadow-2xs"
         : "border-transparent bg-transparent text-slate-700 hover:border-slate-200 hover:bg-white hover:text-slate-950"
@@ -223,7 +223,7 @@ export function RichTextAnnouncementEditor({
       <div
         role="toolbar"
         aria-label="Herramientas de formato del aviso"
-        className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50 px-2.5 py-2"
+        className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-2.5 py-2 sm:gap-1"
       >
         {/* Text hierarchy selector */}
         <select
@@ -231,7 +231,7 @@ export function RichTextAnnouncementEditor({
           disabled={disabled || !editor}
           value={currentBlockLevel}
           onChange={(e) => handleBlockChange(e.target.value as BlockLevel)}
-          className="h-8 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 outline-none focus:border-iudex-primary disabled:opacity-50"
+          className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 outline-none focus:border-iudex-primary disabled:opacity-50 sm:h-8"
         >
           <option value="paragraph">Párrafo normal</option>
           <option value="h1">Encabezado 1</option>
@@ -456,7 +456,7 @@ export function RichTextAnnouncementEditor({
       <dialog
         ref={linkDialogRef}
         aria-labelledby={linkDialogTitleId}
-        className="fixed inset-0 m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl"
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl sm:p-6"
       >
         <h1 id={linkDialogTitleId} className="text-base font-bold text-slate-900">
           Insertar enlace

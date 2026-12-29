@@ -1,30 +1,15 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { AuthorizationError } from "@/db/repositories/types";
 import { getDb } from "@/db/singleton";
 import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/cookies";
 import { verifyActiveSession } from "@/lib/auth/session-service";
-import { classifyDeviceFromHeaders } from "@/lib/security/device-guard";
 
 /**
  * Returns the authorized hierarchical curriculum navigation tree for the Aula Virtual.
  */
 export async function GET() {
-  const headerStore = await headers();
-  const device = classifyDeviceFromHeaders({
-    userAgent: headerStore.get("user-agent"),
-    secChUaMobile: headerStore.get("sec-ch-ua-mobile"),
-    secChUaPlatform: headerStore.get("sec-ch-ua-platform"),
-  });
-
-  if (!device.allowed) {
-    return NextResponse.json(
-      { error: "desktop_only" },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   const session = await verifyActiveSession(getDb(), rawToken);

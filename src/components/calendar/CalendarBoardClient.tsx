@@ -201,25 +201,25 @@ export function CalendarBoardClient({
       {canEdit ? (
         <form
           onSubmit={handleCreateEvent}
-          className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
         >
           <h2 className="text-sm font-bold text-iudex-primary">
             Añadir evento o planificación de estudio
           </h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
             <input
               type="text"
               required
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
               placeholder="Ej. Estudiar Tema 1 / Clase directa LEC"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary md:col-span-2"
+              className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:col-span-2"
             />
             <select
               aria-label="Curso o bloque"
               value={curso}
               onChange={(e) => setCurso(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+              className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
             >
               {CALENDAR_COURSES.map((c) => (
                 <option key={c} value={c}>
@@ -233,7 +233,7 @@ export function CalendarBoardClient({
               required
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+              className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
             />
             <div className="flex items-center gap-2">
               <input
@@ -241,15 +241,15 @@ export function CalendarBoardClient({
                 aria-label="Hora de inicio"
                 value={horaInicio}
                 onChange={(e) => setHoraInicio(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+                className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:px-3"
               />
-              <span className="text-xs text-slate-400">a</span>
+              <span className="shrink-0 text-xs text-slate-400">a</span>
               <input
                 type="time"
                 aria-label="Hora de fin"
                 value={horaFin}
                 onChange={(e) => setHoraFin(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+                className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:px-3"
               />
             </div>
             <input
@@ -257,7 +257,7 @@ export function CalendarBoardClient({
               value={enlace}
               onChange={(e) => setEnlace(e.target.value)}
               placeholder="Enlace videoconferencia (https://meet.google.com/...)"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+              className="min-h-10 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:col-span-2 md:col-span-1"
             />
 
             <textarea
@@ -265,12 +265,12 @@ export function CalendarBoardClient({
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Indicaciones para los alumnos (temas a repasar, páginas, notas de la clase...)"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary md:col-span-2"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:col-span-2"
             />
             <button
               type="submit"
               disabled={busy}
-              className="cursor-pointer self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
+              className="min-h-11 w-full cursor-pointer self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50 sm:col-span-2 md:col-span-1 md:w-auto"
             >
               {busy ? "Guardando..." : "Publicar evento"}
             </button>
@@ -283,24 +283,25 @@ export function CalendarBoardClient({
         </form>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-8">
-          <div className="mb-4 flex items-center justify-between">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+        <section className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5 lg:col-span-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold capitalize text-slate-900">
               {monthLabel}
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
+                aria-label="Mes anterior"
                 onClick={() =>
                   setViewMonth(
                     (prev) =>
                       new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
                   )
                 }
-                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-3"
               >
-                ← Anterior
+                ←<span className="hidden sm:inline"> Anterior</span>
               </button>
               <button
                 type="button"
@@ -309,21 +310,22 @@ export function CalendarBoardClient({
                   setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1));
                   setSelectedDayKey(toDateKey(now));
                 }}
-                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0"
               >
                 Hoy
               </button>
               <button
                 type="button"
+                aria-label="Mes siguiente"
                 onClick={() =>
                   setViewMonth(
                     (prev) =>
                       new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
                   )
                 }
-                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0 sm:px-3"
               >
-                Siguiente →
+                <span className="hidden sm:inline">Siguiente </span>→
               </button>
             </div>
           </div>
@@ -336,10 +338,15 @@ export function CalendarBoardClient({
             ))}
           </div>
 
-          <div className="mt-1 grid grid-cols-7 gap-1.5">
+          <div className="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
             {calendarCells.map((cell, idx) => {
               if (!cell) {
-                return <div key={`blank-${idx}`} className="h-20 rounded-xl bg-slate-50/60" />;
+                return (
+                  <div
+                    key={`blank-${idx}`}
+                    className="h-12 rounded-xl bg-slate-50/60 sm:h-20"
+                  />
+                );
               }
               const dayEvents = eventsByDay.get(cell.dateKey) ?? [];
               const isSelected = cell.dateKey === selectedDayKey;
@@ -353,7 +360,7 @@ export function CalendarBoardClient({
                     setSelectedDayKey(cell.dateKey);
                     if (canEdit) setFecha(cell.dateKey);
                   }}
-                  className={`flex h-20 cursor-pointer flex-col items-start justify-between rounded-xl border p-2 text-left transition ${
+                  className={`flex h-12 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border p-1 text-center transition sm:h-20 sm:items-start sm:justify-between sm:gap-0 sm:p-2 sm:text-left ${
                     isSelected
                       ? "border-iudex-primary bg-iudex-primary/5 ring-1 ring-iudex-primary"
                       : "border-slate-200 bg-white hover:border-slate-300"
@@ -370,21 +377,37 @@ export function CalendarBoardClient({
                   </span>
 
                   {dayEvents.length > 0 ? (
-                    <div className="w-full space-y-0.5 overflow-hidden">
-                      {dayEvents.slice(0, 2).map((ev) => (
-                        <p
-                          key={ev.id}
-                          className="truncate rounded bg-iudex-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-iudex-primary"
-                        >
-                          {ev.titulo}
-                        </p>
-                      ))}
-                      {dayEvents.length > 2 ? (
-                        <p className="text-[10px] text-slate-400">
-                          +{dayEvents.length - 2} más
-                        </p>
-                      ) : null}
-                    </div>
+                    <>
+                      {/* Mobile compact dots */}
+                      <span
+                        aria-label={`${dayEvents.length} eventos`}
+                        className="flex items-center justify-center gap-0.5 sm:hidden"
+                      >
+                        {dayEvents.slice(0, 3).map((ev) => (
+                          <span
+                            key={ev.id}
+                            className="h-1.5 w-1.5 rounded-full bg-iudex-primary"
+                          />
+                        ))}
+                      </span>
+
+                      {/* Tablet/desktop event titles */}
+                      <div className="hidden w-full space-y-0.5 overflow-hidden sm:block">
+                        {dayEvents.slice(0, 2).map((ev) => (
+                          <p
+                            key={ev.id}
+                            className="truncate rounded bg-iudex-accent/20 px-1.5 py-0.5 text-[10px] font-semibold text-iudex-primary"
+                          >
+                            {ev.titulo}
+                          </p>
+                        ))}
+                        {dayEvents.length > 2 ? (
+                          <p className="text-[10px] text-slate-400">
+                            +{dayEvents.length - 2} más
+                          </p>
+                        ) : null}
+                      </div>
+                    </>
                   ) : null}
                 </button>
               );
@@ -392,7 +415,7 @@ export function CalendarBoardClient({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:col-span-4">
           <h2 className="text-sm font-bold text-iudex-primary">
             Agenda del {selectedDayKey}
           </h2>

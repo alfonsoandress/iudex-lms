@@ -119,13 +119,13 @@ export function AttemptReviewPanel({
 
   return (
     <section className="space-y-6">
-      <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <header className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div className="space-y-1">
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               Corrección Oficial · {formatMadridDateClient(review.finEn)}
             </p>
-            <h2 className="text-2xl font-bold text-iudex-primary">
+            <h2 className="text-xl font-bold text-iudex-primary sm:text-2xl">
               {review.evaluacion.tituloVisible}
             </h2>
             {showStudentBanner && review.alumno ? (
@@ -138,7 +138,7 @@ export function AttemptReviewPanel({
               </p>
             ) : null}
           </div>
-          <div className="rounded-2xl bg-iudex-primary px-6 py-3 text-right text-white">
+          <div className="w-full rounded-2xl bg-iudex-primary px-5 py-3 text-left text-white sm:w-auto sm:px-6 sm:text-right">
             <p className="text-xs opacity-80">
               Puntuación oficial · {review.puntuacion.cuerpoLabel}
             </p>
@@ -278,9 +278,9 @@ export function AttemptReviewPanel({
               <article
                 key={q.id}
                 id={`review-q-${review.sesionId}-${q.orden}`}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
               >
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-2.5 sm:flex-nowrap sm:gap-4">
                   <h3 className="text-sm font-semibold leading-relaxed text-slate-900">
                     {q.orden}. {q.enunciado}
                   </h3>
@@ -306,7 +306,7 @@ export function AttemptReviewPanel({
                     return (
                       <li
                         key={opt.id}
-                        className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${tone}`}
+                        className={`flex flex-col items-start justify-between gap-1.5 rounded-xl border px-3.5 py-2.5 text-sm sm:flex-row sm:items-center sm:gap-3 sm:px-4 ${tone}`}
                       >
                         <span>
                           <strong className="mr-2">

@@ -63,8 +63,13 @@ export function CalendarManagerClient({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <table className="w-full text-left text-sm">
+    <section
+      tabIndex={0}
+      role="region"
+      aria-label="Gestión de calendario de publicación"
+      className="iudex-table-container rounded-2xl border border-slate-200 bg-white shadow-sm"
+    >
+      <table className="iudex-responsive-table w-full text-left text-sm">
         <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
           <tr>
             <th className="px-4 py-3">Recurso</th>
@@ -76,13 +81,13 @@ export function CalendarManagerClient({
         <tbody className="divide-y divide-slate-100">
           {items.map((item) => (
             <tr key={`${item.kind}-${item.id}`}>
-              <td className="px-4 py-3 font-medium text-slate-900">
+              <th scope="row" className="px-4 py-3 font-medium text-slate-900">
                 {item.tituloVisible}
-              </td>
-              <td className="px-4 py-3 text-xs text-slate-500 uppercase">
+              </th>
+              <td data-label="Tipo" className="px-4 py-3 text-xs text-slate-500 uppercase">
                 {item.tipo}
               </td>
-              <td className="px-4 py-3">
+              <td data-label="Estado" className="px-4 py-3">
                 <select
                   aria-label={`Estado de ${item.tituloVisible}`}
                   disabled={savingId === item.id}
@@ -94,7 +99,7 @@ export function CalendarManagerClient({
                       item.fechaPublicacionIso,
                     )
                   }
-                  className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-800"
+                  className="min-h-9 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-800 sm:min-h-0"
                 >
                   {STATES.map((st) => (
                     <option key={st} value={st}>
@@ -103,7 +108,7 @@ export function CalendarManagerClient({
                   ))}
                 </select>
               </td>
-              <td className="px-4 py-3 text-xs text-slate-600">
+              <td data-label="Publicación" className="px-4 py-3 text-xs text-slate-600">
                 {item.fechaPublicacionIso
                   ? new Date(item.fechaPublicacionIso).toLocaleString("es-ES", {
                       timeZone: "Europe/Madrid",

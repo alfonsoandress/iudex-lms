@@ -41,12 +41,12 @@ export function RgpdConsentModal({ userName }: { userName: string }) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-900/95 px-6 py-12">
+    <main className="flex min-h-dvh items-center justify-center bg-slate-900/95 px-4 py-8 sm:px-6 sm:py-12">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="rgpd-modal-title"
-        className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-xl sm:p-10"
+        className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-xl sm:p-10"
       >
         <div className="flex items-center gap-3">
           <BrandLogo size="md" />

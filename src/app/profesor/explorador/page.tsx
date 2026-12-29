@@ -5,7 +5,6 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function ProfesorExploradorPage() {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") return null;
 
   const tree = await getTeacherFileExplorerTree(getDb(), {
     perfilId: guard.perfil.id,

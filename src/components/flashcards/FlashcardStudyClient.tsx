@@ -556,7 +556,7 @@ export function FlashcardStudyClient({
         </div>
 
         {/* Session top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs sm:px-5 sm:py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center rounded-full bg-iudex-primary/10 px-2.5 py-0.5 text-xs font-bold text-iudex-primary">
@@ -573,16 +573,16 @@ export function FlashcardStudyClient({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-3">
             {round ? (
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200">
+              <div className="flex items-center gap-1.5 text-xs font-semibold sm:gap-2">
+                <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-emerald-800 sm:px-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-200">
                   ✓ {round.aciertos}
                 </span>
-                <span className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200">
+                <span className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-rose-800 sm:px-2.5 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200">
                   ✗ {round.fallos}
                 </span>
-                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-200">
+                <span className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-amber-800 sm:px-2.5 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-200">
                   Pistas: {round.pistasUsadas}
                 </span>
               </div>
@@ -593,7 +593,7 @@ export function FlashcardStudyClient({
                 type="button"
                 onClick={() => void handleFinalizeSession()}
                 disabled={submitting}
-                className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                className="min-h-9 cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:min-h-0"
               >
                 Finalizar sesión
               </button>
@@ -601,7 +601,7 @@ export function FlashcardStudyClient({
               <button
                 type="button"
                 onClick={handleBackToSelector}
-                className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="min-h-9 cursor-pointer rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:min-h-0"
               >
                 Volver al tema
               </button>
@@ -655,15 +655,15 @@ export function FlashcardStudyClient({
                 <section
                   aria-label="Anverso de la tarjeta: pregunta"
                   aria-hidden={isFlipped}
-                  className="flashcard-face flashcard-face-front flex min-h-[360px] flex-col justify-between rounded-3xl border border-slate-200 bg-white p-7 shadow-md sm:p-10"
+                  className="flashcard-face flashcard-face-front flex min-h-[290px] flex-col justify-between rounded-3xl border border-slate-200 bg-white p-5 shadow-md sm:min-h-[360px] sm:p-10"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                      <span className="font-bold text-iudex-primary">
+                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                      <span className="shrink-0 font-bold text-iudex-primary">
                         Ap. {currentCard.apartadoNumero}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="max-w-md truncate">
+                      <span className="truncate sm:max-w-md">
                         {currentCard.subapartadoRuta ??
                           currentCard.apartadoTitulo}
                       </span>
@@ -673,13 +673,19 @@ export function FlashcardStudyClient({
                     </span>
                   </div>
 
-                  <div className="my-8 flex flex-1 flex-col items-center justify-center text-center">
-                    <div className="max-w-2xl text-xl leading-relaxed font-semibold text-slate-900 sm:text-2xl">
+                  <div
+                    onClick={handleFlip}
+                    className="my-6 flex flex-1 cursor-pointer flex-col items-center justify-center text-center sm:my-8"
+                  >
+                    <div className="max-w-2xl text-lg leading-relaxed font-semibold text-slate-900 sm:text-2xl">
                       {renderMultilineText(currentCard.pregunta)}
                     </div>
 
                     {showHint ? (
-                      <div className="mt-6 w-full max-w-xl rounded-2xl border border-amber-300/80 bg-amber-50/90 px-5 py-3.5 text-left text-sm text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-5 w-full max-w-xl rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-left text-sm text-amber-950 sm:mt-6 sm:px-5 sm:py-3.5 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100"
+                      >
                         <p className="text-[11px] font-bold tracking-wider text-amber-700 uppercase dark:text-amber-300">
                           Pista
                         </p>
@@ -688,15 +694,19 @@ export function FlashcardStudyClient({
                         </p>
                       </div>
                     ) : null}
+
+                    <p className="mt-4 text-[11px] font-medium text-slate-400 sm:hidden">
+                      Toca la tarjeta para girar y ver la respuesta
+                    </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                  <div className="flex flex-col-reverse gap-2.5 border-t border-slate-100 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:pt-5">
                     <button
                       type="button"
                       onClick={handleRequestHint}
                       disabled={showHint || submitting}
                       tabIndex={isFlipped ? -1 : 0}
-                      className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-default disabled:opacity-60 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
+                      className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-default disabled:opacity-60 sm:min-h-10 sm:w-auto dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
                     >
                       <svg
                         aria-hidden="true"
@@ -709,7 +719,7 @@ export function FlashcardStudyClient({
                         <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z" />
                       </svg>
                       {showHint ? "Pista activada" : "Pedir pista"}
-                      <kbd className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[11px] text-amber-900 dark:bg-slate-900/60 dark:text-amber-200">
+                      <kbd className="hidden rounded bg-white/80 px-1.5 py-0.5 font-mono text-[11px] text-amber-900 sm:inline dark:bg-slate-900/60 dark:text-amber-200">
                         P
                       </kbd>
                     </button>
@@ -719,13 +729,13 @@ export function FlashcardStudyClient({
                       onClick={handleFlip}
                       disabled={submitting}
                       tabIndex={isFlipped ? -1 : 0}
-                      className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover"
+                      className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover sm:min-h-11 sm:w-auto"
                     >
                       Mostrar respuesta
-                      <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                      <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white sm:inline">
                         Espacio
                       </kbd>
-                      <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">
+                      <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white sm:inline">
                         ↓
                       </kbd>
                     </button>
@@ -736,7 +746,7 @@ export function FlashcardStudyClient({
                 <section
                   aria-label="Reverso de la tarjeta: respuesta correcta y autoevaluación"
                   aria-hidden={!isFlipped}
-                  className="flashcard-face flashcard-face-back flex min-h-[360px] flex-col justify-between rounded-3xl border-2 border-iudex-primary/30 bg-white p-7 shadow-md sm:p-10"
+                  className="flashcard-face flashcard-face-back flex min-h-[290px] flex-col justify-between rounded-3xl border-2 border-iudex-primary/30 bg-white p-5 shadow-md sm:min-h-[360px] sm:p-10"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-iudex-primary/10 px-3 py-1 text-xs font-semibold text-iudex-primary">
@@ -749,32 +759,31 @@ export function FlashcardStudyClient({
                     ) : null}
                   </div>
 
-                  <div className="my-6 flex flex-1 flex-col justify-center space-y-5">
-                    <p className="border-l-2 border-slate-200 pl-3 text-sm text-slate-500">
+                  <div className="my-5 flex flex-1 flex-col justify-center space-y-4 sm:my-6 sm:space-y-5">
+                    <p className="border-l-2 border-slate-200 pl-3 text-xs text-slate-500 sm:text-sm">
                       {currentCard.pregunta}
                     </p>
-                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-5 text-base leading-relaxed font-medium text-slate-900 sm:text-lg">
+                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-4 text-sm leading-relaxed font-medium text-slate-900 sm:p-5 sm:text-lg">
                       {renderMultilineText(currentCard.respuesta)}
                     </div>
                   </div>
 
-                  <div className="space-y-3 border-t border-slate-100 pt-5">
+                  <div className="space-y-3 border-t border-slate-100 pt-4 sm:pt-5">
                     <p className="text-center text-xs font-medium text-slate-500">
-                      Evalúa tu respuesta para avanzar automáticamente a la
-                      siguiente tarjeta:
+                      Evalúa tu respuesta para avanzar automáticamente:
                     </p>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                       <button
                         type="button"
                         onClick={() => void handleEvaluate(false)}
                         disabled={submitting || !isFlipped}
                         tabIndex={isFlipped ? 0 : -1}
-                        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 border-rose-300 bg-rose-50 px-5 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-700/70 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-950/80"
+                        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-rose-300 bg-rose-50 px-3 py-3 text-xs font-bold text-rose-800 transition hover:bg-rose-100 disabled:opacity-50 sm:gap-2.5 sm:px-5 sm:text-sm dark:border-rose-700/70 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-950/80"
                       >
-                        <kbd className="rounded bg-white/90 px-2 py-0.5 font-mono text-xs font-bold text-rose-800 shadow-2xs dark:bg-slate-900/70 dark:text-rose-200">
+                        <kbd className="hidden rounded bg-white/90 px-2 py-0.5 font-mono text-xs font-bold text-rose-800 shadow-2xs sm:inline dark:bg-slate-900/70 dark:text-rose-200">
                           ←
                         </kbd>
-                        Fallada (repasar)
+                        <span>✗ Fallada</span>
                       </button>
 
                       <button
@@ -782,10 +791,10 @@ export function FlashcardStudyClient({
                         onClick={() => void handleEvaluate(true)}
                         disabled={submitting || !isFlipped}
                         tabIndex={isFlipped ? 0 : -1}
-                        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-700/70 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-950/80"
+                        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-3 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50 sm:gap-2.5 sm:px-5 sm:text-sm dark:border-emerald-700/70 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-950/80"
                       >
-                        Acertada
-                        <kbd className="rounded bg-white/90 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800 shadow-2xs dark:bg-slate-900/70 dark:text-emerald-200">
+                        <span>✓ Acertada</span>
+                        <kbd className="hidden rounded bg-white/90 px-2 py-0.5 font-mono text-xs font-bold text-emerald-800 shadow-2xs sm:inline dark:bg-slate-900/70 dark:text-emerald-200">
                           →
                         </kbd>
                       </button>
@@ -795,8 +804,8 @@ export function FlashcardStudyClient({
               </div>
             </div>
 
-            {/* Keyboard shortcuts legend */}
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs text-slate-600">
+            {/* Keyboard shortcuts legend (desktop) */}
+            <div className="hidden flex-wrap items-center justify-center gap-x-5 gap-y-2 rounded-xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs text-slate-600 sm:flex">
               <span className="inline-flex items-center gap-1.5">
                 <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold">
                   P
@@ -838,7 +847,7 @@ export function FlashcardStudyClient({
 
         {/* BETWEEN-ROUNDS PROMPT (REPEAT ONLY FAILED CARDS) */}
         {isBetweenRounds && round ? (
-          <section className="rounded-3xl border border-slate-200 bg-white p-8 shadow-md">
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-md sm:p-8">
             <div className="text-center">
               <span className="inline-flex items-center rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
                 Fin de la Ronda {round.numeroRonda}
@@ -860,43 +869,43 @@ export function FlashcardStudyClient({
               </p>
             </div>
 
-            <div className="mt-6 grid grid-cols-3 gap-3">
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-center dark:border-emerald-800/50 dark:bg-emerald-950/40">
-                <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                  Aciertos Ronda {round.numeroRonda}
+            <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-center sm:p-4 dark:border-emerald-800/50 dark:bg-emerald-950/40">
+                <p className="text-[11px] font-medium text-emerald-700 sm:text-xs dark:text-emerald-300">
+                  Aciertos R{round.numeroRonda}
                 </p>
-                <p className="mt-1 text-2xl font-bold text-emerald-900 dark:text-emerald-100">
+                <p className="mt-1 text-xl font-bold text-emerald-900 sm:text-2xl dark:text-emerald-100">
                   {round.aciertos}
                 </p>
               </div>
-              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 text-center dark:border-rose-800/50 dark:bg-rose-950/40">
-                <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
-                  Fallos a repetir
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3 text-center sm:p-4 dark:border-rose-800/50 dark:bg-rose-950/40">
+                <p className="text-[11px] font-medium text-rose-700 sm:text-xs dark:text-rose-300">
+                  Fallos
                 </p>
-                <p className="mt-1 text-2xl font-bold text-rose-900 dark:text-rose-100">
+                <p className="mt-1 text-xl font-bold text-rose-900 sm:text-2xl dark:text-rose-100">
                   {round.fallos}
                 </p>
               </div>
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-center dark:border-amber-800/50 dark:bg-amber-950/40">
-                <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                  Pistas usadas
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-center sm:p-4 dark:border-amber-800/50 dark:bg-amber-950/40">
+                <p className="text-[11px] font-medium text-amber-700 sm:text-xs dark:text-amber-300">
+                  Pistas
                 </p>
-                <p className="mt-1 text-2xl font-bold text-amber-900 dark:text-amber-100">
+                <p className="mt-1 text-xl font-bold text-amber-900 sm:text-2xl dark:text-amber-100">
                   {round.pistasUsadas}
                 </p>
               </div>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={() => void handleStartNextRound()}
                 disabled={submitting}
-                className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl bg-iudex-primary px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover disabled:opacity-50"
+                className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-iudex-primary px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover disabled:opacity-50"
               >
                 Repetir solo las {round.fallos} falladas (Ronda{" "}
                 {round.numeroRonda + 1})
-                <kbd className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px]">
+                <kbd className="hidden rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px] sm:inline">
                   Enter
                 </kbd>
               </button>
@@ -905,7 +914,7 @@ export function FlashcardStudyClient({
                 type="button"
                 onClick={() => void handleFinalizeSession()}
                 disabled={submitting}
-                className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 Finalizar sesión sin repetir fallos
               </button>
@@ -915,7 +924,7 @@ export function FlashcardStudyClient({
 
         {/* FINAL SESSION SUMMARY */}
         {isSessionFinished ? (
-          <section className="rounded-3xl border border-slate-200 bg-white p-8 shadow-md">
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-md sm:p-8">
             <div className="text-center">
               <span
                 className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${
@@ -1098,8 +1107,8 @@ export function FlashcardStudyClient({
           </label>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
-          <div className="text-xs text-slate-500">
+        <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
+          <div className="hidden text-xs text-slate-500 sm:block">
             Atajos durante el estudio:{" "}
             <strong className="text-slate-700">P</strong> pista ·{" "}
             <strong className="text-slate-700">Espacio / ↓</strong> girar ·{" "}
@@ -1111,7 +1120,7 @@ export function FlashcardStudyClient({
             type="button"
             onClick={() => void handleStartSession()}
             disabled={starting || selectedCount === 0}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover disabled:opacity-50"
+            className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover disabled:opacity-50 sm:min-h-11 sm:w-auto"
           >
             {starting
               ? "Preparando sesión…"

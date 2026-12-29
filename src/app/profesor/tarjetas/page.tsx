@@ -5,7 +5,6 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function ProfesorTarjetasPage() {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") return null;
 
   const overview = await getTeacherFlashcardsOverview(getDb(), {
     perfilId: guard.perfil.id,

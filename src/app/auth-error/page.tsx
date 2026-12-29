@@ -13,8 +13,8 @@ export default function AuthErrorPage() {
   const { NEXT_PUBLIC_ACADEMY_EMAIL, NEXT_PUBLIC_TELEGRAM_CONTACT } = getPublicEnv();
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6 py-16">
-      <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-10 sm:px-6 sm:py-16">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-10">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <BrandLogo size="md" />

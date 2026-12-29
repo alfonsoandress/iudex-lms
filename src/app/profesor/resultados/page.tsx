@@ -18,9 +18,6 @@ export default async function ProfesorResultadosPage({
   }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const sp = await searchParams;
   const actor = {
@@ -89,12 +86,12 @@ export default async function ProfesorResultadosPage({
 
         <nav
           aria-label="Tipo de seguimiento"
-          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
+          className="grid w-full grid-cols-2 rounded-xl border border-slate-200 bg-slate-50 p-1 sm:inline-flex sm:w-auto"
         >
           <Link
             href="/profesor/resultados?modo=tests"
             aria-current={activeMode === "tests" ? "page" : undefined}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+            className={`flex min-h-10 items-center justify-center rounded-lg px-3 py-2 text-center text-xs font-bold transition sm:min-h-0 sm:px-4 ${
               activeMode === "tests"
                 ? "bg-iudex-primary text-white shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -105,13 +102,13 @@ export default async function ProfesorResultadosPage({
           <Link
             href="/profesor/resultados?modo=tarjetas"
             aria-current={activeMode === "tarjetas" ? "page" : undefined}
-            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+            className={`flex min-h-10 items-center justify-center rounded-lg px-3 py-2 text-center text-xs font-bold transition sm:min-h-0 sm:px-4 ${
               activeMode === "tarjetas"
                 ? "bg-iudex-primary text-white shadow-2xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Tarjetas Dinámicas ({flashcardsOverview.resumenGlobal.sesionesTotales})
+            Tarjetas ({flashcardsOverview.resumenGlobal.sesionesTotales})
           </Link>
         </nav>
       </header>

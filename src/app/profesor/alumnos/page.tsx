@@ -8,9 +8,6 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function ProfesorAlumnosPage() {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const actor = {
     perfilId: guard.perfil.id,

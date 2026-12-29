@@ -388,7 +388,7 @@ export function AnnouncementsBoardClient({
     <div className="space-y-4">
       {/* Header card bar */}
       <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-5 sm:py-4">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-iudex-primary/10 text-iudex-primary">
               <MegaphoneIcon className="h-5 w-5" />
@@ -411,19 +411,19 @@ export function AnnouncementsBoardClient({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             {mode === "full" ? (
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Buscar aviso o adjunto..."
-                className="w-56 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-iudex-primary"
+                className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-iudex-primary sm:min-h-0 sm:w-56"
               />
             ) : fullHistoryHref && announcements.length > 0 ? (
               <Link
                 href={fullHistoryHref}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-iudex-primary"
+                className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-iudex-primary sm:min-h-0"
               >
                 Ver historial completo →
               </Link>
@@ -434,7 +434,7 @@ export function AnnouncementsBoardClient({
                 <button
                   type="button"
                   onClick={closeComposer}
-                  className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="min-h-10 cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:min-h-0"
                 >
                   Cerrar editor
                 </button>
@@ -442,7 +442,7 @@ export function AnnouncementsBoardClient({
                 <button
                   type="button"
                   onClick={openNewComposer}
-                  className="cursor-pointer rounded-lg bg-iudex-primary px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-iudex-primary-hover"
+                  className="min-h-10 cursor-pointer rounded-lg bg-iudex-primary px-4 py-1.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-iudex-primary-hover sm:min-h-0"
                 >
                   + Nuevo aviso
                 </button>
@@ -455,7 +455,7 @@ export function AnnouncementsBoardClient({
         {canManage && composerOpen ? (
           <form
             onSubmit={handleSubmit}
-            className="space-y-4 border-b border-slate-200 bg-slate-50/60 p-5"
+            className="space-y-4 border-b border-slate-200 bg-slate-50/60 p-4 sm:p-5"
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-bold tracking-wider text-iudex-primary uppercase">
@@ -645,13 +645,13 @@ export function AnnouncementsBoardClient({
                       aria-expanded={isExpanded}
                       aria-controls={bodyId}
                       onClick={() => toggleAnnouncement(aviso.id)}
-                      className={`group flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-3.5 text-left transition ${
+                      className={`group flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition sm:gap-4 sm:px-5 ${
                         isExpanded
                           ? "bg-iudex-primary/[0.04]"
                           : "hover:bg-slate-50/80"
                       }`}
                     >
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3">
                         <span
                           aria-hidden="true"
                           className={`mt-1.5 h-2 w-2 shrink-0 rounded-full transition-colors ${
@@ -661,7 +661,7 @@ export function AnnouncementsBoardClient({
                           }`}
                         />
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-bold text-slate-900 group-hover:text-iudex-primary sm:text-[15px]">
+                          <h3 className="line-clamp-2 text-sm font-bold text-slate-900 group-hover:text-iudex-primary sm:truncate sm:text-[15px]">
                             {aviso.titulo}
                           </h3>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
@@ -709,7 +709,7 @@ export function AnnouncementsBoardClient({
                     {isExpanded ? (
                       <div
                         id={bodyId}
-                        className="space-y-4 border-t border-slate-100 bg-slate-50/40 px-5 py-5 sm:px-8"
+                        className="space-y-4 border-t border-slate-100 bg-slate-50/40 px-4 py-4 sm:px-8 sm:py-5"
                       >
                         {/* Full Rich HTML Content */}
                         <SanitizedHtmlContent
@@ -724,24 +724,24 @@ export function AnnouncementsBoardClient({
                               <PaperclipIcon className="h-3.5 w-3.5 text-iudex-primary" />
                               Archivos adjuntos ({aviso.adjuntos.length})
                             </p>
-                            <ul className="flex flex-wrap gap-2">
+                            <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                               {aviso.adjuntos.map((adj) => (
-                                <li key={adj.id}>
+                                <li key={adj.id} className="min-w-0">
                                   <a
                                     href={`${adj.url}?download=1`}
                                     download={adj.nombreOriginal}
-                                    className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-iudex-primary hover:bg-white hover:text-iudex-primary"
+                                    className="inline-flex min-h-10 w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 shadow-2xs transition hover:border-iudex-primary hover:bg-white hover:text-iudex-primary sm:min-h-0 sm:w-auto"
                                   >
-                                    <span className="rounded bg-iudex-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-iudex-primary">
+                                    <span className="shrink-0 rounded bg-iudex-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-iudex-primary">
                                       {fileBadgeLabel(
                                         adj.mimeType,
                                         adj.nombreOriginal,
                                       )}
                                     </span>
-                                    <span className="max-w-[240px] truncate">
+                                    <span className="min-w-0 flex-1 truncate sm:max-w-[240px]">
                                       {adj.nombreOriginal}
                                     </span>
-                                    <span className="text-[11px] font-normal text-slate-500">
+                                    <span className="shrink-0 text-[11px] font-normal text-slate-500">
                                       ({formatBytes(adj.tamanoBytes)})
                                     </span>
                                     <DownloadIcon className="h-3.5 w-3.5 shrink-0 text-iudex-primary" />
@@ -758,14 +758,14 @@ export function AnnouncementsBoardClient({
                             <button
                               type="button"
                               onClick={() => openEditComposer(aviso)}
-                              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-iudex-primary hover:text-iudex-primary"
+                              className="min-h-10 cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-iudex-primary hover:text-iudex-primary sm:min-h-0"
                             >
                               Editar aviso
                             </button>
                             <button
                               type="button"
                               onClick={() => requestDelete(aviso)}
-                              className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                              className="min-h-10 cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 sm:min-h-0"
                             >
                               Eliminar aviso
                             </button>
@@ -825,7 +825,7 @@ export function AnnouncementsBoardClient({
         <dialog
           ref={deleteDialogRef}
           aria-labelledby={deleteDialogTitleId}
-          className="m-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl"
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xl sm:p-6"
         >
           <h1
             id={deleteDialogTitleId}

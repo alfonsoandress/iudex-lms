@@ -6,9 +6,6 @@ import { listStudentFailedQuestions } from "@/lib/evaluation/failed-questions-se
 
 export default async function AulaFallosPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const fallos = await listStudentFailedQuestions(getDb(), {
     perfilId: guard.perfil.id,

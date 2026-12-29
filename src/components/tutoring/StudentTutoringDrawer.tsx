@@ -173,7 +173,7 @@ export function StudentTutoringDrawer({
       {open ? (
         <aside
           aria-label="Panel flotante de tutoría con el profesor"
-          className="absolute right-0 bottom-14 z-50 flex h-[28rem] max-h-[70vh] w-96 max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
+          className="absolute right-0 bottom-14 z-50 flex h-[28rem] max-h-[70dvh] w-[min(24rem,calc(100dvw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
         >
           <header className="flex items-center justify-between border-b border-slate-200 bg-iudex-primary px-5 py-4 text-white">
             <div>

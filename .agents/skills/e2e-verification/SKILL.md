@@ -17,7 +17,7 @@ No usar Playwright para probar lógica pura o esquemas de base de datos. Aplicar
 ## 2. Nivel Unitario (Vitest — Milisegundos)
 Probar aquí toda lógica pura:
 - Regla de visibilidad por calendario en `Europe/Madrid` (incluyendo cambios horario verano/invierno).
-- Clasificación de dispositivo Desktop-Only.
+- Clasificación de dispositivo multiplataforma (móvil, tablet, escritorio).
 - Parsers de GIFT y Casos Prácticos.
 - Generación/validación de tokens y hashes IP/UA.
 - Estampado de PDF con `pdf-lib` sobre un PDF de muestra.
@@ -31,5 +31,5 @@ Probar aquí contratos de API y BD:
 - SSE + `LISTEN/NOTIFY` y outbox de Telegram (con HTTP mockeado).
 
 ## 4. Nivel E2E y Visual (Playwright + Subagente `browser`)
-Reservar Playwright para los **6–8 recorridos críticos completos** (Landing, Login/RGPD/Muro móvil, Aula/Canvas/HLS, Simulacro/Caso Práctico, Tutoría SSE, Torre de Control).
-Cuando se modifique cualquier pantalla de UI, lanzar el subagente `browser` sobre `localhost` para verificar visualmente el diseño (colores `#6B1D3E` / `#C5A059`, responsividad de Landing y bloqueo móvil en zona privada).
+Reservar Playwright para los **6–8 recorridos críticos completos** (Landing, Login/RGPD, Aula/Canvas/HLS, Simulacro/Caso Práctico, Tarjetas dinámicas, Tutoría SSE, Torre de Control) en escritorio y móvil.
+Cuando se modifique cualquier pantalla de UI, lanzar el subagente `browser` sobre `localhost` para verificar visualmente el diseño (colores `#6B1D3E` / `#C5A059`, responsividad de Landing, Aula y Torre de Control en escritorio y móvil sin desbordamiento horizontal).

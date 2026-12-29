@@ -610,7 +610,7 @@ export function FinderFileExplorer({
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {/* Finder/Explorer toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-5 py-3.5">
+      <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button
             type="button"
@@ -622,7 +622,7 @@ export function FinderFileExplorer({
                 goBack();
               }
             }}
-            className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:px-2.5"
           >
             ← Atrás
           </button>
@@ -691,24 +691,24 @@ export function FinderFileExplorer({
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar PDF, vídeo, test o tema..."
-            className="w-60 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-iudex-primary"
+            className="min-h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-iudex-primary sm:min-h-0 sm:w-60 sm:flex-initial"
           />
 
           <div
             role="group"
             aria-label="Modo de visualización"
-            className="flex overflow-hidden rounded-lg border border-slate-300 bg-white text-xs"
+            className="flex shrink-0 overflow-hidden rounded-lg border border-slate-300 bg-white text-xs"
           >
             <button
               type="button"
               onClick={() => setViewMode("grid")}
-              className={`cursor-pointer px-2.5 py-1.5 font-medium ${
+              className={`min-h-10 cursor-pointer px-3 py-1.5 font-medium sm:min-h-0 sm:px-2.5 ${
                 viewMode === "grid"
                   ? "bg-iudex-primary text-white"
                   : "text-slate-600 hover:bg-slate-100"
@@ -719,7 +719,7 @@ export function FinderFileExplorer({
             <button
               type="button"
               onClick={() => setViewMode("list")}
-              className={`cursor-pointer px-2.5 py-1.5 font-medium ${
+              className={`min-h-10 cursor-pointer px-3 py-1.5 font-medium sm:min-h-0 sm:px-2.5 ${
                 viewMode === "list"
                   ? "bg-iudex-primary text-white"
                   : "text-slate-600 hover:bg-slate-100"
@@ -732,7 +732,7 @@ export function FinderFileExplorer({
       </div>
 
       {/* Main directory canvas */}
-      <div className="p-5">
+      <div className="p-3.5 sm:p-5">
         {normalizedQuery ? (
           searchMatches.length === 0 ? (
             <p className="py-12 text-center text-sm text-slate-500">
@@ -748,19 +748,19 @@ export function FinderFileExplorer({
                 return (
                   <li
                     key={file.id}
-                    className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
+                    className="flex flex-col gap-2.5 px-3.5 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-start gap-3 sm:items-center">
                       <span
                         className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${vis.badgeCls}`}
                       >
                         <FileTypeIcon tipo={file.tipo} size="sm" />
                         {vis.label}
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <Link
                           href={href}
-                          className="block truncate text-sm font-semibold text-slate-900 hover:text-iudex-primary hover:underline"
+                          className="line-clamp-2 block text-sm font-semibold text-slate-900 hover:text-iudex-primary hover:underline sm:truncate"
                         >
                           {file.tituloVisible}
                         </Link>
@@ -778,11 +778,11 @@ export function FinderFileExplorer({
                     </div>
 
                     {isTeacher ? (
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                         {practiceHref ? (
                           <Link
                             href={practiceHref}
-                            className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                            className="inline-flex min-h-9 items-center rounded-lg bg-iudex-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover sm:min-h-0 sm:py-1"
                           >
                             Hacer
                           </Link>
@@ -791,7 +791,7 @@ export function FinderFileExplorer({
                           type="button"
                           disabled={busy}
                           onClick={() => toggleSingleItem(file, !file.visible)}
-                          className={`shrink-0 cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`min-h-9 shrink-0 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:py-1 ${
                             file.visible
                               ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                               : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
@@ -803,7 +803,7 @@ export function FinderFileExplorer({
                     ) : (
                       <Link
                         href={href}
-                        className="shrink-0 rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-iudex-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover sm:min-h-0 sm:py-1"
                       >
                         {vis.actionLabel}
                       </Link>
@@ -873,7 +873,7 @@ export function FinderFileExplorer({
                               folder.mazoIds,
                             )
                           }
-                          className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          className={`min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-semibold transition sm:min-h-0 sm:px-2.5 sm:py-1 ${
                             allVisible
                               ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                               : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
@@ -896,22 +896,22 @@ export function FinderFileExplorer({
                 return (
                   <li
                     key={folder.id}
-                    className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
+                    className="flex flex-col gap-2.5 px-3.5 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4"
                   >
                     <button
                       type="button"
                       onClick={() => openFolder(folder)}
                       className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-iudex-primary">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-iudex-primary sm:h-8 sm:w-8">
                         <FolderSvgIcon className="h-4 w-4" />
                       </span>
-                      <span className="truncate text-sm font-semibold text-slate-900 hover:text-iudex-primary">
+                      <span className="line-clamp-2 text-sm font-semibold text-slate-900 hover:text-iudex-primary sm:truncate">
                         {folder.name}
                       </span>
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
                       <span className="text-xs text-slate-500">
                         {isTeacher
                           ? `${folder.visibleCount}/${folder.totalCount} visibles`
@@ -928,7 +928,7 @@ export function FinderFileExplorer({
                               folder.mazoIds,
                             )
                           }
-                          className="cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 sm:min-h-0 sm:px-2.5 sm:py-1"
                         >
                           {allVisible ? "Ocultar todo" : "Mostrar todo"}
                         </button>
@@ -1030,14 +1030,14 @@ export function FinderFileExplorer({
                         {practiceHref ? (
                           <Link
                             href={practiceHref}
-                            className="cursor-pointer rounded-lg bg-iudex-primary/10 px-2.5 py-1 text-xs font-semibold text-iudex-primary hover:bg-iudex-primary hover:text-white"
+                            className="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-iudex-primary/10 px-3 py-1.5 text-xs font-semibold text-iudex-primary hover:bg-iudex-primary hover:text-white sm:min-h-0 sm:px-2.5 sm:py-1"
                           >
                             Hacer
                           </Link>
                         ) : null}
                         <Link
                           href={href}
-                          className="cursor-pointer text-xs font-medium text-slate-600 hover:text-iudex-primary hover:underline"
+                          className="inline-flex min-h-9 cursor-pointer items-center px-1 text-xs font-medium text-slate-600 hover:text-iudex-primary hover:underline sm:min-h-0"
                         >
                           Ver
                         </Link>
@@ -1045,7 +1045,7 @@ export function FinderFileExplorer({
                           type="button"
                           disabled={busy}
                           onClick={() => toggleSingleItem(file, !file.visible)}
-                          className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`min-h-9 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:py-1 ${
                             file.visible
                               ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
                               : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
@@ -1073,11 +1073,11 @@ export function FinderFileExplorer({
                 return (
                   <li
                     key={file.id}
-                    className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
+                    className="flex flex-col gap-2.5 px-3.5 py-3 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4"
                   >
                     <Link
                       href={href}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3"
+                      className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3"
                     >
                       <span
                         className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${vis.badgeCls}`}
@@ -1085,7 +1085,7 @@ export function FinderFileExplorer({
                         <FileTypeIcon tipo={file.tipo} size="sm" />
                         {vis.label}
                       </span>
-                      <span className="truncate text-sm font-medium text-slate-900 hover:text-iudex-primary hover:underline">
+                      <span className="line-clamp-2 text-sm font-medium text-slate-900 hover:text-iudex-primary hover:underline sm:truncate">
                         {file.tituloVisible}
                       </span>
                       {file.tipo === "formulario" &&
@@ -1101,13 +1101,13 @@ export function FinderFileExplorer({
                       ) : null}
                     </Link>
 
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-3">
                       {isTeacher ? (
                         <>
                           {practiceHref ? (
                             <Link
                               href={practiceHref}
-                              className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                              className="inline-flex min-h-9 items-center rounded-lg bg-iudex-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover sm:min-h-0 sm:py-1"
                             >
                               Hacer
                             </Link>
@@ -1125,7 +1125,7 @@ export function FinderFileExplorer({
                             type="button"
                             disabled={busy}
                             onClick={() => toggleSingleItem(file, !file.visible)}
-                            className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:py-1"
                           >
                             {file.visible ? "Ocultar" : "Mostrar"}
                           </button>
@@ -1133,7 +1133,7 @@ export function FinderFileExplorer({
                       ) : (
                         <Link
                           href={href}
-                          className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                          className="inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-iudex-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover sm:min-h-0 sm:w-auto sm:py-1"
                         >
                           {vis.actionLabel}
                         </Link>

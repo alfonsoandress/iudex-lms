@@ -75,8 +75,13 @@ export function PdfQueueClient({
         </p>
       ) : null}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
+      <section
+        tabIndex={0}
+        role="region"
+        aria-label="Solicitudes de copia PDF personalizada"
+        className="iudex-table-container rounded-2xl border border-slate-200 bg-white shadow-sm"
+      >
+        <table className="iudex-responsive-table w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
             <tr>
               <th className="px-4 py-3">Alumno</th>
@@ -98,7 +103,7 @@ export function PdfQueueClient({
             ) : (
               requests.map((req) => (
                 <tr key={req.id}>
-                  <td className="px-4 py-3">
+                  <th scope="row" className="px-4 py-3 font-normal">
                     <p className="font-semibold text-slate-900">
                       {req.alumnoNombre}
                     </p>
@@ -106,8 +111,8 @@ export function PdfQueueClient({
                       {req.alumnoEmail}
                       {req.alumnoDni ? ` · ${req.alumnoDni}` : ""}
                     </p>
-                  </td>
-                  <td className="px-4 py-3">
+                  </th>
+                  <td data-label="Material PDF" className="px-4 py-3">
                     <p className="font-medium text-slate-900">
                       {req.materialTitulo}
                     </p>
@@ -115,19 +120,19 @@ export function PdfQueueClient({
                       {req.nombreDescarga}
                     </p>
                   </td>
-                  <td className="px-4 py-3">
+                  <td data-label="Estado" className="px-4 py-3">
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-slate-700">
                       {req.estado}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td data-actions="true" className="px-4 py-3 text-right">
                     {req.estado === "pendiente" ? (
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
                         <button
                           type="button"
                           disabled={busyId === req.id}
                           onClick={() => void runAction(req.id, "aprobar")}
-                          className="cursor-pointer rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
+                          className="min-h-9 cursor-pointer rounded-lg bg-iudex-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50 sm:min-h-0 sm:py-1"
                         >
                           {busyId === req.id
                             ? "Estampando..."
@@ -137,7 +142,7 @@ export function PdfQueueClient({
                           type="button"
                           disabled={busyId === req.id}
                           onClick={() => void runAction(req.id, "rechazar")}
-                          className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                          className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:min-h-0 sm:py-1"
                         >
                           Rechazar
                         </button>

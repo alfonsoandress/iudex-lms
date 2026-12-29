@@ -3,9 +3,6 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function AulaTutoriaPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   return (
     <main className="space-y-5">

@@ -56,8 +56,8 @@ export default function DevLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-iudex-surface p-6">
-      <section className="w-full max-w-lg space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+    <main className="flex min-h-dvh items-center justify-center bg-iudex-surface p-4 sm:p-6">
+      <section className="w-full max-w-lg space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:space-y-6 sm:p-8">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <BrandLogo size="lg" />

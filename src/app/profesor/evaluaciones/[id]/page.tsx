@@ -35,9 +35,6 @@ export default async function ProfesorEvaluacionDetailPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const db = getDb();
