@@ -134,14 +134,14 @@ export function MoodleTopShell({
               onClick={handleLogout}
               disabled={loggingOut}
               aria-label="Cerrar sesión"
-              className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-700 px-2.5 text-xs font-medium leading-none text-slate-200 transition-colors hover:bg-slate-800 hover:text-white disabled:opacity-50 sm:px-3"
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-slate-700 px-2.5 text-xs font-medium leading-none text-slate-200 transition-colors hover:bg-slate-800 hover:text-white disabled:opacity-50 lg:px-3"
             >
               {loggingOut ? (
                 "..."
               ) : (
                 <>
-                  <span className="sm:hidden">Salir</span>
-                  <span className="hidden sm:inline">Cerrar sesión</span>
+                  <span className="lg:hidden">Salir</span>
+                  <span className="hidden lg:inline">Cerrar sesión</span>
                 </>
               )}
             </button>
