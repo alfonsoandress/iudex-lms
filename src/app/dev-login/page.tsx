@@ -13,10 +13,16 @@ const DEMO_ACCOUNTS = [
       "Acceso completo a analítica, gestión de alumnos/whitelist, calendario, cola PDF y tutoría en vivo.",
   },
   {
-    label: "Entrar como Alumna (Aula Virtual)",
+    label: "Entrar como Alumna — Auxilio Judicial",
     email: "ana.demo@iudex.local",
     description:
-      "Acceso al Aula Virtual: temarios PDF, vídeos HLS, Tests, Casos Prácticos, Cuaderno de Fallos y Tutoría.",
+      "Baremo Auxilio Judicial: test teórico (+0,60 / −0,15) y caso práctico (+1,00 / −0,25).",
+  },
+  {
+    label: "Entrar como Alumno — Tramitación Procesal",
+    email: "javier.demo@iudex.local",
+    description:
+      "Baremo Tramitación Procesal: test teórico (+0,60 / −0,15), caso práctico (+2,00 / −0,50) e informática (+1,00 / −0,25).",
   },
 ] as const;
 

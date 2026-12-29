@@ -1,0 +1,2 @@
+CREATE TYPE "public"."cuerpo_oposicion" AS ENUM('auxilio_judicial', 'tramitacion_procesal');--> statement-breakpoint
+ALTER TABLE "perfiles" ADD COLUMN "cuerpo_oposicion" "cuerpo_oposicion" DEFAULT 'auxilio_judicial' NOT NULL;

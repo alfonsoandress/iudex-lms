@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
+import { bloques } from "@/db/schema/curriculum";
 import {
   evaluaciones,
   preguntas,
@@ -9,7 +10,10 @@ import {
 } from "@/db/schema/evaluation";
 import { perfiles } from "@/db/schema/identity";
 import { mensajesTutoria, solicitudesCopiaPdf } from "@/db/schema/operations";
-import { calculateEvaluationScore } from "@/lib/evaluation/scoring";
+import {
+  calculateEvaluationScore,
+  resolveModalidadExamen,
+} from "@/lib/evaluation/scoring";
 
 type Db = DatabaseConnection["db"];
 
@@ -58,9 +62,19 @@ export async function getTeacherAnalyticsOverview(
         evaluacionId: sesionesEvaluacion.evaluacionId,
         aciertos: sesionesEvaluacion.aciertos,
         fallos: sesionesEvaluacion.fallos,
+        cuerpoOposicion: perfiles.cuerpoOposicion,
+        evalTipo: evaluaciones.tipo,
+        evalSlug: evaluaciones.slug,
+        bloqueSlug: bloques.slug,
+        bloqueTitulo: bloques.tituloVisible,
       })
       .from(sesionesEvaluacion)
       .innerJoin(perfiles, eq(perfiles.id, sesionesEvaluacion.perfilId))
+      .innerJoin(
+        evaluaciones,
+        eq(evaluaciones.id, sesionesEvaluacion.evaluacionId),
+      )
+      .leftJoin(bloques, eq(bloques.id, evaluaciones.bloqueId))
       .where(
         and(
           eq(sesionesEvaluacion.estado, "completada"),
@@ -118,6 +132,13 @@ export async function getTeacherAnalyticsOverview(
       totalPreguntas: total,
       aciertos: ev.aciertos,
       fallos: ev.fallos,
+      cuerpo: ev.cuerpoOposicion,
+      modalidad: resolveModalidadExamen({
+        tipo: ev.evalTipo,
+        bloqueSlug: ev.bloqueSlug,
+        bloqueTitulo: ev.bloqueTitulo,
+        evaluacionSlug: ev.evalSlug,
+      }),
     });
     scoreSum += score.notaSobre10;
   }

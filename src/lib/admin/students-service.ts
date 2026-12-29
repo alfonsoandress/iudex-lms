@@ -3,6 +3,7 @@ import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
 import { bloques, matriculasBloques } from "@/db/schema/curriculum";
 import { autorizacionesAcceso, perfiles } from "@/db/schema/identity";
+import type { CuerpoOposicion } from "@/lib/evaluation/scoring";
 
 type Db = DatabaseConnection["db"];
 
@@ -15,6 +16,7 @@ export interface ManagedStudentItem {
   nombre: string;
   dni: string | null;
   rol: "alumno" | "profesor";
+  cuerpoOposicion: CuerpoOposicion;
   estado: EstadoAcceso;
   politicaAceptada: boolean;
   accesoCursosRestringido: boolean;
@@ -69,6 +71,7 @@ export async function listWhitelistAndStudents(
         nombrePerfil: perfiles.nombre,
         dniPerfil: perfiles.dni,
         rol: autorizacionesAcceso.rolAsignado,
+        cuerpoOposicion: perfiles.cuerpoOposicion,
         estado: autorizacionesAcceso.estado,
         politicaAceptada: perfiles.politicaAceptada,
         accesoCursosRestringido: perfiles.accesoCursosRestringido,
@@ -108,6 +111,7 @@ export async function listWhitelistAndStudents(
       nombre: row.nombrePerfil ?? row.email,
       dni: row.dniPerfil ?? null,
       rol: row.rol,
+      cuerpoOposicion: row.cuerpoOposicion ?? "auxilio_judicial",
       estado: row.estado,
       politicaAceptada: row.politicaAceptada ?? false,
       accesoCursosRestringido: restricted,
@@ -128,6 +132,7 @@ export async function inviteOrUpdateStudent(
     nombre: string;
     dni?: string | null;
     rol?: "alumno" | "profesor";
+    cuerpoOposicion?: CuerpoOposicion;
   },
 ): Promise<{ autorizacionId: string; email: string }> {
   assertTeacher(actor);
@@ -136,6 +141,8 @@ export async function inviteOrUpdateStudent(
   const nombre = input.nombre.trim();
   const dni = input.dni?.trim() ? input.dni.trim().toUpperCase() : null;
   const rol = input.rol ?? "alumno";
+  const cuerpoOposicion: CuerpoOposicion =
+    input.cuerpoOposicion ?? "auxilio_judicial";
 
   return db.transaction(async (tx) => {
     const [upserted] = await tx
@@ -164,6 +171,7 @@ export async function inviteOrUpdateStudent(
         nombre,
         dni,
         rol,
+        cuerpoOposicion,
         activo: true,
         politicaAceptada: false,
       })
@@ -172,6 +180,7 @@ export async function inviteOrUpdateStudent(
         set: {
           nombre,
           dni,
+          cuerpoOposicion,
           actualizadoEn: new Date(),
         },
       });
@@ -219,4 +228,37 @@ export async function setStudentAccessState(
 
     return { updated: true };
   });
+}
+
+/**
+ * Updates the civil-service opposition body (Auxilio Judicial vs Tramitación Procesal)
+ * for a whitelisted student so exam scoring applies the exact official rules.
+ */
+export async function setStudentCuerpoOposicion(
+  db: Db,
+  actor: ActorContext,
+  params: { autorizacionId: string; cuerpoOposicion: CuerpoOposicion },
+): Promise<{ updated: boolean }> {
+  assertTeacher(actor);
+
+  const [authRow] = await db
+    .select({ email: autorizacionesAcceso.email })
+    .from(autorizacionesAcceso)
+    .where(eq(autorizacionesAcceso.id, params.autorizacionId))
+    .limit(1);
+
+  if (!authRow) {
+    return { updated: false };
+  }
+
+  const updated = await db
+    .update(perfiles)
+    .set({
+      cuerpoOposicion: params.cuerpoOposicion,
+      actualizadoEn: new Date(),
+    })
+    .where(eq(perfiles.email, authRow.email))
+    .returning({ id: perfiles.id });
+
+  return { updated: updated.length > 0 };
 }

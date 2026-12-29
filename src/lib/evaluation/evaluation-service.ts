@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import type { DatabaseConnection } from "@/db/client";
 import { assertAuthorizedActor, type ActorContext } from "@/db/repositories/types";
+import { bloques, subtemas, temas } from "@/db/schema/curriculum";
 import {
   evaluaciones,
   opcionesRespuesta,
@@ -16,7 +17,12 @@ import {
 } from "@/lib/calendar/madrid";
 import {
   calculateEvaluationScore,
+  DEFAULT_CUERPO_OPOSICION,
+  getScoringRule,
+  resolveModalidadExamen,
+  type CuerpoOposicion,
   type EvaluationScoreResult,
+  type ModalidadExamen,
 } from "./scoring";
 
 type Db = DatabaseConnection["db"];
@@ -32,16 +38,20 @@ export interface AuthorizedEvaluationSummary {
   id: string;
   slug: string;
   tipo: TipoEvaluacion;
+  modalidad: ModalidadExamen;
   tituloVisible: string;
   instrucciones: string | null;
   esCasoPractico: boolean;
   totalPreguntas: number;
+  baremoEtiqueta: string;
   estadoAcceso: "disponible" | "proximo";
   fechaPublicacionMadrid: string | null;
   ultimoIntento: {
     id: string;
     estado: "en_curso" | "completada" | "congelada";
     notaSobre10: number | null;
+    puntuacionOficial: number | null;
+    puntuacionMaxima: number | null;
     aciertos: number;
     fallos: number;
     blancas: number;
@@ -119,6 +129,8 @@ export interface OwnEvaluationAttemptSummary {
   blancas: number;
   totalPreguntas: number;
   notaSobre10: number | null;
+  puntuacionOficial: number | null;
+  puntuacionMaxima: number | null;
   porcentajeAciertos: number | null;
   inicioEn: Date;
   finEn: Date | null;
@@ -130,6 +142,7 @@ export interface CompletedEvaluationReview {
     perfilId: string;
     nombre: string;
     email: string;
+    cuerpoOposicion: CuerpoOposicion;
   };
   evaluacion: {
     id: string;
@@ -161,12 +174,35 @@ export async function listAuthorizedEvaluations(
 ): Promise<AuthorizedEvaluationSummary[]> {
   assertAuthorizedActor(actor);
 
-  const allEvals = await db
-    .select()
-    .from(evaluaciones)
-    .orderBy(asc(evaluaciones.creadoEn));
+  const [allEvals, allBloques, [actorProfile]] = await Promise.all([
+    db
+      .select({
+        ev: evaluaciones,
+        temaBloqueId: temas.bloqueId,
+      })
+      .from(evaluaciones)
+      .leftJoin(subtemas, eq(subtemas.id, evaluaciones.subtemaId))
+      .leftJoin(temas, eq(temas.id, subtemas.temaId))
+      .orderBy(asc(evaluaciones.creadoEn)),
+    db
+      .select({
+        id: bloques.id,
+        slug: bloques.slug,
+        tituloVisible: bloques.tituloVisible,
+      })
+      .from(bloques),
+    db
+      .select({ cuerpoOposicion: perfiles.cuerpoOposicion })
+      .from(perfiles)
+      .where(eq(perfiles.id, actor.perfilId))
+      .limit(1),
+  ]);
 
-  const visibleEvals = allEvals.flatMap((ev) => {
+  const bloqueById = new Map(allBloques.map((b) => [b.id, b]));
+  const actorCuerpo: CuerpoOposicion =
+    actorProfile?.cuerpoOposicion ?? DEFAULT_CUERPO_OPOSICION;
+
+  const visibleEvals = allEvals.flatMap(({ ev, temaBloqueId }) => {
     const accessState =
       actor.rol === "profesor"
         ? "disponible"
@@ -174,7 +210,10 @@ export async function listAuthorizedEvaluations(
     if (accessState === "oculto") {
       return [];
     }
-    return [{ ev, accessState }];
+    const resolvedBloque =
+      (ev.bloqueId ? bloqueById.get(ev.bloqueId) : null) ??
+      (temaBloqueId ? bloqueById.get(temaBloqueId) : null);
+    return [{ ev, accessState, resolvedBloque }];
   });
 
   if (visibleEvals.length === 0) {
@@ -218,9 +257,16 @@ export async function listAuthorizedEvaluations(
     }
   }
 
-  return visibleEvals.map(({ ev, accessState }) => {
+  return visibleEvals.map(({ ev, accessState, resolvedBloque }) => {
     const totalPreguntas = countByEval.get(ev.id) ?? 0;
     const latest = latestSessionByEval.get(ev.id) ?? null;
+    const modalidad = resolveModalidadExamen({
+      tipo: ev.tipo,
+      bloqueSlug: resolvedBloque?.slug,
+      bloqueTitulo: resolvedBloque?.tituloVisible,
+      evaluacionSlug: ev.slug,
+    });
+    const rule = getScoringRule(actorCuerpo, modalidad);
 
     const score =
       latest && latest.estado === "completada"
@@ -228,6 +274,8 @@ export async function listAuthorizedEvaluations(
             totalPreguntas,
             aciertos: latest.aciertos,
             fallos: latest.fallos,
+            cuerpo: actorCuerpo,
+            modalidad,
           })
         : null;
 
@@ -235,10 +283,12 @@ export async function listAuthorizedEvaluations(
       id: ev.id,
       slug: ev.slug,
       tipo: ev.tipo,
+      modalidad,
       tituloVisible: ev.tituloVisible,
       instrucciones: ev.instrucciones,
       esCasoPractico: ev.tipo === "caso_practico",
       totalPreguntas,
+      baremoEtiqueta: rule.etiquetaCorta,
       estadoAcceso: accessState,
       fechaPublicacionMadrid: ev.fechaPublicacion
         ? formatMadridDateTime(ev.fechaPublicacion)
@@ -248,6 +298,8 @@ export async function listAuthorizedEvaluations(
             id: latest.id,
             estado: latest.estado,
             notaSobre10: score ? score.notaSobre10 : null,
+            puntuacionOficial: score ? score.puntuacionOficial : null,
+            puntuacionMaxima: score ? score.puntuacionMaxima : null,
             aciertos: latest.aciertos,
             fallos: latest.fallos,
             blancas: latest.blancas,
@@ -512,10 +564,18 @@ async function buildCompletedReview(
   db: Db,
   session: typeof sesionesEvaluacion.$inferSelect,
 ): Promise<CompletedEvaluationReview> {
-  const [[ev], [studentRow]] = await Promise.all([
+  const [[evRow], [studentRow]] = await Promise.all([
     db
-      .select()
+      .select({
+        ev: evaluaciones,
+        bloqueSlug: bloques.slug,
+        bloqueTitulo: bloques.tituloVisible,
+        temaBloqueId: temas.bloqueId,
+      })
       .from(evaluaciones)
+      .leftJoin(bloques, eq(bloques.id, evaluaciones.bloqueId))
+      .leftJoin(subtemas, eq(subtemas.id, evaluaciones.subtemaId))
+      .leftJoin(temas, eq(temas.id, subtemas.temaId))
       .where(eq(evaluaciones.id, session.evaluacionId))
       .limit(1),
     db
@@ -523,15 +583,38 @@ async function buildCompletedReview(
         perfilId: perfiles.id,
         nombre: perfiles.nombre,
         email: perfiles.email,
+        cuerpoOposicion: perfiles.cuerpoOposicion,
       })
       .from(perfiles)
       .where(eq(perfiles.id, session.perfilId))
       .limit(1),
   ]);
 
+  const ev = evRow?.ev;
   if (!ev) {
     throw new Error("Evaluation not found for completed session");
   }
+
+  let bloqueSlug = evRow.bloqueSlug;
+  let bloqueTitulo = evRow.bloqueTitulo;
+  if (!bloqueSlug && evRow.temaBloqueId) {
+    const [tb] = await db
+      .select({ slug: bloques.slug, tituloVisible: bloques.tituloVisible })
+      .from(bloques)
+      .where(eq(bloques.id, evRow.temaBloqueId))
+      .limit(1);
+    bloqueSlug = tb?.slug ?? null;
+    bloqueTitulo = tb?.tituloVisible ?? null;
+  }
+
+  const modalidad = resolveModalidadExamen({
+    tipo: ev.tipo,
+    bloqueSlug,
+    bloqueTitulo,
+    evaluacionSlug: ev.slug,
+  });
+  const cuerpo: CuerpoOposicion =
+    studentRow?.cuerpoOposicion ?? DEFAULT_CUERPO_OPOSICION;
 
   const questionRows = await db
     .select()
@@ -593,6 +676,8 @@ async function buildCompletedReview(
     totalPreguntas: questionRows.length,
     aciertos: session.aciertos,
     fallos: session.fallos,
+    cuerpo,
+    modalidad,
   });
 
   return {
@@ -756,11 +841,19 @@ export async function listOwnEvaluationAttempts(
   const [ev] = await db
     .select({
       id: evaluaciones.id,
+      slug: evaluaciones.slug,
+      tipo: evaluaciones.tipo,
       bloqueId: evaluaciones.bloqueId,
+      bloqueSlug: bloques.slug,
+      bloqueTitulo: bloques.tituloVisible,
+      temaBloqueId: temas.bloqueId,
       estadoVisibilidad: evaluaciones.estadoVisibilidad,
       fechaPublicacion: evaluaciones.fechaPublicacion,
     })
     .from(evaluaciones)
+    .leftJoin(bloques, eq(bloques.id, evaluaciones.bloqueId))
+    .leftJoin(subtemas, eq(subtemas.id, evaluaciones.subtemaId))
+    .leftJoin(temas, eq(temas.id, subtemas.temaId))
     .where(eq(evaluaciones.id, evaluacionId))
     .limit(1);
 
@@ -784,24 +877,46 @@ export async function listOwnEvaluationAttempts(
     }
   }
 
-  const [[questionCountRow], sessionRows] = await Promise.all([
-    db
-      .select({ total: count() })
-      .from(preguntas)
-      .where(eq(preguntas.evaluacionId, ev.id)),
-    db
-      .select()
-      .from(sesionesEvaluacion)
-      .where(
-        and(
-          eq(sesionesEvaluacion.perfilId, actor.perfilId),
-          eq(sesionesEvaluacion.evaluacionId, ev.id),
-        ),
-      )
-      .orderBy(desc(sesionesEvaluacion.inicioEn)),
-  ]);
+  const [[questionCountRow], sessionRows, [actorProfile], temaBloqueRow] =
+    await Promise.all([
+      db
+        .select({ total: count() })
+        .from(preguntas)
+        .where(eq(preguntas.evaluacionId, ev.id)),
+      db
+        .select()
+        .from(sesionesEvaluacion)
+        .where(
+          and(
+            eq(sesionesEvaluacion.perfilId, actor.perfilId),
+            eq(sesionesEvaluacion.evaluacionId, ev.id),
+          ),
+        )
+        .orderBy(desc(sesionesEvaluacion.inicioEn)),
+      db
+        .select({ cuerpoOposicion: perfiles.cuerpoOposicion })
+        .from(perfiles)
+        .where(eq(perfiles.id, actor.perfilId))
+        .limit(1),
+      !ev.bloqueSlug && ev.temaBloqueId
+        ? db
+            .select({ slug: bloques.slug, tituloVisible: bloques.tituloVisible })
+            .from(bloques)
+            .where(eq(bloques.id, ev.temaBloqueId))
+            .limit(1)
+            .then((rows) => rows[0] ?? null)
+        : Promise.resolve(null),
+    ]);
 
   const totalPreguntas = Number(questionCountRow?.total ?? 0);
+  const actorCuerpo: CuerpoOposicion =
+    actorProfile?.cuerpoOposicion ?? DEFAULT_CUERPO_OPOSICION;
+  const modalidad = resolveModalidadExamen({
+    tipo: ev.tipo,
+    bloqueSlug: ev.bloqueSlug ?? temaBloqueRow?.slug,
+    bloqueTitulo: ev.bloqueTitulo ?? temaBloqueRow?.tituloVisible,
+    evaluacionSlug: ev.slug,
+  });
 
   return sessionRows.map((session) => {
     const score =
@@ -810,6 +925,8 @@ export async function listOwnEvaluationAttempts(
             totalPreguntas,
             aciertos: session.aciertos,
             fallos: session.fallos,
+            cuerpo: actorCuerpo,
+            modalidad,
           })
         : null;
 
@@ -821,6 +938,8 @@ export async function listOwnEvaluationAttempts(
       blancas: session.blancas,
       totalPreguntas,
       notaSobre10: score ? score.notaSobre10 : null,
+      puntuacionOficial: score ? score.puntuacionOficial : null,
+      puntuacionMaxima: score ? score.puntuacionMaxima : null,
       porcentajeAciertos: score ? score.porcentajeAciertos : null,
       inicioEn: session.inicioEn,
       finEn: session.finEn,

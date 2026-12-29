@@ -16,6 +16,9 @@ const InviteStudentSchema = z.object({
   nombre: z.string().trim().min(2).max(120),
   dni: z.string().trim().max(20).optional().nullable(),
   rol: z.enum(["alumno", "profesor"]).optional(),
+  cuerpoOposicion: z
+    .enum(["auxilio_judicial", "tramitacion_procesal"])
+    .optional(),
 });
 
 export async function GET() {

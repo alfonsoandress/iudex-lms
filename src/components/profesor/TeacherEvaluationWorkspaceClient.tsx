@@ -12,6 +12,10 @@ import {
   type SerializedOwnAttemptSummary,
 } from "@/components/evaluation/ExamRunnerClient";
 import type { TipoEvaluacion } from "@/lib/evaluation/evaluation-service";
+import {
+  CUERPO_OPOSICION_LABELS,
+  type CuerpoOposicion,
+} from "@/lib/evaluation/scoring";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"] as const;
 
@@ -67,11 +71,15 @@ export interface SerializedEvaluationStudentAttempt {
   perfilId: string;
   alumnoNombre: string;
   alumnoEmail: string;
+  cuerpoOposicion?: CuerpoOposicion;
   estado: "en_curso" | "completada" | "congelada";
   aciertos: number;
   fallos: number;
   blancas: number;
   notaSobre10: number | null;
+  puntuacionOficial?: number | null;
+  puntuacionMaxima?: number | null;
+  etiquetaBaremo?: string | null;
   porcentajeAciertos: number | null;
   motivoCongelacion: string | null;
   inicioEn: string;
@@ -99,6 +107,8 @@ export interface SerializedInternalResults {
     tituloVisible: string;
     estadoVisibilidad: string;
     totalPreguntas: number;
+    scoringRuleLabel?: string;
+    scoringContextLabel?: string;
   };
   resumen: {
     intentosCompletados: number;
@@ -128,6 +138,8 @@ export interface TeacherEvaluationWorkspaceClientProps {
     enunciadoCompartido: string | null;
     estadoVisibilidad: string;
     totalPreguntas: number;
+    scoringRuleLabel?: string;
+    scoringContextLabel?: string;
   };
   results: SerializedInternalResults;
   questionsTemplate: SerializedQuestionTemplate[];
@@ -749,6 +761,11 @@ export function TeacherEvaluationWorkspaceClient({
                                   >
                                     {att.alumnoNombre}
                                   </Link>
+                                  {att.cuerpoOposicion ? (
+                                    <span className="mt-0.5 block text-[10px] font-medium text-slate-500">
+                                      {CUERPO_OPOSICION_LABELS[att.cuerpoOposicion]}
+                                    </span>
+                                  ) : null}
                                 </th>
                                 <td className="px-3 py-3 text-slate-600">
                                   {formatMadridDateClient(
@@ -771,9 +788,29 @@ export function TeacherEvaluationWorkspaceClient({
                                   )}
                                 </td>
                                 <td className="px-3 py-3 font-bold text-iudex-primary">
-                                  {att.notaSobre10 !== null
-                                    ? `${att.notaSobre10.toFixed(2)} / 10`
-                                    : "—"}
+                                  {att.puntuacionOficial !== undefined &&
+                                  att.puntuacionOficial !== null &&
+                                  att.puntuacionMaxima !== undefined &&
+                                  att.puntuacionMaxima !== null ? (
+                                    <div>
+                                      <span>
+                                        {att.puntuacionOficial.toFixed(2)} /{" "}
+                                        {Number.isInteger(att.puntuacionMaxima)
+                                          ? att.puntuacionMaxima
+                                          : att.puntuacionMaxima.toFixed(2)}{" "}
+                                        pts
+                                      </span>
+                                      {att.notaSobre10 !== null ? (
+                                        <span className="block text-[11px] font-normal text-slate-500">
+                                          {att.notaSobre10.toFixed(2)} / 10
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  ) : att.notaSobre10 !== null ? (
+                                    `${att.notaSobre10.toFixed(2)} / 10`
+                                  ) : (
+                                    "—"
+                                  )}
                                 </td>
                                 <td className="px-3 py-3">
                                   {att.estado === "completada" ? (
@@ -861,6 +898,8 @@ export function TeacherEvaluationWorkspaceClient({
             esCasoPractico={evaluacion.tipo === "caso_practico"}
             instrucciones={evaluacion.instrucciones}
             totalPreguntas={evaluacion.totalPreguntas}
+            scoringRuleLabel={evaluacion.scoringRuleLabel}
+            scoringContextLabel={evaluacion.scoringContextLabel}
             hasActiveAttempt={hasTeacherActiveAttempt}
             initialAttempts={teacherOwnAttempts}
             disableIntegrityMonitor={true}

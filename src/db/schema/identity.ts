@@ -13,6 +13,11 @@ import {
 
 export const rolUsuarioEnum = pgEnum("rol_usuario", ["alumno", "profesor"]);
 
+export const cuerpoOposicionEnum = pgEnum("cuerpo_oposicion", [
+  "auxilio_judicial",
+  "tramitacion_procesal",
+]);
+
 export const estadoAutorizacionEnum = pgEnum("estado_autorizacion", [
   "invitado",
   "activo",
@@ -40,6 +45,9 @@ export const perfiles = pgTable(
     accesoCursosRestringido: boolean("acceso_cursos_restringido")
       .notNull()
       .default(false),
+    cuerpoOposicion: cuerpoOposicionEnum("cuerpo_oposicion")
+      .notNull()
+      .default("auxilio_judicial"),
     creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
       .notNull()

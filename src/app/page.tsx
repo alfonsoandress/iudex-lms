@@ -28,8 +28,8 @@ const HIGHLIGHTS = [
     label: "Temario propio, esquemas y reformas procesales al día",
   },
   {
-    value: "+1 / −0,25",
-    label: "Tests interactivos, casos prácticos y repaso de fallos",
+    value: "Baremo Oficial",
+    label: "Corrección adaptada por cuerpo: test, caso práctico e informática",
   },
   {
     value: "100% Privado",
@@ -47,7 +47,7 @@ const AULA_FEATURES = [
   {
     title: "Tests y Casos Prácticos",
     description:
-      "Corrección oficial (+1 acierto, −0,25 fallo), pantalla dividida para supuestos prácticos e historial de preguntas falladas.",
+      "Corrección oficial diferenciada por oposición (Auxilio Judicial y Tramitación Procesal), pantalla dividida para supuestos prácticos e historial de fallos.",
     badge: "Corrección oficial",
   },
   {
@@ -355,11 +355,13 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="font-bold text-iudex-primary">✓</span>
-                    Tests por apartado, tema completo, repaso y simulacros
+                    Test teórico (100 preguntas): +0,60 por acierto y −0,15 por
+                    fallo
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="font-bold text-iudex-primary">✓</span>
-                    Casos prácticos guiados en formato pantalla dividida
+                    Caso práctico (40 preguntas): +1,00 por acierto y −0,25 por
+                    fallo
                   </li>
                 </ul>
               </div>
@@ -381,16 +383,18 @@ export default function LandingPage() {
                 <ul className="mt-5 space-y-2 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
                     <span className="font-bold text-iudex-primary">✓</span>
-                    Temario completo (Temas 1–31) + bloque de Informática (Temas
-                    32–37)
+                    Test teórico (100 preguntas): +0,60 por acierto y −0,15 por
+                    fallo
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="font-bold text-iudex-primary">✓</span>
-                    Batería de tests de velocidad, repaso y simulacros generales
+                    Caso práctico (10 preguntas): +2,00 por acierto y −0,50 por
+                    fallo
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="font-bold text-iudex-primary">✓</span>
-                    Revisión detallada de cada intento y cuaderno de fallos
+                    Examen de Informática (20 preguntas): +1,00 por acierto y
+                    −0,25 por fallo
                   </li>
                 </ul>
               </div>

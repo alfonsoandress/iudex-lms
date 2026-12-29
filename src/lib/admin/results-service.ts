@@ -11,7 +11,11 @@ import {
 } from "@/db/schema/evaluation";
 import { perfiles } from "@/db/schema/identity";
 import type { TipoEvaluacion } from "@/lib/evaluation/evaluation-service";
-import { calculateEvaluationScore } from "@/lib/evaluation/scoring";
+import {
+  calculateEvaluationScore,
+  resolveModalidadExamen,
+  type CuerpoOposicion,
+} from "@/lib/evaluation/scoring";
 
 type Db = DatabaseConnection["db"];
 
@@ -81,6 +85,7 @@ export interface AnalyticsAttemptPoint {
   perfilId: string;
   alumnoNombre: string;
   alumnoEmail: string;
+  cuerpoOposicion: CuerpoOposicion;
   evaluacionId: string;
   evaluacionTitulo: string;
   evaluacionTipo: TipoEvaluacion;
@@ -94,6 +99,8 @@ export interface AnalyticsAttemptPoint {
   fallos: number;
   blancas: number;
   notaSobre10: number;
+  puntuacionOficial: number;
+  puntuacionMaxima: number;
   porcentajeAciertos: number;
   fechaEn: Date;
 }
@@ -142,11 +149,15 @@ export interface EvaluationStudentAttemptRow {
   perfilId: string;
   alumnoNombre: string;
   alumnoEmail: string;
+  cuerpoOposicion: CuerpoOposicion;
   estado: "en_curso" | "completada" | "congelada";
   aciertos: number;
   fallos: number;
   blancas: number;
   notaSobre10: number | null;
+  puntuacionOficial: number | null;
+  puntuacionMaxima: number | null;
+  etiquetaBaremo: string | null;
   porcentajeAciertos: number | null;
   motivoCongelacion: string | null;
   inicioEn: Date;
@@ -215,6 +226,7 @@ export async function getTeacherResultsOverview(
     db
       .select({
         id: bloques.id,
+        slug: bloques.slug,
         orden: bloques.orden,
         tituloVisible: bloques.tituloVisible,
       })
@@ -260,6 +272,7 @@ export async function getTeacherResultsOverview(
         perfilId: sesionesEvaluacion.perfilId,
         alumnoNombre: perfiles.nombre,
         alumnoEmail: perfiles.email,
+        cuerpoOposicion: perfiles.cuerpoOposicion,
         evaluacionId: sesionesEvaluacion.evaluacionId,
         estado: sesionesEvaluacion.estado,
         aciertos: sesionesEvaluacion.aciertos,
@@ -417,6 +430,13 @@ export async function getTeacherResultsOverview(
       let intentosEnCurso = 0;
       let intentosCongelados = 0;
       const distinctStudents = new Set<string>();
+      const modalidad = resolveModalidadExamen({
+        tipo: ev.tipo,
+        bloqueSlug: bloque?.slug,
+        bloqueTitulo: bloque?.tituloVisible,
+        evaluacionSlug: ev.slug,
+      });
+
       const scores: number[] = [];
       let totalAciertos = 0;
       let totalFallos = 0;
@@ -440,6 +460,8 @@ export async function getTeacherResultsOverview(
             totalPreguntas,
             aciertos: s.aciertos,
             fallos: s.fallos,
+            cuerpo: s.cuerpoOposicion,
+            modalidad,
           });
           scores.push(sc.notaSobre10);
 
@@ -509,10 +531,18 @@ export async function getTeacherResultsOverview(
       });
     }
 
+    const modalidad = resolveModalidadExamen({
+      tipo: meta.tipo,
+      bloqueSlug: meta.bloqueId ? bloqueById.get(meta.bloqueId)?.slug : null,
+      bloqueTitulo: meta.bloqueTitulo,
+    });
+
     const sc = calculateEvaluationScore({
       totalPreguntas: meta.totalPreguntas,
       aciertos: s.aciertos,
       fallos: s.fallos,
+      cuerpo: s.cuerpoOposicion,
+      modalidad,
     });
 
     intentosDataset.push({
@@ -520,6 +550,7 @@ export async function getTeacherResultsOverview(
       perfilId: s.perfilId,
       alumnoNombre: s.alumnoNombre,
       alumnoEmail: s.alumnoEmail,
+      cuerpoOposicion: s.cuerpoOposicion,
       evaluacionId: s.evaluacionId,
       evaluacionTitulo: meta.tituloVisible,
       evaluacionTipo: meta.tipo,
@@ -533,6 +564,8 @@ export async function getTeacherResultsOverview(
       fallos: s.fallos,
       blancas: s.blancas,
       notaSobre10: sc.notaSobre10,
+      puntuacionOficial: sc.puntuacionOficial,
+      puntuacionMaxima: sc.puntuacionMaxima,
       porcentajeAciertos: sc.porcentajeAciertos,
       fechaEn: s.finEn ?? s.inicioEn,
     });
@@ -582,15 +615,42 @@ export async function getEvaluationInternalResults(
 ): Promise<EvaluationInternalResults | null> {
   assertTeacher(actor);
 
-  const [ev] = await db
-    .select()
+  const [evRow] = await db
+    .select({
+      ev: evaluaciones,
+      bloqueSlug: bloques.slug,
+      bloqueTitulo: bloques.tituloVisible,
+      temaBloqueId: temas.bloqueId,
+    })
     .from(evaluaciones)
+    .leftJoin(bloques, eq(bloques.id, evaluaciones.bloqueId))
+    .leftJoin(subtemas, eq(subtemas.id, evaluaciones.subtemaId))
+    .leftJoin(temas, eq(temas.id, subtemas.temaId))
     .where(eq(evaluaciones.id, evaluacionId))
     .limit(1);
 
+  const ev = evRow?.ev;
   if (!ev) {
     return null;
   }
+
+  let resolvedBloqueSlug = evRow.bloqueSlug;
+  let resolvedBloqueTitulo = evRow.bloqueTitulo;
+  if (!resolvedBloqueSlug && evRow.temaBloqueId) {
+    const [tb] = await db
+      .select({ slug: bloques.slug, tituloVisible: bloques.tituloVisible })
+      .from(bloques)
+      .where(eq(bloques.id, evRow.temaBloqueId))
+      .limit(1);
+    resolvedBloqueSlug = tb?.slug ?? null;
+    resolvedBloqueTitulo = tb?.tituloVisible ?? null;
+  }
+  const modalidad = resolveModalidadExamen({
+    tipo: ev.tipo,
+    bloqueSlug: resolvedBloqueSlug,
+    bloqueTitulo: resolvedBloqueTitulo,
+    evaluacionSlug: ev.slug,
+  });
 
   const [questionRows, studentSessions] = await Promise.all([
     db
@@ -604,6 +664,7 @@ export async function getEvaluationInternalResults(
         perfilId: perfiles.id,
         alumnoNombre: perfiles.nombre,
         alumnoEmail: perfiles.email,
+        cuerpoOposicion: perfiles.cuerpoOposicion,
         estado: sesionesEvaluacion.estado,
         aciertos: sesionesEvaluacion.aciertos,
         fallos: sesionesEvaluacion.fallos,
@@ -796,6 +857,8 @@ export async function getEvaluationInternalResults(
               totalPreguntas,
               aciertos: s.aciertos,
               fallos: s.fallos,
+              cuerpo: s.cuerpoOposicion,
+              modalidad,
             })
           : null;
 
@@ -834,11 +897,15 @@ export async function getEvaluationInternalResults(
         perfilId: s.perfilId,
         alumnoNombre: s.alumnoNombre,
         alumnoEmail: s.alumnoEmail,
+        cuerpoOposicion: s.cuerpoOposicion,
         estado: s.estado,
         aciertos: s.aciertos,
         fallos: s.fallos,
         blancas: s.blancas,
         notaSobre10: score ? score.notaSobre10 : null,
+        puntuacionOficial: score ? score.puntuacionOficial : null,
+        puntuacionMaxima: score ? score.puntuacionMaxima : null,
+        etiquetaBaremo: score ? score.etiquetaBaremo : null,
         porcentajeAciertos: score ? score.porcentajeAciertos : null,
         motivoCongelacion: s.motivoCongelacion,
         inicioEn: s.inicioEn,

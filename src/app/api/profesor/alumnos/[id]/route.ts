@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db/singleton";
-import { setStudentAccessState } from "@/lib/admin/students-service";
+import {
+  setStudentAccessState,
+  setStudentCuerpoOposicion,
+} from "@/lib/admin/students-service";
 import { getPublicEnv } from "@/lib/env/public";
 import { getServerEnv } from "@/lib/env/server";
 import { authorizeMediaApiRequest } from "@/lib/media/authorize-request";
@@ -9,9 +12,17 @@ import { recordAuditEvent } from "@/lib/security/audit-service";
 import { isTrustedMutationOrigin } from "@/lib/security/origin-guard";
 
 const IdSchema = z.string().uuid();
-const UpdateStateSchema = z.object({
-  estado: z.enum(["invitado", "activo", "revocado"]),
-});
+const UpdateStudentSchema = z
+  .object({
+    estado: z.enum(["invitado", "activo", "revocado"]).optional(),
+    cuerpoOposicion: z
+      .enum(["auxilio_judicial", "tramitacion_procesal"])
+      .optional(),
+  })
+  .refine(
+    (data) => data.estado !== undefined || data.cuerpoOposicion !== undefined,
+    { message: "At least one field must be provided" },
+  );
 
 export async function PATCH(
   request: NextRequest,
@@ -56,21 +67,34 @@ export async function PATCH(
     );
   }
 
-  const parsed = UpdateStateSchema.safeParse(body);
+  const parsed = UpdateStudentSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "invalid_state" },
+      { error: "invalid_student_update" },
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
 
   const db = getDb();
-  const res = await setStudentAccessState(db, auth.actor, {
-    autorizacionId: id,
-    estado: parsed.data.estado,
-  });
+  let updated = false;
 
-  if (!res.updated) {
+  if (parsed.data.estado !== undefined) {
+    const res = await setStudentAccessState(db, auth.actor, {
+      autorizacionId: id,
+      estado: parsed.data.estado,
+    });
+    updated = updated || res.updated;
+  }
+
+  if (parsed.data.cuerpoOposicion !== undefined) {
+    const res = await setStudentCuerpoOposicion(db, auth.actor, {
+      autorizacionId: id,
+      cuerpoOposicion: parsed.data.cuerpoOposicion,
+    });
+    updated = updated || res.updated;
+  }
+
+  if (!updated) {
     return NextResponse.json(
       { error: "not_found" },
       { status: 404, headers: { "Cache-Control": "no-store" } },
@@ -79,16 +103,36 @@ export async function PATCH(
 
   await recordAuditEvent(db, {
     perfilId: auth.actor.perfilId,
-    tipoEvento: "whitelist_state_changed",
+    tipoEvento:
+      parsed.data.cuerpoOposicion !== undefined &&
+      parsed.data.estado === undefined
+        ? "student_cuerpo_oposicion_changed"
+        : "whitelist_state_changed",
     recurso: `/api/profesor/alumnos/${id}`,
     rawIp: auth.rawIp,
     rawUserAgent: auth.rawUserAgent,
     hashSalt: getServerEnv().SECURITY_HASH_SALT,
-    metadatos: { autorizacionId: id, estado: parsed.data.estado },
+    metadatos: {
+      autorizacionId: id,
+      ...(parsed.data.estado !== undefined
+        ? { estado: parsed.data.estado }
+        : {}),
+      ...(parsed.data.cuerpoOposicion !== undefined
+        ? { cuerpoOposicion: parsed.data.cuerpoOposicion }
+        : {}),
+    },
   });
 
   return NextResponse.json(
-    { ok: true, estado: parsed.data.estado },
+    {
+      ok: true,
+      ...(parsed.data.estado !== undefined
+        ? { estado: parsed.data.estado }
+        : {}),
+      ...(parsed.data.cuerpoOposicion !== undefined
+        ? { cuerpoOposicion: parsed.data.cuerpoOposicion }
+        : {}),
+    },
     { status: 200, headers: { "Cache-Control": "no-store" } },
   );
 }

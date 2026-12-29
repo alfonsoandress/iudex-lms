@@ -633,7 +633,7 @@ export function ResultsAnalyticsClient({
               : "—"}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            Corrección +1 / −0,25
+            Baremo oficial por cuerpo
           </p>
         </div>
 
