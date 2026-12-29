@@ -181,7 +181,7 @@ export default async function AulaHomePage({
         </div>
       </section>
 
-      <section id="avisos" className="scroll-mt-24">
+      <section id="avisos" className="scroll-mt-28 lg:scroll-mt-24">
         <AnnouncementsBoardClient
           canManage={false}
           mode="embedded"
@@ -190,7 +190,7 @@ export default async function AulaHomePage({
         />
       </section>
 
-      <section id="archivos" className="scroll-mt-24 space-y-3">
+      <section id="archivos" className="scroll-mt-28 space-y-3 lg:scroll-mt-24">
         <div>
           <h2 className="text-xl font-bold text-slate-900">
             Explorador de Archivos
@@ -209,7 +209,7 @@ export default async function AulaHomePage({
         />
       </section>
 
-      <section id="calendario" className="scroll-mt-24 space-y-3">
+      <section id="calendario" className="scroll-mt-28 space-y-3 lg:scroll-mt-24">
         <div>
           <h2 className="text-xl font-bold text-slate-900">
             Calendario de Estudio

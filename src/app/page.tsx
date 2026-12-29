@@ -212,7 +212,7 @@ export default function LandingPage() {
         {/* Mobile section quick links */}
         <nav
           aria-label="Secciones de la página"
-          className="flex items-center gap-1 overflow-x-auto border-t border-slate-800/80 px-4 py-1.5 md:hidden"
+          className="iudex-nav-strip flex items-center justify-between gap-1.5 overflow-x-auto border-t border-slate-800/80 px-4 py-1.5 sm:justify-start md:hidden"
         >
           {LANDING_NAV.map((item) => (
             <a

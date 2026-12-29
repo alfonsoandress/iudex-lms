@@ -153,7 +153,7 @@ export function TeacherTutoringInbox({
     conversations.find((c) => c.alumnoId === selectedAlumnoId) ?? null;
 
   return (
-    <div className="flex h-[calc(100dvh-15.5rem)] min-h-[430px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid md:h-[calc(100dvh-12rem)] md:min-h-[520px] md:grid-cols-12">
+    <div className="flex h-[calc(100dvh-13rem)] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid md:h-[calc(100dvh-12rem)] md:min-h-[520px] md:grid-cols-12">
       <aside
         className={`${
           mobileView === "thread" ? "hidden md:flex" : "flex"
