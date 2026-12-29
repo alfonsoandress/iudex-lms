@@ -160,157 +160,60 @@ export function TeacherFlashcardDeckDetailClient({
     });
   }, [apartadoFilter, cardSort, tarjetasAnalisis]);
 
+  const tabs: Array<{
+    id: TeacherFlashcardTab;
+    label: string;
+    badge?: string;
+  }> = [
+    {
+      id: "sesiones",
+      label: "Ver resultados",
+      badge: `${sesiones.length}`,
+    },
+    {
+      id: "hacer",
+      label: "Hacer tarjetas",
+    },
+    {
+      id: "preguntas",
+      label: "Banco y fallos por pregunta",
+      badge: `${visibleCards.length}`,
+    },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* KPI cards */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase">
-            Tarjetas
-          </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {mazo.totalTarjetas}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {mazo.apartados.length} apartados
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase">
-            Sesiones
-          </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
-            {resumen.sesionesTotales}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {resumen.alumnosDistintos} alumnos
-          </p>
-        </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-          <p className="text-[11px] font-semibold text-emerald-700 uppercase">
-            100 % / Fallos
-          </p>
-          <p className="mt-1 text-2xl font-bold text-emerald-900">
-            {resumen.sesionesCompletadas100}{" "}
-            <span className="text-base text-rose-700">
-              / {resumen.sesionesConFallosSinRepetir}
-            </span>
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {resumen.sesionesEnProgreso} en curso
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase">
-            Precisión R1
-          </p>
-          <p className="mt-1 text-2xl font-bold text-iudex-primary">
-            {resumen.tasaAciertoRonda1Media !== null
-              ? `${resumen.tasaAciertoRonda1Media.toFixed(1)} %`
-              : "—"}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Rondas medias:{" "}
-            {resumen.rondasMedias !== null
-              ? resumen.rondasMedias.toFixed(1)
-              : "—"}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
-          <p className="text-[11px] font-semibold text-amber-800 uppercase">
-            Uso de pistas
-          </p>
-          <p className="mt-1 text-2xl font-bold text-amber-900">
-            {resumen.tasaUsoPistasMedia !== null
-              ? `${resumen.tasaUsoPistasMedia.toFixed(1)} %`
-              : "—"}
-          </p>
-          <p className="text-[11px] text-amber-800">Promedio en el tema</p>
-        </div>
-      </section>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Secciones de analítica y práctica docente del mazo"
-          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "sesiones"}
-            onClick={() => setTab("sesiones")}
-            className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-              tab === "sesiones"
-                ? "bg-iudex-primary text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Sesiones de alumnos ({sesiones.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "hacer"}
-            onClick={() => setTab("hacer")}
-            className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-              tab === "hacer"
-                ? "bg-iudex-primary text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Hacer tarjetas
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "preguntas"}
-            onClick={() => setTab("preguntas")}
-            className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
-              tab === "preguntas"
-                ? "bg-iudex-primary text-white"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Banco y fallos por pregunta ({visibleCards.length})
-          </button>
-        </div>
-
-        {tab === "preguntas" ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              aria-label="Filtrar por apartado"
-              value={apartadoFilter}
-              onChange={(e) =>
-                setApartadoFilter(
-                  e.target.value === "all" ? "all" : Number(e.target.value),
-                )
-              }
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+      {/* Tabs (unified with TeacherEvaluationWorkspaceClient) */}
+      <div
+        role="tablist"
+        aria-label="Modos de vista docente de tarjetas dinámicas"
+        className="flex items-center gap-2 overflow-x-auto border-b border-slate-200"
+      >
+        {tabs.map((item) => {
+          const selected = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`tab-${item.id}`}
+              aria-selected={selected}
+              onClick={() => setTab(item.id)}
+              className={`relative shrink-0 cursor-pointer px-4 py-3 text-sm font-semibold transition-colors ${
+                selected
+                  ? "text-iudex-primary after:absolute after:inset-x-0 after:bottom-0 after:border-b-[3px] after:border-iudex-primary"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
             >
-              <option value="all">Todos los apartados</option>
-              {mazo.apartados.map((a) => (
-                <option key={a.numero} value={a.numero}>
-                  Apartado {a.numero}. {a.titulo} ({a.totalTarjetas})
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Ordenar preguntas"
-              value={cardSort}
-              onChange={(e) =>
-                setCardSort(e.target.value as "orden" | "fallos" | "pistas")
-              }
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
-            >
-              <option value="fallos">Ordenar por más falladas</option>
-              <option value="pistas">Ordenar por más pistas pedidas</option>
-              <option value="orden">Orden del temario</option>
-            </select>
-          </div>
-        ) : null}
+              {item.label}
+              {item.badge ? (
+                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
+                  {item.badge}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {tab === "hacer" ? (
@@ -329,7 +232,74 @@ export function TeacherFlashcardDeckDetailClient({
       ) : null}
 
       {tab === "sesiones" ? (
-        <section className="space-y-4">
+        <section className="space-y-6">
+          {/* KPI cards */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                Tarjetas
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {mazo.totalTarjetas}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {mazo.apartados.length} apartados
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                Sesiones
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {resumen.sesionesTotales}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {resumen.alumnosDistintos} alumnos
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
+              <p className="text-[11px] font-semibold text-emerald-700 uppercase">
+                100 % / Fallos
+              </p>
+              <p className="mt-1 text-2xl font-bold text-emerald-900">
+                {resumen.sesionesCompletadas100}{" "}
+                <span className="text-base text-rose-700">
+                  / {resumen.sesionesConFallosSinRepetir}
+                </span>
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {resumen.sesionesEnProgreso} en curso
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                Precisión R1
+              </p>
+              <p className="mt-1 text-2xl font-bold text-iudex-primary">
+                {resumen.tasaAciertoRonda1Media !== null
+                  ? `${resumen.tasaAciertoRonda1Media.toFixed(1)} %`
+                  : "—"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Rondas medias:{" "}
+                {resumen.rondasMedias !== null
+                  ? resumen.rondasMedias.toFixed(1)
+                  : "—"}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
+              <p className="text-[11px] font-semibold text-amber-800 uppercase">
+                Uso de pistas
+              </p>
+              <p className="mt-1 text-2xl font-bold text-amber-900">
+                {resumen.tasaUsoPistasMedia !== null
+                  ? `${resumen.tasaUsoPistasMedia.toFixed(1)} %`
+                  : "—"}
+              </p>
+              <p className="text-[11px] text-amber-800">Promedio en el tema</p>
+            </div>
+          </div>
+
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-2xs">
             {sesiones.length === 0 ? (
               <p className="p-8 text-center text-sm text-slate-500">
@@ -468,8 +438,44 @@ export function TeacherFlashcardDeckDetailClient({
             </div>
           ) : null}
         </section>
-      ) : (
-        <section className="space-y-3">
+      ) : null}
+
+      {tab === "preguntas" ? (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <select
+              aria-label="Filtrar por apartado"
+              value={apartadoFilter}
+              onChange={(e) =>
+                setApartadoFilter(
+                  e.target.value === "all" ? "all" : Number(e.target.value),
+                )
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+            >
+              <option value="all">Todos los apartados</option>
+              {mazo.apartados.map((a) => (
+                <option key={a.numero} value={a.numero}>
+                  Apartado {a.numero}. {a.titulo} ({a.totalTarjetas})
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Ordenar preguntas"
+              value={cardSort}
+              onChange={(e) =>
+                setCardSort(e.target.value as "orden" | "fallos" | "pistas")
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+            >
+              <option value="fallos">Ordenar por más falladas</option>
+              <option value="pistas">Ordenar por más pistas pedidas</option>
+              <option value="orden">Orden del temario</option>
+            </select>
+          </div>
+
+          <div className="space-y-3">
           {visibleCards.map((c) => (
             <article
               key={c.tarjetaId}
@@ -531,8 +537,9 @@ export function TeacherFlashcardDeckDetailClient({
               ) : null}
             </article>
           ))}
+          </div>
         </section>
-      )}
+      ) : null}
     </div>
   );
 }
