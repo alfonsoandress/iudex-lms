@@ -8,6 +8,7 @@ import {
   inviteOrUpdateStudent,
   listWhitelistAndStudents,
   setStudentAccessState,
+  setStudentCuerpoOposicion,
 } from "./students-service";
 
 const TEST_DATABASE_URL =
@@ -70,6 +71,7 @@ describe("admin students-service (PostgreSQL 16 integration)", () => {
       email: email.toUpperCase(),
       nombre: "Opositor Nuevo",
       dni: "12345678z",
+      cuerpoOposicion: "tramitacion_procesal",
     });
     expect(invited.email).toBe(email);
 
@@ -79,14 +81,31 @@ describe("admin students-service (PostgreSQL 16 integration)", () => {
     });
 
     const [revokedProfile] = await conn.db
-      .select({ activo: perfiles.activo })
+      .select({
+        activo: perfiles.activo,
+        cuerpoOposicion: perfiles.cuerpoOposicion,
+      })
       .from(perfiles)
       .where(eq(perfiles.email, email));
     expect(revokedProfile?.activo).toBe(false);
+    expect(revokedProfile?.cuerpoOposicion).toBe("tramitacion_procesal");
+
+    await expect(
+      setStudentCuerpoOposicion(conn.db, student, {
+        autorizacionId: invited.autorizacionId,
+        cuerpoOposicion: "auxilio_judicial",
+      }),
+    ).rejects.toThrow();
+
+    await setStudentCuerpoOposicion(conn.db, teacher, {
+      autorizacionId: invited.autorizacionId,
+      cuerpoOposicion: "auxilio_judicial",
+    });
 
     const list = await listWhitelistAndStudents(conn.db, teacher);
     const item = list.find((row) => row.email === email);
     expect(item?.estado).toBe("revocado");
     expect(item?.dni).toBe("12345678Z");
+    expect(item?.cuerpoOposicion).toBe("auxilio_judicial");
   });
 });

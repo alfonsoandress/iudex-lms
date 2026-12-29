@@ -5,6 +5,7 @@ import {
   listAuthorizedEvaluations,
   type TipoEvaluacion,
 } from "@/lib/evaluation/evaluation-service";
+import { CUERPO_OPOSICION_LABELS } from "@/lib/evaluation/scoring";
 
 function evaluationTypeBadge(tipo: TipoEvaluacion): string {
   switch (tipo) {
@@ -44,8 +45,11 @@ export default async function AulaEvaluacionesPage() {
           Tests y Casos Prácticos
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Entrena con corrección oficial (+1 acierto, −0,25 fallo) y supuestos
-          prácticos en pantalla dividida.
+          Entrena con el baremo oficial de{" "}
+          <strong className="text-slate-900">
+            {CUERPO_OPOSICION_LABELS[guard.perfil.cuerpoOposicion]}
+          </strong>{" "}
+          y supuestos prácticos en pantalla dividida.
         </p>
       </header>
 
@@ -96,9 +100,12 @@ export default async function AulaEvaluacionesPage() {
                         {ultimo?.estado === "completada" &&
                         ultimo.notaSobre10 !== null ? (
                           <span>
-                            Última nota:{" "}
+                            Última puntuación:{" "}
                             <strong className="text-iudex-primary">
-                              {ultimo.notaSobre10.toFixed(2)} / 10
+                              {ultimo.puntuacionOficial !== null &&
+                              ultimo.puntuacionMaxima !== null
+                                ? `${ultimo.puntuacionOficial.toFixed(2)} / ${Number.isInteger(ultimo.puntuacionMaxima) ? ultimo.puntuacionMaxima : ultimo.puntuacionMaxima.toFixed(2)} pts`
+                                : `${ultimo.notaSobre10.toFixed(2)} / 10`}
                             </strong>
                           </span>
                         ) : ultimo?.estado === "en_curso" ? (

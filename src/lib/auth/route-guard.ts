@@ -14,6 +14,7 @@ export interface PortalSessionContext {
     nombre: string;
     dni: string | null;
     rol: "alumno" | "profesor";
+    cuerpoOposicion: "auxilio_judicial" | "tramitacion_procesal";
     activo: boolean;
     politicaAceptada: boolean;
   };

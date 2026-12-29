@@ -64,6 +64,13 @@
       "when": 1798486880836,
       "tag": "0008_tarjetas_dinamicas",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798537823605,
+      "tag": "0009_cuerpo_oposicion",
+      "breakpoints": true
     }
   ]
 }

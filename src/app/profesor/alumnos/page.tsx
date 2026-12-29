@@ -32,12 +32,13 @@ export default async function ProfesorAlumnosPage() {
           Control de Acceso y Matriculación por Curso
         </p>
         <h1 className="mt-1 text-2xl font-bold text-iudex-primary">
-          Alumnos, Lista Blanca y Cursos Permitidos
+          Alumnos, Oposición y Cursos Permitidos
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Autoriza correos de Gmail y elige exactamente a qué cursos/carpetas
-          tiene acceso cada opositor (por ejemplo, ocultar Informática a alumnos
-          de Auxilio Judicial).
+          Autoriza correos de Gmail, asigna el cuerpo de oposición (Auxilio
+          Judicial o Tramitación Procesal) para aplicar su baremo oficial de
+          corrección y elige exactamente qué cursos/carpetas puede ver cada
+          alumno.
         </p>
       </header>
 

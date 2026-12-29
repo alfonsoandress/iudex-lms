@@ -29,6 +29,7 @@ export type SessionVerificationResult =
         nombre: string;
         dni: string | null;
         rol: "alumno" | "profesor";
+        cuerpoOposicion: "auxilio_judicial" | "tramitacion_procesal";
         activo: boolean;
         politicaAceptada: boolean;
       };
@@ -106,6 +107,7 @@ export async function verifyActiveSession(
       nombre: perfiles.nombre,
       dni: perfiles.dni,
       rol: perfiles.rol,
+      cuerpoOposicion: perfiles.cuerpoOposicion,
       activo: perfiles.activo,
       politicaAceptada: perfiles.politicaAceptada,
     })
@@ -139,6 +141,7 @@ export async function verifyActiveSession(
       nombre: row.nombre,
       dni: row.dni,
       rol: row.rol,
+      cuerpoOposicion: row.cuerpoOposicion,
       activo: row.activo,
       politicaAceptada: row.politicaAceptada,
     },

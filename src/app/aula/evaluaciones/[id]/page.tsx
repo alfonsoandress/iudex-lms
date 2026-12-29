@@ -12,6 +12,10 @@ import {
   formatMadridDateTime,
 } from "@/lib/calendar/madrid";
 import { listOwnEvaluationAttempts } from "@/lib/evaluation/evaluation-service";
+import {
+  getScoringRule,
+  resolveModalidadExamen,
+} from "@/lib/evaluation/scoring";
 
 export default async function AulaEvaluacionDetailPage({
   params,
@@ -60,6 +64,7 @@ export default async function AulaEvaluacionDetailPage({
             temaId: temas.id,
             temaTitulo: temas.tituloVisible,
             bloqueId: bloques.id,
+            bloqueSlug: bloques.slug,
             bloqueTitulo: bloques.tituloVisible,
           })
           .from(subtemas)
@@ -149,6 +154,28 @@ export default async function AulaEvaluacionDetailPage({
     (item) => item.estado === "en_curso",
   );
 
+  const directBloqueRow =
+    !folderChain && ev.bloqueId
+      ? (
+          await db
+            .select({ slug: bloques.slug, tituloVisible: bloques.tituloVisible })
+            .from(bloques)
+            .where(eq(bloques.id, ev.bloqueId))
+            .limit(1)
+        )[0] ?? null
+      : null;
+
+  const modalidad = resolveModalidadExamen({
+    tipo: ev.tipo,
+    bloqueSlug: folderChain?.bloqueSlug ?? directBloqueRow?.slug,
+    bloqueTitulo: folderChain?.bloqueTitulo ?? directBloqueRow?.tituloVisible,
+    evaluacionSlug: ev.slug,
+  });
+  const scoringRule = getScoringRule(guard.perfil.cuerpoOposicion, modalidad);
+
+  const totalPreguntas = Number(questionCountRow?.total ?? 0);
+  const maxPoints = Math.round(totalPreguntas * scoringRule.puntosAcierto * 100) / 100;
+
   return (
     <main className="space-y-6">
       {folderChain ? (
@@ -208,7 +235,9 @@ export default async function AulaEvaluacionDetailPage({
         tituloVisible={ev.tituloVisible}
         esCasoPractico={ev.tipo === "caso_practico"}
         instrucciones={ev.instrucciones}
-        totalPreguntas={Number(questionCountRow?.total ?? 0)}
+        totalPreguntas={totalPreguntas}
+        scoringRuleLabel={scoringRule.etiquetaCorta}
+        scoringContextLabel={`${scoringRule.cuerpoLabel} · ${scoringRule.modalidadLabel} · Máx. ${Number.isInteger(maxPoints) ? maxPoints : maxPoints.toFixed(2)} pts`}
         hasActiveAttempt={hasActiveAttempt}
         initialAttempts={serializedAttempts}
         backHref={parentFolderHref}

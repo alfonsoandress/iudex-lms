@@ -139,9 +139,19 @@ export function AttemptReviewPanel({
             ) : null}
           </div>
           <div className="rounded-2xl bg-iudex-primary px-6 py-3 text-right text-white">
-            <p className="text-xs opacity-80">Nota oficial</p>
+            <p className="text-xs opacity-80">
+              Puntuación oficial · {review.puntuacion.cuerpoLabel}
+            </p>
             <p className="text-3xl font-extrabold">
-              {review.puntuacion.notaSobre10.toFixed(2)} / 10
+              {review.puntuacion.puntuacionOficial.toFixed(2)} /{" "}
+              {Number.isInteger(review.puntuacion.puntuacionMaxima)
+                ? review.puntuacion.puntuacionMaxima
+                : review.puntuacion.puntuacionMaxima.toFixed(2)}{" "}
+              pts
+            </p>
+            <p className="mt-0.5 text-[11px] opacity-85">
+              {review.puntuacion.notaSobre10.toFixed(2)} / 10 ·{" "}
+              {review.puntuacion.etiquetaCorta}
             </p>
           </div>
         </div>

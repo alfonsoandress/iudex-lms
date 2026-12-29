@@ -21,6 +21,8 @@ export interface SerializedOwnAttemptSummary {
   blancas: number;
   totalPreguntas: number;
   notaSobre10: number | null;
+  puntuacionOficial?: number | null;
+  puntuacionMaxima?: number | null;
   porcentajeAciertos: number | null;
   inicioEn: string;
   finEn: string | null;
@@ -32,6 +34,8 @@ export interface ExamRunnerClientProps {
   esCasoPractico: boolean;
   instrucciones: string | null;
   totalPreguntas: number;
+  scoringRuleLabel?: string;
+  scoringContextLabel?: string;
   hasActiveAttempt: boolean;
   initialAttempts?: SerializedOwnAttemptSummary[];
   disableIntegrityMonitor?: boolean;
@@ -67,6 +71,8 @@ export function ExamRunnerClient({
   esCasoPractico,
   instrucciones,
   totalPreguntas,
+  scoringRuleLabel = "+0,60 acierto · −0,15 fallo · 0 blanco",
+  scoringContextLabel,
   hasActiveAttempt,
   initialAttempts = [],
   disableIntegrityMonitor = false,
@@ -229,6 +235,8 @@ export function ExamRunnerClient({
         blancas: data.revision.puntuacion.blancas,
         totalPreguntas: data.revision.puntuacion.totalPreguntas,
         notaSobre10: data.revision.puntuacion.notaSobre10,
+        puntuacionOficial: data.revision.puntuacion.puntuacionOficial,
+        puntuacionMaxima: data.revision.puntuacion.puntuacionMaxima,
         porcentajeAciertos: data.revision.puntuacion.porcentajeAciertos,
         inicioEn:
           typeof data.revision.inicioEn === "string"
@@ -293,10 +301,17 @@ export function ExamRunnerClient({
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-slate-500">Corrección</dt>
+              <dt className="text-xs font-medium text-slate-500">
+                Corrección oficial
+              </dt>
               <dd className="mt-1 font-bold text-slate-900">
-                +1 acierto · −0,25 fallo · 0 blanco
+                {scoringRuleLabel}
               </dd>
+              {scoringContextLabel ? (
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {scoringContextLabel}
+                </p>
+              ) : null}
             </div>
             <div>
               <dt className="text-xs font-medium text-slate-500">
@@ -439,9 +454,29 @@ export function ExamRunnerClient({
                           )}
                         </td>
                         <td className="px-3 py-3 font-bold text-iudex-primary">
-                          {attempt.notaSobre10 !== null
-                            ? `${attempt.notaSobre10.toFixed(2)} / 10`
-                            : "—"}
+                          {attempt.puntuacionOficial !== undefined &&
+                          attempt.puntuacionOficial !== null &&
+                          attempt.puntuacionMaxima !== undefined &&
+                          attempt.puntuacionMaxima !== null ? (
+                            <div>
+                              <span>
+                                {attempt.puntuacionOficial.toFixed(2)} /{" "}
+                                {Number.isInteger(attempt.puntuacionMaxima)
+                                  ? attempt.puntuacionMaxima
+                                  : attempt.puntuacionMaxima.toFixed(2)}{" "}
+                                pts
+                              </span>
+                              {attempt.notaSobre10 !== null ? (
+                                <span className="block text-[11px] font-normal text-slate-500">
+                                  {attempt.notaSobre10.toFixed(2)} / 10
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : attempt.notaSobre10 !== null ? (
+                            `${attempt.notaSobre10.toFixed(2)} / 10`
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-3 py-3 font-semibold text-emerald-700">
                           {attempt.estado === "completada"

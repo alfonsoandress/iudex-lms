@@ -5,6 +5,7 @@ import type {
   CourseBloqueOption,
   EstadoAcceso,
 } from "@/lib/admin/students-service";
+import type { CuerpoOposicion } from "@/lib/evaluation/scoring";
 
 export interface StudentRowDto {
   autorizacionId: string;
@@ -13,10 +14,29 @@ export interface StudentRowDto {
   nombre: string;
   dni: string | null;
   rol: "alumno" | "profesor";
+  cuerpoOposicion: CuerpoOposicion;
   estado: EstadoAcceso;
   politicaAceptada: boolean;
   enrolledBloqueIds: string[];
 }
+
+const CUERPO_OPTIONS: Array<{
+  value: CuerpoOposicion;
+  label: string;
+  summary: string;
+}> = [
+  {
+    value: "auxilio_judicial",
+    label: "Auxilio Judicial",
+    summary: "Test +0,60/−0,15 · Práctico +1,00/−0,25",
+  },
+  {
+    value: "tramitacion_procesal",
+    label: "Tramitación Procesal",
+    summary:
+      "Test +0,60/−0,15 · Práctico +2,00/−0,50 · Informática +1,00/−0,25",
+  },
+];
 
 export function StudentsManagerClient({
   initialStudents,
@@ -29,8 +49,11 @@ export function StudentsManagerClient({
   const [email, setEmail] = useState("");
   const [nombre, setNombre] = useState("");
   const [dni, setDni] = useState("");
+  const [cuerpoOposicion, setCuerpoOposicion] =
+    useState<CuerpoOposicion>("auxilio_judicial");
   const [busy, setBusy] = useState(false);
   const [savingCoursesId, setSavingCoursesId] = useState<string | null>(null);
+  const [savingCuerpoId, setSavingCuerpoId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   async function refresh() {
@@ -55,6 +78,7 @@ export function StudentsManagerClient({
           nombre: nombre.trim(),
           dni: dni.trim() || null,
           rol: "alumno",
+          cuerpoOposicion,
         }),
       });
       if (!res.ok) {
@@ -117,6 +141,35 @@ export function StudentsManagerClient({
     }
   }
 
+  async function updateStudentCuerpo(
+    student: StudentRowDto,
+    nextCuerpo: CuerpoOposicion,
+  ) {
+    if (student.cuerpoOposicion === nextCuerpo) return;
+    setSavingCuerpoId(student.autorizacionId);
+    try {
+      const res = await fetch(
+        `/api/profesor/alumnos/${encodeURIComponent(student.autorizacionId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cuerpoOposicion: nextCuerpo }),
+        },
+      );
+      if (res.ok) {
+        setStudents((prev) =>
+          prev.map((s) =>
+            s.autorizacionId === student.autorizacionId
+              ? { ...s, cuerpoOposicion: nextCuerpo }
+              : s,
+          ),
+        );
+      }
+    } finally {
+      setSavingCuerpoId(null);
+    }
+  }
+
   function toggleCourse(student: StudentRowDto, bloqueId: string) {
     if (!student.perfilId) return;
     const has = student.enrolledBloqueIds.includes(bloqueId);
@@ -135,7 +188,7 @@ export function StudentsManagerClient({
         <h2 className="text-sm font-bold text-slate-900">
           Autorizar nuevo alumno en lista blanca
         </h2>
-        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-5">
           <input
             type="email"
             required
@@ -159,6 +212,20 @@ export function StudentsManagerClient({
             placeholder="DNI (para marcas de agua)"
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
           />
+          <select
+            aria-label="Cuerpo de oposición"
+            value={cuerpoOposicion}
+            onChange={(e) =>
+              setCuerpoOposicion(e.target.value as CuerpoOposicion)
+            }
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+          >
+            {CUERPO_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
           <button
             type="submit"
             disabled={busy}
@@ -172,11 +239,12 @@ export function StudentsManagerClient({
         ) : null}
       </form>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600 uppercase">
             <tr>
               <th className="px-4 py-3">Alumno</th>
+              <th className="px-4 py-3">Oposición (Baremo)</th>
               <th className="px-4 py-3">Cursos / Carpetas permitidas</th>
               <th className="px-4 py-3">Estado</th>
               <th className="px-4 py-3 text-right">Acceso</th>
@@ -185,6 +253,10 @@ export function StudentsManagerClient({
           <tbody className="divide-y divide-slate-100">
             {students.map((s) => {
               const isSaving = savingCoursesId === s.perfilId;
+              const isSavingCuerpo = savingCuerpoId === s.autorizacionId;
+              const activeRuleSummary =
+                CUERPO_OPTIONS.find((opt) => opt.value === s.cuerpoOposicion)
+                  ?.summary ?? "";
               return (
                 <tr key={s.autorizacionId} className="align-top">
                   <td className="px-4 py-4">
@@ -195,6 +267,47 @@ export function StudentsManagerClient({
                         DNI: {s.dni}
                       </p>
                     ) : null}
+                  </td>
+
+                  <td className="px-4 py-4">
+                    {s.rol === "profesor" ? (
+                      <span className="text-xs font-medium text-slate-500">
+                        Perfil docente
+                      </span>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <div
+                          role="group"
+                          aria-label={`Oposición de ${s.nombre}`}
+                          className="inline-flex flex-wrap gap-1.5"
+                        >
+                          {CUERPO_OPTIONS.map((opt) => {
+                            const selected = s.cuerpoOposicion === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                disabled={isSavingCuerpo}
+                                aria-pressed={selected}
+                                onClick={() =>
+                                  void updateStudentCuerpo(s, opt.value)
+                                }
+                                className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-50 ${
+                                  selected
+                                    ? "border-iudex-primary bg-iudex-primary text-white"
+                                    : "border-slate-300 bg-slate-50 text-slate-600 hover:border-slate-400 hover:text-slate-900"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {activeRuleSummary}
+                        </p>
+                      </div>
+                    )}
                   </td>
 
                   <td className="px-4 py-4">
