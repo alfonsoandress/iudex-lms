@@ -38,6 +38,11 @@ export interface NavigationMazoTarjetas {
   id: string;
   tituloVisible: string;
   totalTarjetas: number;
+  apartados: Array<{
+    numero: number;
+    titulo: string;
+    totalTarjetas: number;
+  }>;
   estadoAcceso: CalendarAccessState;
   fechaPublicacionIso: string | null;
   fechaPublicacionMadrid: string | null;
@@ -143,10 +148,17 @@ export async function getAuthorizedNavigationTree(
     db
       .select({
         mazoId: tarjetasDinamicas.mazoId,
+        apartadoNumero: tarjetasDinamicas.apartadoNumero,
+        apartadoTitulo: tarjetasDinamicas.apartadoTitulo,
         total: count(tarjetasDinamicas.id),
       })
       .from(tarjetasDinamicas)
-      .groupBy(tarjetasDinamicas.mazoId),
+      .groupBy(
+        tarjetasDinamicas.mazoId,
+        tarjetasDinamicas.apartadoNumero,
+        tarjetasDinamicas.apartadoTitulo,
+      )
+      .orderBy(asc(tarjetasDinamicas.apartadoNumero)),
     isTeacher
       ? Promise.resolve(null)
       : getAllowedBloqueIdsForStudent(db, actor.perfilId),
@@ -155,9 +167,30 @@ export async function getAuthorizedNavigationTree(
   const questionCountByEval = new Map<string, number>(
     questionCounts.map((row) => [row.evaluacionId, Number(row.total)]),
   );
-  const cardCountByMazo = new Map<string, number>(
-    cardCounts.map((row) => [row.mazoId, Number(row.total)]),
-  );
+  const apartadosByMazo = new Map<
+    string,
+    Array<{ numero: number; titulo: string; totalTarjetas: number }>
+  >();
+  const cardCountByMazo = new Map<string, number>();
+  for (const row of cardCounts) {
+    const total = Number(row.total);
+    cardCountByMazo.set(
+      row.mazoId,
+      (cardCountByMazo.get(row.mazoId) ?? 0) + total,
+    );
+    const list = apartadosByMazo.get(row.mazoId) ?? [];
+    const existing = list.find((a) => a.numero === row.apartadoNumero);
+    if (existing) {
+      existing.totalTarjetas += total;
+    } else {
+      list.push({
+        numero: row.apartadoNumero,
+        titulo: row.apartadoTitulo,
+        totalTarjetas: total,
+      });
+    }
+    apartadosByMazo.set(row.mazoId, list);
+  }
 
   const materialesBySubtema = new Map<string, NavigationMaterial[]>();
   for (const mat of allMateriales) {
@@ -217,6 +250,7 @@ export async function getAuthorizedNavigationTree(
       id: mazo.id,
       tituloVisible: mazo.tituloVisible,
       totalTarjetas: cardCountByMazo.get(mazo.id) ?? 0,
+      apartados: apartadosByMazo.get(mazo.id) ?? [],
       estadoAcceso: accessState,
       fechaPublicacionIso: mazo.fechaPublicacion?.toISOString() ?? null,
       fechaPublicacionMadrid: mazo.fechaPublicacion

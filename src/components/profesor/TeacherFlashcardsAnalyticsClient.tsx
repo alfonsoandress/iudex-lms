@@ -61,6 +61,11 @@ export interface SerializedTeacherFlashcardDeck {
   estadoVisibilidad: string;
   totalTarjetas: number;
   totalApartados: number;
+  apartados: Array<{
+    numero: number;
+    titulo: string;
+    totalTarjetas: number;
+  }>;
   sesionesTotales: number;
   sesionesCompletadas100: number;
   sesionesConFallos: number;
@@ -733,17 +738,78 @@ export function TeacherFlashcardsAnalyticsClient({
                             : "—"}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Link
-                            href={`/profesor/tarjetas/${m.id}`}
-                            className="font-semibold text-iudex-primary hover:underline"
-                          >
-                            Abrir tema →
-                          </Link>
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              href={`/profesor/tarjetas/${m.id}`}
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Resultados
+                            </Link>
+                            <Link
+                              href={`/profesor/tarjetas/${m.id}?tab=hacer`}
+                              className="rounded-lg bg-iudex-primary px-2.5 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                            >
+                              Hacer
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Per-apartado direct links inside each topic (matching Tests layout) */}
+              <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-3">
+                <div className="space-y-2">
+                  {group.mazos.map((m) => (
+                    <details
+                      key={`${m.id}-aps`}
+                      className="rounded-xl border border-slate-200 bg-white"
+                    >
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-iudex-primary">
+                        <span>
+                          Apartados de{" "}
+                          {m.tituloVisible.replace(
+                            /^Tarjetas dinámicas\s*-\s*/i,
+                            "",
+                          )}{" "}
+                          ({m.apartados.length})
+                        </span>
+                        <span className="text-slate-400">▾</span>
+                      </summary>
+                      <ul className="divide-y divide-slate-100 border-t border-slate-100">
+                        {m.apartados.map((ap) => (
+                          <li
+                            key={ap.numero}
+                            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs"
+                          >
+                            <span className="font-medium text-slate-800">
+                              Apartado {ap.numero}. {ap.titulo}{" "}
+                              <span className="text-slate-400">
+                                ({ap.totalTarjetas} tarj.)
+                              </span>
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <Link
+                                href={`/profesor/tarjetas/${m.id}?apartado=${ap.numero}`}
+                                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                Resultados
+                              </Link>
+                              <Link
+                                href={`/profesor/tarjetas/${m.id}?apartado=${ap.numero}&tab=hacer`}
+                                className="rounded-lg bg-iudex-primary px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-iudex-primary-hover"
+                              >
+                                Hacer
+                              </Link>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ))}
+                </div>
               </div>
             </section>
           ))}

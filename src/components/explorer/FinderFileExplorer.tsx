@@ -311,9 +311,14 @@ export function FinderFileExplorer({
 
   function getItemHref(file: ExplorerFileNode): string {
     if (file.tipo === "tarjetas") {
+      const mazoId = file.mazoId ?? file.id;
+      const qs =
+        typeof file.apartadoNumero === "number"
+          ? `?apartado=${file.apartadoNumero}`
+          : "";
       return isTeacher
-        ? `/profesor/tarjetas/${file.id}`
-        : `/aula/tarjetas/${file.id}`;
+        ? `/profesor/tarjetas/${mazoId}${qs}`
+        : `/aula/tarjetas/${mazoId}${qs}`;
     }
     if (file.tipo === "formulario") {
       return isTeacher
@@ -323,6 +328,22 @@ export function FinderFileExplorer({
     return isTeacher
       ? `/profesor/material/${file.id}`
       : `/aula/material/${file.id}`;
+  }
+
+  function getTeacherPracticeHref(file: ExplorerFileNode): string | null {
+    if (!isTeacher) return null;
+    if (file.tipo === "tarjetas") {
+      const mazoId = file.mazoId ?? file.id;
+      const params = new URLSearchParams({ tab: "hacer" });
+      if (typeof file.apartadoNumero === "number") {
+        params.set("apartado", String(file.apartadoNumero));
+      }
+      return `/profesor/tarjetas/${mazoId}?${params.toString()}`;
+    }
+    if (file.tipo === "formulario") {
+      return `/profesor/evaluaciones/${file.id}?tab=hacer`;
+    }
+    return null;
   }
 
   function updatePathState(
@@ -380,7 +401,7 @@ export function FinderFileExplorer({
               subtemas: tema.subtemas.map((sub) => ({
                 ...sub,
                 archivos: sub.archivos.map((file) =>
-                  target.has(file.id)
+                  target.has(file.mazoId ?? file.id)
                     ? {
                         ...file,
                         visible,
@@ -404,7 +425,7 @@ export function FinderFileExplorer({
 
   function toggleSingleItem(file: ExplorerFileNode, visible: boolean) {
     if (file.tipo === "tarjetas") {
-      void toggleVisibility([], [], visible, [file.id]);
+      void toggleVisibility([], [], visible, [file.mazoId ?? file.id]);
     } else if (file.tipo === "formulario") {
       void toggleVisibility([], [file.id], visible);
     } else {
@@ -465,9 +486,13 @@ export function FinderFileExplorer({
             evaluacionIds: allFiles
               .filter((f) => f.tipo === "formulario")
               .map((f) => f.id),
-            mazoIds: allFiles
-              .filter((f) => f.tipo === "tarjetas")
-              .map((f) => f.id),
+            mazoIds: Array.from(
+              new Set(
+                allFiles
+                  .filter((f) => f.tipo === "tarjetas")
+                  .map((f) => f.mazoId ?? f.id),
+              ),
+            ),
             visibleCount,
             totalCount: allFiles.length,
             level: "bloque" as const,
@@ -490,9 +515,13 @@ export function FinderFileExplorer({
             evaluacionIds: allFiles
               .filter((f) => f.tipo === "formulario")
               .map((f) => f.id),
-            mazoIds: allFiles
-              .filter((f) => f.tipo === "tarjetas")
-              .map((f) => f.id),
+            mazoIds: Array.from(
+              new Set(
+                allFiles
+                  .filter((f) => f.tipo === "tarjetas")
+                  .map((f) => f.mazoId ?? f.id),
+              ),
+            ),
             visibleCount,
             totalCount: allFiles.length,
             level: "tema" as const,
@@ -514,9 +543,13 @@ export function FinderFileExplorer({
             evaluacionIds: s.archivos
               .filter((f) => f.tipo === "formulario")
               .map((f) => f.id),
-            mazoIds: s.archivos
-              .filter((f) => f.tipo === "tarjetas")
-              .map((f) => f.id),
+            mazoIds: Array.from(
+              new Set(
+                s.archivos
+                  .filter((f) => f.tipo === "tarjetas")
+                  .map((f) => f.mazoId ?? f.id),
+              ),
+            ),
             visibleCount,
             totalCount: s.archivos.length,
             level: "subtema" as const,
@@ -709,8 +742,9 @@ export function FinderFileExplorer({
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {searchMatches.map(({ file, breadcrumb }) => {
                 const vis = fileVisual(file);
-                const busy = busyIds.has(file.id);
+                const busy = busyIds.has(file.mazoId ?? file.id);
                 const href = getItemHref(file);
+                const practiceHref = getTeacherPracticeHref(file);
                 return (
                   <li
                     key={file.id}
@@ -735,24 +769,37 @@ export function FinderFileExplorer({
                           {file.tipo === "formulario" &&
                           typeof file.totalPreguntas === "number"
                             ? ` · ${file.totalPreguntas} preguntas`
-                            : ""}
+                            : file.tipo === "tarjetas" &&
+                                typeof file.totalPreguntas === "number"
+                              ? ` · ${file.totalPreguntas} tarjetas`
+                              : ""}
                         </p>
                       </div>
                     </div>
 
                     {isTeacher ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => toggleSingleItem(file, !file.visible)}
-                        className={`shrink-0 cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
-                          file.visible
-                            ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                            : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
-                        }`}
-                      >
-                        {file.visible ? "Ocultar" : "Mostrar"}
-                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {practiceHref ? (
+                          <Link
+                            href={practiceHref}
+                            className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                          >
+                            Hacer
+                          </Link>
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => toggleSingleItem(file, !file.visible)}
+                          className={`shrink-0 cursor-pointer rounded-lg px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+                            file.visible
+                              ? "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                              : "bg-iudex-primary text-white hover:bg-iudex-primary-hover"
+                          }`}
+                        >
+                          {file.visible ? "Ocultar" : "Mostrar"}
+                        </button>
+                      </div>
                     ) : (
                       <Link
                         href={href}
@@ -897,13 +944,17 @@ export function FinderFileExplorer({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {currentFiles.map((file) => {
                 const vis = fileVisual(file);
-                const busy = busyIds.has(file.id);
+                const busy = busyIds.has(file.mazoId ?? file.id);
                 const href = getItemHref(file);
+                const practiceHref = getTeacherPracticeHref(file);
                 const metaLabel =
                   file.tipo === "formulario" &&
                   typeof file.totalPreguntas === "number"
                     ? `${vis.label} · ${file.totalPreguntas} preguntas`
-                    : vis.label;
+                    : file.tipo === "tarjetas" &&
+                        typeof file.totalPreguntas === "number"
+                      ? `${vis.label} · ${file.totalPreguntas} tarjetas`
+                      : vis.label;
 
                 if (!isTeacher) {
                   return (
@@ -976,6 +1027,14 @@ export function FinderFileExplorer({
                         {file.visible ? "Visible" : "Oculto"}
                       </span>
                       <div className="flex items-center gap-2">
+                        {practiceHref ? (
+                          <Link
+                            href={practiceHref}
+                            className="cursor-pointer rounded-lg bg-iudex-primary/10 px-2.5 py-1 text-xs font-semibold text-iudex-primary hover:bg-iudex-primary hover:text-white"
+                          >
+                            Hacer
+                          </Link>
+                        ) : null}
                         <Link
                           href={href}
                           className="cursor-pointer text-xs font-medium text-slate-600 hover:text-iudex-primary hover:underline"
@@ -1008,8 +1067,9 @@ export function FinderFileExplorer({
             <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {currentFiles.map((file) => {
                 const vis = fileVisual(file);
-                const busy = busyIds.has(file.id);
+                const busy = busyIds.has(file.mazoId ?? file.id);
                 const href = getItemHref(file);
+                const practiceHref = getTeacherPracticeHref(file);
                 return (
                   <li
                     key={file.id}
@@ -1033,12 +1093,25 @@ export function FinderFileExplorer({
                         <span className="shrink-0 text-xs text-slate-400">
                           ({file.totalPreguntas} preg.)
                         </span>
+                      ) : file.tipo === "tarjetas" &&
+                        typeof file.totalPreguntas === "number" ? (
+                        <span className="shrink-0 text-xs text-slate-400">
+                          ({file.totalPreguntas} tarj.)
+                        </span>
                       ) : null}
                     </Link>
 
                     <div className="flex shrink-0 items-center gap-3">
                       {isTeacher ? (
                         <>
+                          {practiceHref ? (
+                            <Link
+                              href={practiceHref}
+                              className="rounded-lg bg-iudex-primary px-3 py-1 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+                            >
+                              Hacer
+                            </Link>
+                          ) : null}
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                               file.visible

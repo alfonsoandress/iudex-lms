@@ -13,7 +13,7 @@ export default async function AulaTarjetaDeckPage({
   searchParams,
 }: {
   params: Promise<{ mazoId: string }>;
-  searchParams: Promise<{ sesion?: string }>;
+  searchParams: Promise<{ sesion?: string; apartado?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
   if (guard.status === "blocked_device") return null;
@@ -50,6 +50,37 @@ export default async function AulaTarjetaDeckPage({
     }
   }
 
+  let fixedApartadoNumero: number | null = null;
+  if (sp.apartado !== undefined) {
+    const parsed = Number(sp.apartado);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      notFound();
+    }
+    fixedApartadoNumero = parsed;
+  } else if (initialSession) {
+    fixedApartadoNumero = initialSession.apartadoNumero;
+  }
+
+  const matchedApartado =
+    fixedApartadoNumero !== null
+      ? (detail.deck.apartados.find((a) => a.numero === fixedApartadoNumero) ??
+        null)
+      : null;
+
+  if (fixedApartadoNumero !== null && !matchedApartado) {
+    notFound();
+  }
+
+  const scopedHistory = detail.historialSesiones.filter(
+    (h) => h.apartadoNumero === fixedApartadoNumero,
+  );
+  const scopedActiveSessionId =
+    scopedHistory.find((h) => h.estado === "en_progreso")?.sesionId ?? null;
+
+  const scopeTitle = matchedApartado
+    ? `Apartado ${matchedApartado.numero}. ${matchedApartado.titulo}`
+    : "Tema Completo";
+
   return (
     <main className="space-y-6">
       <nav aria-label="Ruta de navegación" className="text-xs text-slate-500">
@@ -65,23 +96,31 @@ export default async function AulaTarjetaDeckPage({
         </Link>{" "}
         /{" "}
         <span className="font-semibold text-slate-800">
-          {detail.deck.temaTitulo}
+          {detail.deck.temaTitulo} · {scopeTitle}
         </span>
       </nav>
 
       <header className="border-b border-slate-200 pb-4">
         <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
-          {detail.deck.bloqueTitulo} · Tarjetas dinámicas
+          {detail.deck.bloqueTitulo} · {detail.deck.temaTitulo} · Tarjetas
+          dinámicas
         </p>
         <h1 className="mt-1 text-2xl font-bold text-iudex-primary">
-          {detail.deck.tituloVisible}
+          {matchedApartado
+            ? `Tarjetas - Apartado ${matchedApartado.numero}. ${matchedApartado.titulo}`
+            : `${detail.deck.tituloVisible} — Tema Completo`}
         </h1>
       </header>
 
       <FlashcardStudyClient
         deck={detail.deck}
-        initialActiveSessionId={detail.sesionActivaId}
-        initialHistory={detail.historialSesiones.map((h) => ({
+        fixedApartadoNumero={fixedApartadoNumero}
+        fixedApartadoTitulo={matchedApartado?.titulo ?? null}
+        fixedTotalTarjetas={
+          matchedApartado?.totalTarjetas ?? detail.deck.totalTarjetas
+        }
+        initialActiveSessionId={scopedActiveSessionId}
+        initialHistory={scopedHistory.map((h) => ({
           ...h,
           inicioEn: h.inicioEn.toISOString(),
           finEn: h.finEn ? h.finEn.toISOString() : null,
