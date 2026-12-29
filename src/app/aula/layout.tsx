@@ -11,7 +11,6 @@ import { getPublicEnv } from "@/lib/env/public";
 
 const STUDENT_NAV = [
   { href: "/aula", label: "Inicio del Aula" },
-  { href: "/aula/tarjetas", label: "Tarjetas dinámicas" },
   { href: "/aula#archivos", label: "Explorador de Archivos" },
   { href: "/aula#calendario", label: "Calendario" },
   { href: "/aula/tutoria", label: "Tutoría" },
