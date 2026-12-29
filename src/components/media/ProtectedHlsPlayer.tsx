@@ -119,7 +119,7 @@ export function ProtectedHlsPlayer({
       queueMicrotask(() => {
         if (active) {
           setErrorMessage(
-            "Tu navegador de escritorio no soporta reproducción HLS protegida.",
+            "Tu navegador no soporta reproducción HLS protegida.",
           );
           setStatus("error");
         }
@@ -209,12 +209,12 @@ export function ProtectedHlsPlayer({
       onContextMenu={(event) => event.preventDefault()}
       className={
         isFullscreen
-          ? "flex h-screen w-screen flex-col gap-3 bg-slate-950 p-4 outline-none select-none print:hidden"
-          : "space-y-4 outline-none select-none print:hidden"
+          ? "flex h-dvh w-dvw flex-col gap-3 bg-slate-950 p-3 outline-none select-none sm:p-4 print:hidden"
+          : "space-y-3 outline-none select-none sm:space-y-4 print:hidden"
       }
     >
       <div
-        className={`flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-sm ${
+        className={`flex shrink-0 flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 shadow-sm sm:gap-3 sm:px-4 sm:py-3 ${
           isFullscreen
             ? "border-slate-800 bg-slate-900 text-slate-100"
             : "border-slate-200 bg-white text-slate-700"
@@ -225,7 +225,7 @@ export function ProtectedHlsPlayer({
             type="button"
             onClick={togglePlayPause}
             aria-label={isPlaying ? "Pausar vídeo" : "Reproducir vídeo"}
-            className="cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
+            className="min-h-9 cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover sm:min-h-0"
           >
             {isPlaying ? "Pausar" : "Reproducir"}
           </button>
@@ -234,7 +234,7 @@ export function ProtectedHlsPlayer({
             type="button"
             onClick={() => skipBy(-SKIP_DELTA_SECONDS)}
             aria-label="Retroceder 10 segundos"
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:min-h-0 ${
               isFullscreen
                 ? "border-slate-700 text-slate-200 hover:bg-slate-800"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -247,7 +247,7 @@ export function ProtectedHlsPlayer({
             type="button"
             onClick={() => skipBy(SKIP_DELTA_SECONDS)}
             aria-label="Avanzar 10 segundos"
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition sm:min-h-0 ${
               isFullscreen
                 ? "border-slate-700 text-slate-200 hover:bg-slate-800"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -257,7 +257,7 @@ export function ProtectedHlsPlayer({
           </button>
 
           <span
-            className={`ml-2 font-mono text-xs ${
+            className={`ml-1 font-mono text-xs sm:ml-2 ${
               isFullscreen ? "text-slate-300" : "text-slate-600"
             }`}
           >
@@ -265,14 +265,14 @@ export function ProtectedHlsPlayer({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div
             role="group"
             aria-label="Velocidad de reproducción"
-            className="flex items-center gap-1.5"
+            className="flex flex-wrap items-center gap-1.5"
           >
             <span
-              className={`mr-1 text-xs font-medium ${
+              className={`mr-1 hidden text-xs font-medium sm:inline ${
                 isFullscreen ? "text-slate-400" : "text-slate-500"
               }`}
             >
@@ -288,10 +288,10 @@ export function ProtectedHlsPlayer({
                   onClick={() => setPlaybackRate(rate)}
                   className={
                     active
-                      ? "cursor-pointer rounded-lg bg-iudex-primary px-2.5 py-1 text-xs font-semibold text-white"
+                      ? "min-h-8 cursor-pointer rounded-lg bg-iudex-primary px-2.5 py-1 text-xs font-semibold text-white sm:min-h-0"
                       : isFullscreen
-                        ? "cursor-pointer rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
-                        : "cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                        ? "min-h-8 cursor-pointer rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-800 sm:min-h-0"
+                        : "min-h-8 cursor-pointer rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:min-h-0"
                   }
                 >
                   {rate}x
@@ -303,9 +303,9 @@ export function ProtectedHlsPlayer({
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
+            className="min-h-9 cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover sm:min-h-0"
           >
-            {isFullscreen ? "Salir pantalla completa (Esc)" : "⛶ Pantalla completa"}
+            {isFullscreen ? "Salir (Esc)" : "⛶ Pantalla completa"}
           </button>
         </div>
       </div>
@@ -369,7 +369,7 @@ export function ProtectedHlsPlayer({
       </div>
 
       <p
-        className={`shrink-0 text-center text-xs ${
+        className={`hidden shrink-0 text-center text-xs sm:block ${
           isFullscreen ? "text-slate-400" : "text-slate-500"
         }`}
       >

@@ -13,7 +13,7 @@ export interface CollapsibleRightShellProps {
 }
 
 /**
- * Shared Desktop-Only portal frame placing the main workspace on the left and a
+ * Shared portal frame placing the main workspace on the left and a
  * collapsible dark-mode navigation panel on the right edge.
  */
 export function CollapsibleRightShell({

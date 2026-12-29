@@ -30,7 +30,6 @@ export default async function ProfesorTarjetaDeckDetailPage({
   searchParams: Promise<{ apartado?: string; tab?: string; sesion?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") return null;
 
   const [{ mazoId }, sp] = await Promise.all([params, searchParams]);
   const actor = {

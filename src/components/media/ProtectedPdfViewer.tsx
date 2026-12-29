@@ -36,11 +36,18 @@ export function ProtectedPdfViewer({
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState(0);
   const [zoom, setZoom] = useState<number>(1.25);
-  const [fitMode, setFitMode] = useState<FitMode>(initialFitMode);
+  const [fitMode, setFitMode] = useState<FitMode>(() =>
+    initialFitMode === "custom" &&
+    typeof window !== "undefined" &&
+    window.innerWidth < 768
+      ? "fit-width"
+      : initialFitMode,
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [stageVersion, setStageVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
 
   const toggleFullscreen = useCallback(async () => {
     const container = containerRef.current;
@@ -178,19 +185,23 @@ export function ProtectedPdfViewer({
         let effectiveScale = zoom;
 
         if (fitMode === "fit-width" && stage && baseViewport.width > 0) {
-          const availableWidth = Math.max(240, stage.clientWidth - 48);
+          const horizontalPadding = stage.clientWidth < 640 ? 16 : 48;
+          const availableWidth = Math.max(
+            240,
+            stage.clientWidth - horizontalPadding,
+          );
           const widthScale = availableWidth / baseViewport.width;
           const isLandscape = baseViewport.width > baseViewport.height;
           if (isFullscreen && isLandscape && baseViewport.height > 0) {
-            const availableHeight = Math.max(240, stage.clientHeight - 48);
+            const availableHeight = Math.max(240, stage.clientHeight - 32);
             const heightScale = availableHeight / baseViewport.height;
-            effectiveScale = Math.min(3, Math.max(0.4, Math.min(widthScale, heightScale)));
+            effectiveScale = Math.min(3, Math.max(0.35, Math.min(widthScale, heightScale)));
           } else {
-            effectiveScale = Math.min(3, Math.max(0.4, widthScale));
+            effectiveScale = Math.min(3, Math.max(0.35, widthScale));
           }
         } else if (fitMode === "fit-height" && stage && baseViewport.height > 0) {
-          const availableHeight = Math.max(240, stage.clientHeight - 48);
-          effectiveScale = Math.min(3, Math.max(0.4, availableHeight / baseViewport.height));
+          const availableHeight = Math.max(240, stage.clientHeight - 32);
+          effectiveScale = Math.min(3, Math.max(0.35, availableHeight / baseViewport.height));
         } else if (isFullscreen && fitMode === "custom") {
           effectiveScale = zoom;
         }
@@ -254,23 +265,23 @@ export function ProtectedPdfViewer({
       onDragStart={(event) => event.preventDefault()}
       className={`select-none print:hidden ${
         isFullscreen
-          ? "flex h-screen w-screen flex-col bg-slate-950 p-4"
-          : "space-y-4"
+          ? "flex h-dvh w-dvw flex-col bg-slate-950 p-3 sm:p-4"
+          : "space-y-3 sm:space-y-4"
       }`}
     >
       <div
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 shadow-sm ${
+        className={`flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 shadow-sm sm:gap-3 sm:px-4 sm:py-3 ${
           isFullscreen
             ? "mb-3 border-slate-800 bg-slate-900 text-slate-100"
             : "border-slate-200 bg-white text-slate-700"
         }`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
           <button
             type="button"
             disabled={pageNumber <= 1 || loading}
             onClick={() => setPageNumber((p) => Math.max(p - 1, 1))}
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`min-h-10 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
               isFullscreen
                 ? "border-slate-700 text-slate-100 hover:bg-slate-800"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -279,13 +290,13 @@ export function ProtectedPdfViewer({
             ← Anterior
           </button>
           <span className="px-2 text-xs font-semibold">
-            Página {numPages > 0 ? pageNumber : 0} / {numPages}
+            Pág. {numPages > 0 ? pageNumber : 0} / {numPages}
           </span>
           <button
             type="button"
             disabled={numPages === 0 || pageNumber >= numPages || loading}
             onClick={() => setPageNumber((p) => Math.min(p + 1, numPages))}
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`min-h-10 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
               isFullscreen
                 ? "border-slate-700 text-slate-100 hover:bg-slate-800"
                 : "border-slate-300 text-slate-700 hover:bg-slate-50"
@@ -295,25 +306,25 @@ export function ProtectedPdfViewer({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setFitMode("fit-width")}
               className={controlButtonCls(fitMode === "fit-width")}
             >
-              Ajustar al ancho
+              Ancho
             </button>
             <button
               type="button"
               onClick={() => setFitMode("fit-height")}
               className={controlButtonCls(fitMode === "fit-height")}
             >
-              Ajustar al alto
+              Alto
             </button>
           </div>
 
-          <div className="flex items-center gap-1 border-l border-slate-300/40 pl-2">
+          <div className="flex items-center gap-1 overflow-x-auto sm:border-l sm:border-slate-300/40 sm:pl-2">
             {ZOOM_LEVELS.map((level) => (
               <button
                 key={level}
@@ -334,19 +345,37 @@ export function ProtectedPdfViewer({
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="cursor-pointer rounded-lg bg-iudex-primary px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover"
+            className="min-h-9 cursor-pointer rounded-lg bg-iudex-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover sm:min-h-0 sm:px-3.5"
           >
-            {isFullscreen ? "Salir pantalla completa (Esc)" : "⛶ Pantalla completa"}
+            {isFullscreen ? "Salir (Esc)" : "⛶ Pantalla completa"}
           </button>
         </div>
       </div>
 
       <div
         ref={stageRef}
-        className={`relative flex items-start justify-center overflow-auto rounded-2xl border p-6 shadow-inner ${
+        onTouchStart={(event) => {
+          if (event.touches.length === 1) {
+            touchStartXRef.current = event.touches[0]?.clientX ?? null;
+          }
+        }}
+        onTouchEnd={(event) => {
+          const startX = touchStartXRef.current;
+          touchStartXRef.current = null;
+          if (startX === null || fitMode === "custom" || loading) return;
+          const endX = event.changedTouches[0]?.clientX;
+          if (typeof endX !== "number") return;
+          const deltaX = endX - startX;
+          if (deltaX < -55 && numPages > 0 && pageNumber < numPages) {
+            setPageNumber((p) => Math.min(p + 1, numPages));
+          } else if (deltaX > 55 && pageNumber > 1) {
+            setPageNumber((p) => Math.max(p - 1, 1));
+          }
+        }}
+        className={`relative flex items-start justify-center overflow-auto rounded-2xl border p-2 shadow-inner sm:p-6 ${
           isFullscreen
             ? "flex-1 border-slate-800 bg-slate-900"
-            : "min-h-[680px] border-slate-200 bg-slate-100"
+            : "min-h-[55dvh] border-slate-200 bg-slate-100 sm:min-h-[680px]"
         }`}
       >
         {error ? (
@@ -371,7 +400,7 @@ export function ProtectedPdfViewer({
       </div>
 
       <p
-        className={`text-center text-xs ${
+        className={`hidden text-center text-xs sm:block ${
           isFullscreen ? "mt-2 text-slate-400" : "text-slate-500"
         }`}
       >

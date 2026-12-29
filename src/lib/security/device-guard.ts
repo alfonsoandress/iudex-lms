@@ -17,8 +17,9 @@ const MOBILE_UA_RE =
   /mobi|iphone|ipod|windows phone|blackberry|bb10|opera mini|iemobile/i;
 
 /**
- * Classifies whether a request originates from a desktop browser using both
- * User-Agent and Client Hints (which catch mobile "Desktop site" spoofing).
+ * Classifies the form factor of an incoming request using User-Agent and
+ * Client Hints. All form factors (desktop, mobile, tablet) are allowed
+ * across the responsive student and teacher portals.
  */
 export function classifyDeviceFromHeaders(
   input: DeviceCheckInput,
@@ -26,7 +27,7 @@ export function classifyDeviceFromHeaders(
   const secMobile = input.secChUaMobile?.trim();
   if (secMobile === "?1") {
     return {
-      allowed: false,
+      allowed: true,
       deviceClass: "mobile",
       reason: "client_hint_mobile",
     };
@@ -35,7 +36,7 @@ export function classifyDeviceFromHeaders(
   const secPlatform = input.secChUaPlatform?.replace(/"/g, "").trim().toLowerCase();
   if (secPlatform === "android" || secPlatform === "ios") {
     return {
-      allowed: false,
+      allowed: true,
       deviceClass: TABLET_UA_RE.test(input.userAgent ?? "") ? "tablet" : "mobile",
       reason: "client_hint_mobile_platform",
     };
@@ -44,7 +45,7 @@ export function classifyDeviceFromHeaders(
   const ua = input.userAgent ?? "";
   if (TABLET_UA_RE.test(ua)) {
     return {
-      allowed: false,
+      allowed: true,
       deviceClass: "tablet",
       reason: "user_agent_tablet",
     };
@@ -52,7 +53,7 @@ export function classifyDeviceFromHeaders(
 
   if (MOBILE_UA_RE.test(ua)) {
     return {
-      allowed: false,
+      allowed: true,
       deviceClass: "mobile",
       reason: "user_agent_mobile",
     };

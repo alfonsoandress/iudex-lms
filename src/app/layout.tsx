@@ -14,13 +14,16 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
   colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning>
-      <body className="min-h-screen antialiased">
+      <body className="min-h-dvh antialiased">
         <Script id="iudex-theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}
         </Script>

@@ -155,8 +155,8 @@ export function PdfCopyRequestPanel({
   const badge = request ? STATUS_BADGE[request.estado] : null;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div>
           <h2 className="text-sm font-semibold text-iudex-primary">
             Copia PDF Personalizada para Estudio Offline
@@ -167,7 +167,7 @@ export function PdfCopyRequestPanel({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:gap-3">
           {badge ? (
             <span
               className={`rounded-full border px-3 py-1 text-xs font-medium ${badge.className}`}
@@ -181,7 +181,7 @@ export function PdfCopyRequestPanel({
               type="button"
               disabled={busy}
               onClick={handleRedeemDownload}
-              className="rounded-lg bg-iudex-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
+              className="min-h-10 w-full cursor-pointer rounded-lg bg-iudex-primary px-4 py-2 text-xs font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50 sm:min-h-0 sm:w-auto"
             >
               {busy ? "Descargando..." : "Descargar copia (1 solo uso)"}
             </button>
@@ -190,7 +190,7 @@ export function PdfCopyRequestPanel({
               type="button"
               disabled={busy}
               onClick={handleRequestCopy}
-              className="rounded-lg border border-iudex-primary px-4 py-2 text-xs font-semibold text-iudex-primary transition hover:bg-iudex-primary hover:text-white disabled:opacity-50"
+              className="min-h-10 w-full cursor-pointer rounded-lg border border-iudex-primary px-4 py-2 text-xs font-semibold text-iudex-primary transition hover:bg-iudex-primary hover:text-white disabled:opacity-50 sm:min-h-0 sm:w-auto"
             >
               {busy ? "Enviando..." : "Solicitar copia PDF"}
             </button>

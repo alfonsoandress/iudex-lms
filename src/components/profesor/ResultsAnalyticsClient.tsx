@@ -720,7 +720,7 @@ export function ResultsAnalyticsClient({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar categoría, tema, repaso o test..."
                 aria-label="Buscar en el árbol de tests"
-                className="min-w-[240px] flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-iudex-primary focus:outline-none"
+                className="min-h-10 min-w-0 w-full flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-iudex-primary focus:outline-none sm:min-h-0 sm:min-w-[240px] sm:w-auto"
               />
 
               <div className="flex flex-wrap items-center gap-3">

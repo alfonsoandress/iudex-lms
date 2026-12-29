@@ -5,9 +5,6 @@ import { listTeacherConversations } from "@/lib/tutoring/tutoring-service";
 
 export default async function ProfesorTutoriaPage() {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const conversaciones = await listTeacherConversations(getDb(), {
     perfilId: guard.perfil.id,

@@ -403,16 +403,16 @@ export function TeacherFlashcardsAnalyticsClient({
       </section>
 
       {/* Sub-tabs + Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <div
           role="tablist"
           aria-label="Vistas de seguimiento de tarjetas dinámicas"
-          className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
+          className="grid w-full grid-cols-3 rounded-xl border border-slate-200 bg-slate-50 p-1 sm:inline-flex sm:w-auto"
         >
           {[
-            { id: "sesiones", label: "Tabla de sesiones" },
-            { id: "temas", label: "Por tema / mazo" },
-            { id: "grafica", label: "Gráfica de evolución" },
+            { id: "sesiones", label: "Sesiones" },
+            { id: "temas", label: "Por tema" },
+            { id: "grafica", label: "Evolución" },
           ].map((t) => (
             <button
               key={t.id}
@@ -422,7 +422,7 @@ export function TeacherFlashcardsAnalyticsClient({
               onClick={() =>
                 setSubTab(t.id as "sesiones" | "temas" | "grafica")
               }
-              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-9 cursor-pointer rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:min-h-0 sm:px-3.5 ${
                 subTab === t.id
                   ? "bg-iudex-primary text-white shadow-2xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -433,7 +433,7 @@ export function TeacherFlashcardsAnalyticsClient({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <label className="sr-only" htmlFor="fc-filter-alumno">
             Filtrar por alumno
           </label>
@@ -441,7 +441,7 @@ export function TeacherFlashcardsAnalyticsClient({
             id="fc-filter-alumno"
             value={selectedAlumno}
             onChange={(e) => setSelectedAlumno(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+            className="min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 sm:min-h-0 sm:w-auto"
           >
             <option value="all">Todos los alumnos</option>
             {overview.alumnos.map((a) => (
@@ -458,7 +458,7 @@ export function TeacherFlashcardsAnalyticsClient({
             id="fc-filter-bloque"
             value={selectedBloque}
             onChange={(e) => setSelectedBloque(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+            className="min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 sm:min-h-0 sm:w-auto"
           >
             <option value="all">Todos los bloques</option>
             {bloqueOptions.map((b) => (
@@ -477,7 +477,7 @@ export function TeacherFlashcardsAnalyticsClient({
                 id="fc-filter-estado"
                 value={selectedEstado}
                 onChange={(e) => setSelectedEstado(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+                className="min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 sm:min-h-0 sm:w-auto"
               >
                 <option value="all">Todos los estados</option>
                 <option value="completada_100">Completada 100 %</option>
@@ -498,7 +498,7 @@ export function TeacherFlashcardsAnalyticsClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar alumno o tema…"
-            className="w-48 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700"
+            className="min-h-9 w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 sm:min-h-0 sm:w-48"
           />
         </div>
       </div>

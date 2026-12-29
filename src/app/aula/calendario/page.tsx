@@ -5,7 +5,6 @@ import { listCalendarEvents } from "@/lib/calendar/events-service";
 
 export default async function AulaCalendarioPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") return null;
 
   const events = await listCalendarEvents(getDb(), {
     perfilId: guard.perfil.id,

@@ -6,7 +6,6 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function AulaArchivosPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") return null;
 
   const navBloques = await getAuthorizedNavigationTree(getDb(), {
     perfilId: guard.perfil.id,

@@ -6,7 +6,6 @@ import { requirePortalSession } from "@/lib/auth/route-guard";
 
 export default async function AulaAvisosPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") return null;
 
   const announcements = await listAnnouncements(getDb(), {
     perfilId: guard.perfil.id,

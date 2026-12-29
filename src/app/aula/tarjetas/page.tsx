@@ -5,7 +5,6 @@ import { listAuthorizedFlashcardDecks } from "@/lib/flashcards/flashcard-service
 
 export default async function AulaTarjetasPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") return null;
 
   const decks = await listAuthorizedFlashcardDecks(getDb(), {
     perfilId: guard.perfil.id,
@@ -38,38 +37,38 @@ export default async function AulaTarjetasPage() {
 
   return (
     <main className="space-y-8">
-      <header className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               Active Recall · Estudio Activo por Rondas
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-iudex-primary sm:text-3xl">
+            <h1 className="mt-1 text-xl font-bold text-iudex-primary sm:text-3xl">
               Tarjetas dinámicas
             </h1>
             <p className="mt-1 text-sm text-slate-600">
               Practica cualquier tema completo o apartado concreto con pistas,
-              autoevaluación por teclado y rondas sucesivas sobre tus fallos.
+              autoevaluación ágil y rondas sucesivas sobre tus fallos.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+            <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center sm:px-4">
               <p className="text-[11px] font-medium text-slate-500">Temas</p>
-              <p className="text-xl font-bold text-iudex-primary">
+              <p className="text-lg font-bold text-iudex-primary sm:text-xl">
                 {decks.length}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
+            <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center sm:px-4">
               <p className="text-[11px] font-medium text-slate-500">Tarjetas</p>
-              <p className="text-xl font-bold text-slate-900">
+              <p className="text-lg font-bold text-slate-900 sm:text-xl">
                 {totalCards.toLocaleString("es-ES")}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
+            <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center sm:px-4">
               <p className="text-[11px] font-medium text-slate-500">
-                Tus sesiones
+                Sesiones
               </p>
-              <p className="text-xl font-bold text-emerald-700">
+              <p className="text-lg font-bold text-emerald-700 sm:text-xl">
                 {totalSessions}
               </p>
             </div>
@@ -113,14 +112,14 @@ export default async function AulaTarjetasPage() {
                     key={deck.id}
                     className="group rounded-2xl border border-slate-200 bg-white shadow-2xs open:border-iudex-primary/40"
                   >
-                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4">
-                      <div className="flex min-w-0 items-center gap-3">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2.5 px-4 py-3.5 sm:gap-3 sm:px-5 sm:py-4">
+                      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                         <span className="shrink-0 rounded-full bg-iudex-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-iudex-primary">
                           {deck.temaNumero !== null
                             ? `Tema ${deck.temaNumero}`
                             : "Mazo"}
                         </span>
-                        <h3 className="truncate text-sm font-bold text-slate-900 group-hover:text-iudex-primary">
+                        <h3 className="line-clamp-2 text-sm font-bold text-slate-900 group-hover:text-iudex-primary sm:truncate">
                           {deck.tituloVisible.replace(
                             /^Tarjetas dinámicas\s*-\s*/i,
                             "",

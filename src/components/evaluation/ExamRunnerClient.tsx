@@ -94,6 +94,7 @@ export function ExamRunnerClient({
   const [loadingAttemptId, setLoadingAttemptId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | null>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [showAllQuestionsMobile, setShowAllQuestionsMobile] = useState(false);
   const [savingQuestionId, setSavingQuestionId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmFinalize, setConfirmFinalize] = useState(false);
@@ -268,7 +269,7 @@ export function ExamRunnerClient({
 
     return (
       <div className="mx-auto max-w-4xl space-y-6">
-        <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:space-y-6 sm:p-8">
           {isTeacherPreview ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
               Modo práctica docente: puedes completar y corregir este test como
@@ -332,10 +333,10 @@ export function ExamRunnerClient({
             </p>
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Link
               href={backHref}
-              className="text-sm font-medium text-slate-600 hover:text-iudex-primary"
+              className="inline-flex min-h-10 items-center justify-center text-sm font-medium text-slate-600 hover:text-iudex-primary sm:min-h-0 sm:justify-start"
             >
               ← {backLabel}
             </Link>
@@ -343,7 +344,7 @@ export function ExamRunnerClient({
               type="button"
               disabled={busy}
               onClick={handleStartOrResume}
-              className="cursor-pointer rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50"
+              className="min-h-11 w-full cursor-pointer rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-50 sm:w-auto"
             >
               {busy
                 ? "Preparando test..."
@@ -356,7 +357,7 @@ export function ExamRunnerClient({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-slate-900">
@@ -390,9 +391,9 @@ export function ExamRunnerClient({
               tabIndex={0}
               role="region"
               aria-labelledby="own-attempts-caption"
-              className="mt-4 overflow-x-auto rounded-xl border border-slate-200"
+              className="iudex-table-container mt-4 rounded-xl border border-slate-200"
             >
-              <table className="min-w-[680px] w-full border-collapse text-left text-xs">
+              <table className="iudex-responsive-table w-full border-collapse text-left text-xs">
                 <caption id="own-attempts-caption" className="sr-only">
                   Historial de intentos anteriores en {tituloVisible}
                 </caption>
@@ -438,7 +439,7 @@ export function ExamRunnerClient({
                             )}
                           </span>
                         </th>
-                        <td className="px-3 py-3">
+                        <td data-label="Estado" className="px-3 py-3">
                           {attempt.estado === "completada" ? (
                             <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                               Completado
@@ -453,7 +454,10 @@ export function ExamRunnerClient({
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-3 font-bold text-iudex-primary">
+                        <td
+                          data-label="Nota"
+                          className="px-3 py-3 font-bold text-iudex-primary"
+                        >
                           {attempt.puntuacionOficial !== undefined &&
                           attempt.puntuacionOficial !== null &&
                           attempt.puntuacionMaxima !== undefined &&
@@ -478,22 +482,34 @@ export function ExamRunnerClient({
                             "—"
                           )}
                         </td>
-                        <td className="px-3 py-3 font-semibold text-emerald-700">
+                        <td
+                          data-label="Aciertos"
+                          className="px-3 py-3 font-semibold text-emerald-700"
+                        >
                           {attempt.estado === "completada"
                             ? attempt.aciertos
                             : "—"}
                         </td>
-                        <td className="px-3 py-3 font-semibold text-red-700">
+                        <td
+                          data-label="Fallos"
+                          className="px-3 py-3 font-semibold text-red-700"
+                        >
                           {attempt.estado === "completada"
                             ? attempt.fallos
                             : "—"}
                         </td>
-                        <td className="px-3 py-3 text-slate-600">
+                        <td
+                          data-label="Blancas"
+                          className="px-3 py-3 text-slate-600"
+                        >
                           {attempt.estado === "completada"
                             ? attempt.blancas
                             : "—"}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td
+                          data-actions="true"
+                          className="px-4 py-3 text-right"
+                        >
                           {attempt.estado === "completada" ? (
                             <div className="inline-flex flex-wrap justify-end gap-2">
                               <button
@@ -505,7 +521,7 @@ export function ExamRunnerClient({
                                     "todas",
                                   )
                                 }
-                                className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50"
+                                className="min-h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"
                               >
                                 {isLoading ? "Cargando..." : "Ver revisión"}
                               </button>
@@ -519,7 +535,7 @@ export function ExamRunnerClient({
                                       "falladas",
                                     )
                                   }
-                                  className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                                  className="min-h-9 cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"
                                 >
                                   Falladas ({attempt.fallos})
                                 </button>
@@ -530,7 +546,7 @@ export function ExamRunnerClient({
                               type="button"
                               disabled={busy}
                               onClick={() => void handleStartOrResume()}
-                              className="cursor-pointer rounded-lg bg-iudex-primary px-3 py-1 text-[11px] font-semibold text-white hover:bg-iudex-primary-hover"
+                              className="min-h-9 cursor-pointer rounded-lg bg-iudex-primary px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-iudex-primary-hover sm:min-h-0 sm:py-1"
                             >
                               Continuar
                             </button>
@@ -638,7 +654,7 @@ export function ExamRunnerClient({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:gap-3 sm:px-5 sm:py-3.5">
         <div className="text-xs font-medium text-slate-600">
           Respondidas:{" "}
           <strong className="text-slate-900">
@@ -646,8 +662,8 @@ export function ExamRunnerClient({
           </strong>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <span className="text-[11px] text-slate-500 sm:text-xs">
             {savingQuestionId ? "Guardando..." : "Autoguardado activo"}
           </span>
 
@@ -655,7 +671,7 @@ export function ExamRunnerClient({
             <button
               type="button"
               onClick={() => setConfirmFinalize(true)}
-              className="cursor-pointer rounded-lg bg-iudex-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover"
+              className="min-h-9 cursor-pointer rounded-lg bg-iudex-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-iudex-primary-hover sm:min-h-0"
             >
               Finalizar test
             </button>
@@ -665,14 +681,14 @@ export function ExamRunnerClient({
                 type="button"
                 disabled={busy}
                 onClick={handleFinalize}
-                className="cursor-pointer rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                className="min-h-9 cursor-pointer rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 sm:min-h-0"
               >
                 {busy ? "Corrigiendo..." : "Confirmar entrega"}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmFinalize(false)}
-                className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="min-h-9 cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 sm:min-h-0"
               >
                 Cancelar
               </button>
@@ -692,37 +708,64 @@ export function ExamRunnerClient({
 
       <nav
         aria-label="Navegación de preguntas"
-        className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4"
       >
-        {questions.map((q, idx) => {
-          const isCurrent = idx === currentIndex;
-          const isAnswered =
-            answers[q.id] !== null && answers[q.id] !== undefined;
-          let tone =
-            "border-slate-300 bg-white text-slate-700 hover:bg-slate-50";
-          if (isCurrent) {
-            tone = "border-iudex-primary bg-iudex-primary text-white";
-          } else if (isAnswered) {
-            tone = "border-emerald-300 bg-emerald-50 text-emerald-800";
-          }
-
-          return (
+        {questions.length > 15 ? (
+          <div className="mb-2 flex items-center justify-between gap-2 sm:hidden">
+            <span className="text-xs font-semibold text-slate-700">
+              Pregunta {currentIndex + 1} de {questions.length}
+            </span>
             <button
-              key={q.id}
               type="button"
-              onClick={() => setCurrentIndex(idx)}
-              className={`h-8 w-8 cursor-pointer rounded-lg border text-xs font-semibold transition ${tone}`}
+              aria-expanded={showAllQuestionsMobile}
+              onClick={() => setShowAllQuestionsMobile((v) => !v)}
+              className="min-h-8 cursor-pointer rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-iudex-primary"
             >
-              {q.orden}
+              {showAllQuestionsMobile
+                ? "Ocultar mapa ▴"
+                : `Ver todas (${questions.length}) ▾`}
             </button>
-          );
-        })}
+          </div>
+        ) : null}
+
+        <div
+          className={
+            questions.length > 15 && !showAllQuestionsMobile
+              ? "flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+              : "flex flex-wrap gap-1.5"
+          }
+        >
+          {questions.map((q, idx) => {
+            const isCurrent = idx === currentIndex;
+            const isAnswered =
+              answers[q.id] !== null && answers[q.id] !== undefined;
+            let tone =
+              "border-slate-300 bg-white text-slate-700 hover:bg-slate-50";
+            if (isCurrent) {
+              tone = "border-iudex-primary bg-iudex-primary text-white";
+            } else if (isAnswered) {
+              tone = "border-emerald-300 bg-emerald-50 text-emerald-800";
+            }
+
+            return (
+              <button
+                key={q.id}
+                type="button"
+                aria-current={isCurrent ? "step" : undefined}
+                onClick={() => setCurrentIndex(idx)}
+                className={`h-9 w-9 shrink-0 cursor-pointer rounded-lg border text-xs font-semibold transition sm:h-8 sm:w-8 ${tone}`}
+              >
+                {q.orden}
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {activeQuestion ? (
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex items-start justify-between gap-4">
-            <h2 className="text-base font-semibold leading-relaxed text-slate-900">
+        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
+            <h2 className="text-[15px] font-semibold leading-relaxed text-slate-900 sm:text-base">
               {activeQuestion.orden}. {activeQuestion.enunciado}
             </h2>
             {answers[activeQuestion.id] ? (
@@ -736,7 +779,7 @@ export function ExamRunnerClient({
             ) : null}
           </div>
 
-          <fieldset className="mt-5 space-y-2.5">
+          <fieldset className="mt-4 space-y-2.5 sm:mt-5">
             <legend className="sr-only">
               Opciones para la pregunta {activeQuestion.orden}
             </legend>
@@ -745,7 +788,7 @@ export function ExamRunnerClient({
               return (
                 <label
                   key={opt.id}
-                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm transition ${
+                  className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm transition sm:p-4 ${
                     selected
                       ? "border-iudex-primary bg-iudex-primary/5 font-medium text-slate-900"
                       : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
@@ -758,9 +801,9 @@ export function ExamRunnerClient({
                     onChange={() =>
                       handleSelectOption(activeQuestion.id, opt.id)
                     }
-                    className="mt-0.5 h-4 w-4 accent-iudex-primary"
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-iudex-primary sm:h-4 sm:w-4"
                   />
-                  <span>
+                  <span className="leading-relaxed">
                     <strong className="mr-2">
                       {OPTION_LETTERS[idx] ?? idx + 1})
                     </strong>
@@ -771,12 +814,12 @@ export function ExamRunnerClient({
             })}
           </fieldset>
 
-          <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+          <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <button
               type="button"
               disabled={currentIndex === 0}
               onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-              className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-h-11 flex-1 cursor-pointer rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:flex-initial sm:rounded-lg sm:font-medium"
             >
               ← Anterior
             </button>
@@ -788,7 +831,7 @@ export function ExamRunnerClient({
                   Math.min(questions.length - 1, prev + 1),
                 )
               }
-              className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-h-11 flex-1 cursor-pointer rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 sm:flex-initial sm:rounded-lg sm:font-medium"
             >
               Siguiente →
             </button>
@@ -800,9 +843,28 @@ export function ExamRunnerClient({
 
   if (showSplitScreen) {
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <aside className="lg:col-span-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-6 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+        {/* Mobile & tablet collapsible Supuesto de Hecho for effortless peeking */}
+        <details className="rounded-2xl border border-iudex-primary/30 bg-white shadow-sm lg:hidden">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-bold text-iudex-primary">
+            <span>Supuesto de Hecho · Caso Práctico</span>
+            <span className="rounded-lg bg-iudex-primary/10 px-2.5 py-1 text-xs font-semibold">
+              Abrir / Ocultar ▾
+            </span>
+          </summary>
+          <div className="max-h-[45dvh] overflow-y-auto border-t border-slate-100 px-4 py-4">
+            <h1 className="text-base font-bold text-slate-900">
+              {session.evaluacion.tituloVisible}
+            </h1>
+            <div className="mt-3 space-y-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
+              {session.evaluacion.enunciadoCompartido}
+            </div>
+          </div>
+        </details>
+
+        {/* Desktop persistent sticky split-screen Supuesto de Hecho */}
+        <aside className="hidden lg:col-span-5 lg:block">
+          <div className="sticky top-20 max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               Supuesto de Hecho · Caso Práctico
             </p>

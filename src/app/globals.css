@@ -67,10 +67,28 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
   body {
     background-color: var(--iudex-surface);
     color: var(--iudex-ink);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
   }
 
   :focus-visible {
@@ -370,17 +388,187 @@ dialog:modal {
   overscroll-behavior: contain;
 }
 
-dialog::backdrop {
+dialog:not(.iudex-nav-drawer)::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgb(15 23 42 / 0.55);
   backdrop-filter: blur(2px);
 }
 
-:where([data-theme="dark"]) dialog {
+:where([data-theme="dark"]) dialog:not(.iudex-nav-drawer) {
   background-color: #131c2e;
   color: #f1f5f9;
   border-color: #26334d;
+}
+
+/*
+ * Native <dialog> swipeable mobile navigation drawer (Modern Web Guidance).
+ * Uses CSS scroll-snap for native touch drag/swipe dismissal, 100svh sheet height,
+ * and scroll-driven backdrop opacity with JS fallback for unsupported browsers.
+ */
+.iudex-nav-drawer {
+  --drawer-width: min(21rem, 84dvw, calc(100dvw - 24px));
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  color: #f1f5f9;
+}
+
+.iudex-nav-drawer::backdrop {
+  background: #020617;
+  opacity: calc(var(--drawer-backdrop) * 0.65);
+}
+
+.iudex-nav-drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.iudex-nav-drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .iudex-nav-drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.iudex-nav-drawer-scroller::after {
+  content: "";
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.iudex-nav-drawer-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  background: var(--color-iudex-sidebar);
+  color: #f1f5f9;
+  border-inline-end: 1px solid #1e293b;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-align: start;
+}
+
+@supports (animation-timeline: scroll()) {
+  .iudex-nav-drawer {
+    timeline-scope: --iudex-drawer-fade;
+    animation: fade-iudex-drawer-backdrop linear both;
+    animation-timeline: --iudex-drawer-fade;
+  }
+
+  .iudex-nav-drawer-scroller {
+    scroll-timeline: --iudex-drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-iudex-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 1;
+    }
+    100% {
+      --drawer-backdrop: 0;
+    }
+  }
+}
+
+/*
+ * Container-query responsive stacked tables (Modern Web Guidance).
+ * Keeps a single semantic <table> while transforming rows into readable cards
+ * when the table container is narrower than 640px.
+ */
+.iudex-table-container {
+  container-type: inline-size;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+@container (width < 640px) {
+  .iudex-responsive-table,
+  .iudex-responsive-table tbody,
+  .iudex-responsive-table tr,
+  .iudex-responsive-table th,
+  .iudex-responsive-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .iudex-responsive-table thead {
+    display: none;
+  }
+
+  .iudex-responsive-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .iudex-responsive-table tr {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.875rem;
+    padding: 0.875rem;
+    background-color: #ffffff;
+  }
+
+  :where([data-theme="dark"]) .iudex-responsive-table tr {
+    border-color: #1e293b;
+    background-color: #111827;
+  }
+
+  .iudex-responsive-table td,
+  .iudex-responsive-table th {
+    padding: 0.35rem 0;
+    text-align: left;
+    border: 0;
+  }
+
+  .iudex-responsive-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 0.2rem;
+  }
+
+  :where([data-theme="dark"]) .iudex-responsive-table td[data-label]::before {
+    color: #94a3b8;
+  }
+
+  .iudex-responsive-table td[data-actions="true"] {
+    margin-top: 0.45rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  :where([data-theme="dark"]) .iudex-responsive-table td[data-actions="true"] {
+    border-top-color: #1e293b;
+  }
 }
 
 /*
@@ -487,7 +675,7 @@ dialog::backdrop {
 .announcement-prose img {
   display: block;
   max-width: 100%;
-  max-height: 480px;
+  max-height: min(480px, 65dvh);
   width: auto;
   height: auto;
   margin: 0.75rem 0;

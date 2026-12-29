@@ -5,7 +5,6 @@ import { listTeacherPdfRequests } from "@/lib/pdf/watermark-engine";
 
 export default async function ProfesorSolicitudesPdfPage() {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") return null;
 
   const solicitudes = await listTeacherPdfRequests(getDb(), {
     perfilId: guard.perfil.id,

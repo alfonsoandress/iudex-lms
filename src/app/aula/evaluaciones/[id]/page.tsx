@@ -23,9 +23,6 @@ export default async function AulaEvaluacionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const { id } = await params;
   const db = getDb();

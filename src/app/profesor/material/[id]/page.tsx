@@ -13,7 +13,6 @@ export default async function ProfesorMaterialPreviewPage({
   params: Promise<{ id: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") return null;
 
   const { id } = await params;
   const [row] = await getDb()

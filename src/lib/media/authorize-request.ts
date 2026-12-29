@@ -4,7 +4,6 @@ import type { ActorContext } from "@/db/repositories/types";
 import { getDb } from "@/db/singleton";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/cookies";
 import { verifyActiveSession } from "@/lib/auth/session-service";
-import { classifyDeviceFromHeaders } from "@/lib/security/device-guard";
 
 export type AuthorizedMediaContext =
   | {
@@ -19,8 +18,8 @@ export type AuthorizedMediaContext =
     };
 
 /**
- * Shared guard for protected media API routes: enforces Desktop-Only policy,
- * active ephemeral session, and RGPD consent before touching storage paths.
+ * Shared guard for protected media API routes: enforces active ephemeral
+ * session and RGPD consent before touching storage paths.
  */
 export async function authorizeMediaApiRequest(): Promise<AuthorizedMediaContext> {
   const headerStore = await headers();
@@ -29,22 +28,6 @@ export async function authorizeMediaApiRequest(): Promise<AuthorizedMediaContext
     headerStore.get("cf-connecting-ip")?.trim() ||
     headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown";
-
-  const device = classifyDeviceFromHeaders({
-    userAgent: rawUserAgent,
-    secChUaMobile: headerStore.get("sec-ch-ua-mobile"),
-    secChUaPlatform: headerStore.get("sec-ch-ua-platform"),
-  });
-
-  if (!device.allowed) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "desktop_only" },
-        { status: 403, headers: { "Cache-Control": "no-store" } },
-      ),
-    };
-  }
 
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;

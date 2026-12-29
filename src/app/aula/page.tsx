@@ -15,9 +15,6 @@ export default async function AulaHomePage({
   searchParams: Promise<{ bloque?: string; tema?: string; subtema?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const sp = await searchParams;
 
@@ -124,17 +121,17 @@ export default async function AulaHomePage({
   );
 
   return (
-    <main className="space-y-10">
+    <main className="space-y-7 sm:space-y-10">
       <section
         id="inicio"
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="lg:max-w-xl">
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               Aula Virtual · Administración de Justicia
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-iudex-primary sm:text-3xl">
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-iudex-primary sm:text-3xl">
               Bienvenido/a, {guard.perfil.nombre}
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
@@ -143,8 +140,8 @@ export default async function AulaHomePage({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:shrink-0">
+            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center sm:px-4">
               <p className="text-[11px] font-medium text-slate-500">
                 Archivos visibles
               </p>
@@ -152,7 +149,7 @@ export default async function AulaHomePage({
                 {totalVisibleFiles}
               </p>
             </div>
-            <div className="rounded-xl bg-slate-50 px-4 py-2.5 text-center">
+            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center sm:px-4">
               <p className="text-[11px] font-medium text-slate-500">
                 Eventos calendario
               </p>
@@ -160,7 +157,7 @@ export default async function AulaHomePage({
             </div>
             <Link
               href="/aula/tarjetas"
-              className="flex flex-col justify-center rounded-xl border border-iudex-primary bg-iudex-primary px-4 py-2.5 text-center text-white shadow-xs transition hover:bg-iudex-primary-hover"
+              className="flex min-h-12 flex-col justify-center rounded-xl border border-iudex-primary bg-iudex-primary px-3.5 py-2.5 text-center text-white shadow-xs transition hover:bg-iudex-primary-hover sm:px-4"
             >
               <p className="text-[11px] font-semibold text-white/90">
                 Tarjetas dinámicas
@@ -171,7 +168,7 @@ export default async function AulaHomePage({
             </Link>
             <Link
               href="/aula/fallos"
-              className="flex flex-col justify-center rounded-xl border border-iudex-primary/20 bg-iudex-primary/5 px-4 py-2.5 text-center transition hover:bg-iudex-primary/10"
+              className="flex min-h-12 flex-col justify-center rounded-xl border border-iudex-primary/20 bg-iudex-primary/5 px-3.5 py-2.5 text-center transition hover:bg-iudex-primary/10 sm:px-4"
             >
               <p className="text-[11px] font-semibold text-iudex-primary">
                 Cuaderno de fallos

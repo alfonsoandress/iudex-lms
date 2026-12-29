@@ -15,7 +15,6 @@ export default async function ProfesorHomePage({
   searchParams: Promise<{ bloque?: string; tema?: string; subtema?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "profesor" });
-  if (guard.status === "blocked_device") return null;
 
   const sp = await searchParams;
 
@@ -45,17 +44,17 @@ export default async function ProfesorHomePage({
   }));
 
   return (
-    <main className="space-y-10">
+    <main className="space-y-7 sm:space-y-10">
       <section
         id="inicio"
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="text-xs font-semibold tracking-wider text-iudex-accent uppercase">
               Torre de Control Docente
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-iudex-primary sm:text-3xl">
+            <h1 className="mt-1 text-xl font-bold text-iudex-primary sm:text-3xl">
               Bienvenido, {guard.perfil.nombre}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
@@ -64,10 +63,10 @@ export default async function ProfesorHomePage({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto sm:grid-cols-4 sm:gap-3">
             <Link
               href="/profesor/alumnos"
-              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
+              className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center transition hover:bg-slate-100 sm:px-4"
             >
               <p className="text-[11px] font-medium text-slate-500">Alumnos</p>
               <p className="text-lg font-bold text-slate-900">
@@ -77,7 +76,7 @@ export default async function ProfesorHomePage({
             </Link>
             <Link
               href="/profesor/resultados"
-              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
+              className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center transition hover:bg-slate-100 sm:px-4"
             >
               <p className="text-[11px] font-medium text-slate-500">
                 Resultados
@@ -93,7 +92,7 @@ export default async function ProfesorHomePage({
             </Link>
             <Link
               href="/profesor/solicitudes-pdf"
-              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
+              className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center transition hover:bg-slate-100 sm:px-4"
             >
               <p className="text-[11px] font-medium text-slate-500">
                 Copias PDF
@@ -105,7 +104,7 @@ export default async function ProfesorHomePage({
             </Link>
             <Link
               href="/profesor/tutoria"
-              className="rounded-xl bg-slate-50 px-4 py-2.5 text-center transition hover:bg-slate-100"
+              className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-center transition hover:bg-slate-100 sm:px-4"
             >
               <p className="text-[11px] font-medium text-slate-500">Tutoría</p>
               <p className="text-lg font-bold text-iudex-primary">

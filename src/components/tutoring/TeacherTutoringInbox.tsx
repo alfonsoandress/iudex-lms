@@ -41,6 +41,7 @@ export function TeacherTutoringInbox({
   const [selectedAlumnoId, setSelectedAlumnoId] = useState<string | null>(
     initialConversations[0]?.alumnoId ?? null,
   );
+  const [mobileView, setMobileView] = useState<"list" | "thread">("list");
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -152,8 +153,12 @@ export function TeacherTutoringInbox({
     conversations.find((c) => c.alumnoId === selectedAlumnoId) ?? null;
 
   return (
-    <div className="grid h-[calc(100vh-11rem)] grid-cols-12 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <aside className="col-span-4 flex flex-col border-r border-slate-200">
+    <div className="flex h-[calc(100dvh-15.5rem)] min-h-[430px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid md:h-[calc(100dvh-12rem)] md:min-h-[520px] md:grid-cols-12">
+      <aside
+        className={`${
+          mobileView === "thread" ? "hidden md:flex" : "flex"
+        } min-h-0 flex-1 flex-col md:col-span-4 md:border-r md:border-slate-200`}
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <h2 className="text-sm font-bold text-slate-900">
             Alumnos ({conversations.length})
@@ -179,8 +184,11 @@ export function TeacherTutoringInbox({
               <li key={conv.alumnoId}>
                 <button
                   type="button"
-                  onClick={() => setSelectedAlumnoId(conv.alumnoId)}
-                  className={`flex w-full cursor-pointer items-start justify-between gap-2 px-4 py-3 text-left transition ${
+                  onClick={() => {
+                    setSelectedAlumnoId(conv.alumnoId);
+                    setMobileView("thread");
+                  }}
+                  className={`flex min-h-14 w-full cursor-pointer items-start justify-between gap-2 px-4 py-3 text-left transition ${
                     active ? "bg-iudex-primary/10" : "hover:bg-slate-50"
                   }`}
                 >
@@ -205,21 +213,34 @@ export function TeacherTutoringInbox({
         </ul>
       </aside>
 
-      <section className="col-span-8 flex flex-col">
+      <section
+        className={`${
+          mobileView === "list" ? "hidden md:flex" : "flex"
+        } min-h-0 flex-1 flex-col md:col-span-8`}
+      >
         {selectedStudent ? (
           <>
-            <header className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  {selectedStudent.nombre}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {selectedStudent.email}
-                </p>
+            <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5 sm:py-3.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setMobileView("list")}
+                  className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:hidden"
+                >
+                  ← Alumnos
+                </button>
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-bold text-slate-900">
+                    {selectedStudent.nombre}
+                  </h3>
+                  <p className="truncate text-xs text-slate-500">
+                    {selectedStudent.email}
+                  </p>
+                </div>
               </div>
             </header>
 
-            <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-5">
+            <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3.5 sm:p-5">
               {messages.length === 0 ? (
                 <p className="py-10 text-center text-xs text-slate-500">
                   No hay mensajes en este hilo todavía.
@@ -233,7 +254,7 @@ export function TeacherTutoringInbox({
                       className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}
                     >
                       <div
-                        className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
+                        className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs sm:max-w-[75%] sm:px-4 ${
                           isMine
                             ? "bg-iudex-primary text-white"
                             : "border border-slate-200 bg-white text-slate-800"
@@ -257,9 +278,9 @@ export function TeacherTutoringInbox({
 
             <form
               onSubmit={handleSend}
-              className="border-t border-slate-200 bg-white p-4"
+              className="border-t border-slate-200 bg-white p-3 sm:p-4"
             >
-              <div className="flex gap-2">
+              <div className="flex items-end gap-2">
                 <textarea
                   rows={2}
                   value={draft}
@@ -271,12 +292,12 @@ export function TeacherTutoringInbox({
                     }
                   }}
                   placeholder={`Responder a ${selectedStudent.nombre}...`}
-                  className="flex-1 resize-none rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary"
+                  className="flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-iudex-primary sm:px-3.5"
                 />
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="cursor-pointer self-end rounded-xl bg-iudex-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-40"
+                  className="min-h-11 shrink-0 cursor-pointer self-end rounded-xl bg-iudex-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-iudex-primary-hover disabled:opacity-40 sm:px-5"
                 >
                   Enviar
                 </button>
@@ -284,7 +305,7 @@ export function TeacherTutoringInbox({
             </form>
           </>
         ) : (
-          <div className="flex flex-1 items-center justify-center text-sm text-slate-500">
+          <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-500">
             Selecciona un alumno para ver su hilo de tutoría.
           </div>
         )}

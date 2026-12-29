@@ -74,7 +74,7 @@ const PILLARS = [
   {
     title: "Temarios y Videoclases",
     description:
-      "Material propio actualizado a cada reforma legal, esquemas claros y explicaciones en vídeo accesibles desde tu escritorio.",
+      "Material propio actualizado a cada reforma legal, esquemas claros y explicaciones en vídeo accesibles desde ordenador, tablet o móvil.",
     icon: "folder",
   },
   {
@@ -164,16 +164,18 @@ export default function LandingPage() {
     getPublicEnv();
 
   return (
-    <div className="flex min-h-screen flex-col bg-iudex-surface text-slate-900">
+    <div className="flex min-h-dvh flex-col bg-iudex-surface text-slate-900">
       {/* Header institucional unificado con MoodleTopShell */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-iudex-sidebar text-slate-100 shadow-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5">
+      <header className="sticky top-0 z-30 border-b border-slate-800 bg-iudex-sidebar pt-[env(safe-area-inset-top,0px)] text-slate-100 shadow-sm">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:py-3">
+          <div className="flex min-w-0 items-center gap-6">
+            <Link href="/" className="flex min-w-0 items-center gap-2.5">
               <BrandLogo size="md" />
-              <div className="leading-tight">
-                <p className="text-sm font-bold text-white">IUDEX Academia</p>
-                <p className="text-[11px] text-iudex-accent">
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-sm font-bold text-white">
+                  IUDEX Academia
+                </p>
+                <p className="truncate text-[11px] text-iudex-accent">
                   Oposiciones de Justicia
                 </p>
               </div>
@@ -195,17 +197,33 @@ export default function LandingPage() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
             <ThemeToggle />
 
             <a
               href="/api/auth/google/start"
-              className="inline-flex h-8 items-center justify-center rounded-lg bg-iudex-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-iudex-primary-hover sm:text-sm"
+              className="inline-flex min-h-9 items-center justify-center rounded-lg bg-iudex-primary px-3.5 text-xs font-semibold text-white transition-colors hover:bg-iudex-primary-hover sm:h-8 sm:px-4 sm:text-sm"
             >
               Acceder al Aula
             </a>
           </div>
         </div>
+
+        {/* Mobile section quick links */}
+        <nav
+          aria-label="Secciones de la página"
+          className="flex items-center gap-1 overflow-x-auto border-t border-slate-800/80 px-4 py-1.5 md:hidden"
+        >
+          {LANDING_NAV.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
       </header>
 
       <main className="flex-1">
@@ -245,8 +263,8 @@ export default function LandingPage() {
               </div>
 
               <p className="text-xs text-slate-500">
-                Acceso cerrado exclusivo para alumnos matriculados (optimizado
-                para ordenador de escritorio).
+                Acceso cerrado exclusivo para alumnos matriculados desde
+                ordenador, tablet o móvil.
               </p>
             </div>
 

@@ -24,9 +24,6 @@ function evaluationTypeBadge(tipo: TipoEvaluacion): string {
 
 export default async function AulaEvaluacionesPage() {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") {
-    return null;
-  }
 
   const evaluaciones = await listAuthorizedEvaluations(getDb(), {
     perfilId: guard.perfil.id,

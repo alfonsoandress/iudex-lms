@@ -16,7 +16,6 @@ export default async function AulaTarjetaDeckPage({
   searchParams: Promise<{ sesion?: string; apartado?: string }>;
 }) {
   const guard = await requirePortalSession({ requiredRole: "alumno" });
-  if (guard.status === "blocked_device") return null;
 
   const { mazoId } = await params;
   const sp = await searchParams;
