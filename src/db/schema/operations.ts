@@ -36,6 +36,11 @@ export const canalNotificacionEnum = pgEnum("canal_notificacion", [
   "telegram_profesor",
 ]);
 
+export const tipoArchivoAvisoEnum = pgEnum("tipo_archivo_aviso", [
+  "imagen_inline",
+  "adjunto",
+]);
+
 export const solicitudesCopiaPdf = pgTable(
   "solicitudes_copia_pdf",
   {
@@ -191,5 +196,45 @@ export const eventosCalendario = pgTable(
   },
   (table) => [
     index("eventos_calendario_fecha_inicio_idx").on(table.fechaInicio),
+  ],
+);
+
+export const avisosTablon = pgTable(
+  "avisos_tablon",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    titulo: text("titulo").notNull(),
+    contenidoHtml: text("contenido_html").notNull(),
+    autorId: uuid("autor_id")
+      .notNull()
+      .references(() => perfiles.id, { onDelete: "cascade" }),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp("actualizado_en", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("avisos_tablon_creado_en_idx").on(table.creadoEn)],
+);
+
+export const archivosAviso = pgTable(
+  "archivos_aviso",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    avisoId: uuid("aviso_id").references(() => avisosTablon.id, {
+      onDelete: "cascade",
+    }),
+    subidoPor: uuid("subido_por")
+      .notNull()
+      .references(() => perfiles.id, { onDelete: "cascade" }),
+    tipoUso: tipoArchivoAvisoEnum("tipo_uso").notNull(),
+    nombreOriginal: text("nombre_original").notNull(),
+    mimeType: text("mime_type").notNull(),
+    tamanoBytes: integer("tamano_bytes").notNull(),
+    claveAlmacenamiento: text("clave_almacenamiento").notNull(),
+    creadoEn: timestamp("creado_en", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("archivos_aviso_aviso_idx").on(table.avisoId),
+    index("archivos_aviso_subido_por_idx").on(table.subidoPor, table.creadoEn),
   ],
 );

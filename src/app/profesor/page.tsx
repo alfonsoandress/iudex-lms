@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { AnnouncementsBoardClient } from "@/components/announcements/AnnouncementsBoardClient";
 import { CalendarBoardClient } from "@/components/calendar/CalendarBoardClient";
 import { FinderFileExplorer } from "@/components/explorer/FinderFileExplorer";
 import { getDb } from "@/db/singleton";
 import { getTeacherAnalyticsOverview } from "@/lib/admin/analytics-service";
 import { getTeacherFileExplorerTree } from "@/lib/admin/explorer-service";
+import { listAnnouncements } from "@/lib/announcements/announcements-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import { listCalendarEvents } from "@/lib/calendar/events-service";
 
@@ -25,11 +27,22 @@ export default async function ProfesorHomePage({
   };
 
   const db = getDb();
-  const [stats, tree, events] = await Promise.all([
+  const [stats, tree, events, announcements] = await Promise.all([
     getTeacherAnalyticsOverview(db, actor),
     getTeacherFileExplorerTree(db, actor),
     listCalendarEvents(db, actor),
+    listAnnouncements(db, actor),
   ]);
+
+  const serializedAnnouncements = announcements.map((a) => ({
+    ...a,
+    creadoEn: a.creadoEn.toISOString(),
+    actualizadoEn: a.actualizadoEn.toISOString(),
+    adjuntos: a.adjuntos.map((f) => ({
+      ...f,
+      creadoEn: f.creadoEn.toISOString(),
+    })),
+  }));
 
   return (
     <main className="space-y-10">
@@ -102,6 +115,15 @@ export default async function ProfesorHomePage({
             </Link>
           </div>
         </div>
+      </section>
+
+      <section id="avisos" className="scroll-mt-24">
+        <AnnouncementsBoardClient
+          canManage={true}
+          mode="embedded"
+          fullHistoryHref="/profesor/avisos"
+          initialAnnouncements={serializedAnnouncements}
+        />
       </section>
 
       <section id="archivos" className="scroll-mt-24 space-y-3">

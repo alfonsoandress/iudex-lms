@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { AnnouncementsBoardClient } from "@/components/announcements/AnnouncementsBoardClient";
 import { CalendarBoardClient } from "@/components/calendar/CalendarBoardClient";
 import { FinderFileExplorer } from "@/components/explorer/FinderFileExplorer";
 import { getDb } from "@/db/singleton";
 import type { ExplorerBloqueNode } from "@/lib/admin/explorer-service";
+import { listAnnouncements } from "@/lib/announcements/announcements-service";
 import { getAuthorizedNavigationTree } from "@/lib/aula/navigation-service";
 import { requirePortalSession } from "@/lib/auth/route-guard";
 import { listCalendarEvents } from "@/lib/calendar/events-service";
@@ -27,10 +29,21 @@ export default async function AulaHomePage({
   };
 
   const db = getDb();
-  const [navBloques, events] = await Promise.all([
+  const [navBloques, events, announcements] = await Promise.all([
     getAuthorizedNavigationTree(db, actor),
     listCalendarEvents(db, actor),
+    listAnnouncements(db, actor),
   ]);
+
+  const serializedAnnouncements = announcements.map((a) => ({
+    ...a,
+    creadoEn: a.creadoEn.toISOString(),
+    actualizadoEn: a.actualizadoEn.toISOString(),
+    adjuntos: a.adjuntos.map((f) => ({
+      ...f,
+      creadoEn: f.creadoEn.toISOString(),
+    })),
+  }));
 
   const studentTree: ExplorerBloqueNode[] = navBloques.map((b) => ({
     id: b.id,
@@ -169,6 +182,15 @@ export default async function AulaHomePage({
             </Link>
           </div>
         </div>
+      </section>
+
+      <section id="avisos" className="scroll-mt-24">
+        <AnnouncementsBoardClient
+          canManage={false}
+          mode="embedded"
+          fullHistoryHref="/aula/avisos"
+          initialAnnouncements={serializedAnnouncements}
+        />
       </section>
 
       <section id="archivos" className="scroll-mt-24 space-y-3">
