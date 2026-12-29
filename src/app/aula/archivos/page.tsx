@@ -50,15 +50,33 @@ export default async function AulaArchivosPage() {
             })),
           ...s.mazosTarjetas
             .filter((m) => m.estadoAcceso === "disponible")
-            .map((m) => ({
-              id: m.id,
-              tipo: "tarjetas" as const,
-              tituloVisible: m.tituloVisible,
-              nombreDescarga: m.tituloVisible,
-              visible: true,
-              estadoVisibilidad: "publicado" as const,
-              totalPreguntas: m.totalTarjetas,
-            })),
+            .flatMap((m) => [
+              ...m.apartados.map((ap) => {
+                const titulo = `Tarjetas - Apartado ${ap.numero}. ${ap.titulo}`;
+                return {
+                  id: `${m.id}:ap:${ap.numero}`,
+                  mazoId: m.id,
+                  apartadoNumero: ap.numero,
+                  tipo: "tarjetas" as const,
+                  tituloVisible: titulo,
+                  nombreDescarga: titulo,
+                  visible: true,
+                  estadoVisibilidad: "publicado" as const,
+                  totalPreguntas: ap.totalTarjetas,
+                };
+              }),
+              {
+                id: `${m.id}:full`,
+                mazoId: m.id,
+                apartadoNumero: null,
+                tipo: "tarjetas" as const,
+                tituloVisible: "Tarjetas - Tema Completo",
+                nombreDescarga: `${m.tituloVisible} - Tema Completo`,
+                visible: true,
+                estadoVisibilidad: "publicado" as const,
+                totalPreguntas: m.totalTarjetas,
+              },
+            ]),
         ],
       })),
     })),

@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import {
+  FlashcardStudyClient,
+  type FlashcardStudyClientProps,
+  type SerializedDeckHistoryItem,
+  type SerializedSessionState,
+} from "@/components/flashcards/FlashcardStudyClient";
 import type { SerializedTeacherFlashcardSession } from "@/components/profesor/TeacherFlashcardsAnalyticsClient";
+
+export type TeacherFlashcardTab = "sesiones" | "hacer" | "preguntas";
 
 export interface SerializedTeacherCardAnalytics {
   tarjetaId: string;
@@ -35,6 +43,10 @@ export interface SerializedTeacherCardAnalytics {
 }
 
 export interface TeacherFlashcardDeckDetailClientProps {
+  initialTab?: TeacherFlashcardTab;
+  fixedApartadoNumero: number | null;
+  fixedApartadoTitulo: string | null;
+  fixedTotalTarjetas: number;
   mazo: {
     id: string;
     tituloVisible: string;
@@ -56,6 +68,10 @@ export interface TeacherFlashcardDeckDetailClientProps {
   };
   sesiones: SerializedTeacherFlashcardSession[];
   tarjetasAnalisis: SerializedTeacherCardAnalytics[];
+  teacherDeck: FlashcardStudyClientProps["deck"];
+  teacherActiveSessionId: string | null;
+  teacherHistory: SerializedDeckHistoryItem[];
+  teacherInitialSession: SerializedSessionState | null;
 }
 
 function formatDateTime(iso: string): string {
@@ -69,13 +85,23 @@ function formatDateTime(iso: string): string {
 }
 
 export function TeacherFlashcardDeckDetailClient({
+  initialTab = "sesiones",
+  fixedApartadoNumero,
+  fixedApartadoTitulo,
+  fixedTotalTarjetas,
   mazo,
   resumen,
   sesiones,
   tarjetasAnalisis,
+  teacherDeck,
+  teacherActiveSessionId,
+  teacherHistory,
+  teacherInitialSession,
 }: TeacherFlashcardDeckDetailClientProps) {
-  const [tab, setTab] = useState<"sesiones" | "preguntas">("sesiones");
-  const [apartadoFilter, setApartadoFilter] = useState<number | "all">("all");
+  const [tab, setTab] = useState<TeacherFlashcardTab>(initialTab);
+  const [apartadoFilter, setApartadoFilter] = useState<number | "all">(
+    fixedApartadoNumero ?? "all",
+  );
   const [cardSort, setCardSort] = useState<"orden" | "fallos" | "pistas">(
     "fallos",
   );
@@ -207,7 +233,7 @@ export function TeacherFlashcardDeckDetailClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
-          aria-label="Secciones de analítica del mazo"
+          aria-label="Secciones de analítica y práctica docente del mazo"
           className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1"
         >
           <button
@@ -226,6 +252,19 @@ export function TeacherFlashcardDeckDetailClient({
           <button
             type="button"
             role="tab"
+            aria-selected={tab === "hacer"}
+            onClick={() => setTab("hacer")}
+            className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              tab === "hacer"
+                ? "bg-iudex-primary text-white"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Hacer tarjetas
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === "preguntas"}
             onClick={() => setTab("preguntas")}
             className={`cursor-pointer rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
@@ -234,7 +273,7 @@ export function TeacherFlashcardDeckDetailClient({
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Banco y fallos por pregunta ({tarjetasAnalisis.length})
+            Banco y fallos por pregunta ({visibleCards.length})
           </button>
         </div>
 
@@ -273,6 +312,21 @@ export function TeacherFlashcardDeckDetailClient({
           </div>
         ) : null}
       </div>
+
+      {tab === "hacer" ? (
+        <FlashcardStudyClient
+          deck={teacherDeck}
+          fixedApartadoNumero={fixedApartadoNumero}
+          fixedApartadoTitulo={fixedApartadoTitulo}
+          fixedTotalTarjetas={fixedTotalTarjetas}
+          initialActiveSessionId={teacherActiveSessionId}
+          initialHistory={teacherHistory}
+          initialSession={teacherInitialSession}
+          backToAllHref="/profesor/tarjetas"
+          backToAllLabel="Volver a Tarjetas dinámicas"
+          teacherPracticeNotice
+        />
+      ) : null}
 
       {tab === "sesiones" ? (
         <section className="space-y-4">

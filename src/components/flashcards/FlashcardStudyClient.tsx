@@ -99,9 +99,15 @@ export interface FlashcardStudyClientProps {
     totalTarjetas: number;
     apartados: SerializedApartadoOption[];
   };
+  fixedApartadoNumero: number | null;
+  fixedApartadoTitulo?: string | null;
+  fixedTotalTarjetas?: number;
   initialActiveSessionId: string | null;
   initialHistory: SerializedDeckHistoryItem[];
   initialSession: SerializedSessionState | null;
+  backToAllHref?: string;
+  backToAllLabel?: string;
+  teacherPracticeNotice?: boolean;
 }
 
 function formatDateTime(iso: string): string {
@@ -174,11 +180,16 @@ function statusBadge(
 
 export function FlashcardStudyClient({
   deck,
+  fixedApartadoNumero,
+  fixedApartadoTitulo = null,
+  fixedTotalTarjetas,
   initialActiveSessionId,
   initialHistory,
   initialSession,
+  backToAllHref = "/aula/tarjetas",
+  backToAllLabel = "Ver todos los temas",
+  teacherPracticeNotice = false,
 }: FlashcardStudyClientProps) {
-  const [selectedApartado, setSelectedApartado] = useState<number | null>(null);
   const [ordenAleatorio, setOrdenAleatorio] = useState(false);
   const [session, setSession] = useState<SerializedSessionState | null>(
     initialSession,
@@ -229,12 +240,17 @@ export function FlashcardStudyClient({
         sesionActivaId: string | null;
         historialSesiones: SerializedDeckHistoryItem[];
       };
-      setActiveSessionId(data.sesionActivaId);
-      setHistory(data.historialSesiones);
+      const scopedHistory = data.historialSesiones.filter(
+        (h) => h.apartadoNumero === fixedApartadoNumero,
+      );
+      const scopedActive =
+        scopedHistory.find((h) => h.estado === "en_progreso")?.sesionId ?? null;
+      setActiveSessionId(scopedActive);
+      setHistory(scopedHistory);
     } catch {
       // Ignore silent refresh error
     }
-  }, [deck.id]);
+  }, [deck.id, fixedApartadoNumero]);
 
   const handleStartSession = useCallback(async () => {
     setStarting(true);
@@ -244,7 +260,7 @@ export function FlashcardStudyClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          apartadoNumero: selectedApartado,
+          apartadoNumero: fixedApartadoNumero,
           ordenAleatorio,
         }),
       });
@@ -268,7 +284,7 @@ export function FlashcardStudyClient({
     } finally {
       setStarting(false);
     }
-  }, [deck.id, ordenAleatorio, selectedApartado]);
+  }, [deck.id, fixedApartadoNumero, ordenAleatorio]);
 
   const handleResumeSession = useCallback(async (sesionId: string) => {
     setStarting(true);
@@ -497,12 +513,23 @@ export function FlashcardStudyClient({
   ]);
 
   const selectedCount = useMemo(() => {
-    if (selectedApartado === null) return deck.totalTarjetas;
+    if (typeof fixedTotalTarjetas === "number") return fixedTotalTarjetas;
+    if (fixedApartadoNumero === null) return deck.totalTarjetas;
     return (
-      deck.apartados.find((a) => a.numero === selectedApartado)
+      deck.apartados.find((a) => a.numero === fixedApartadoNumero)
         ?.totalTarjetas ?? 0
     );
-  }, [deck.apartados, deck.totalTarjetas, selectedApartado]);
+  }, [
+    deck.apartados,
+    deck.totalTarjetas,
+    fixedApartadoNumero,
+    fixedTotalTarjetas,
+  ]);
+
+  const fixedScopeHeading =
+    fixedApartadoNumero !== null
+      ? `Apartado ${fixedApartadoNumero}${fixedApartadoTitulo ? `. ${fixedApartadoTitulo}` : ""}`
+      : `Tema completo (${deck.temaTitulo})`;
 
   // =========================================================================
   // VIEW 1: ACTIVE STUDY SESSION (CARD PLAYER / ROUND PROMPT / SUMMARY)
@@ -980,13 +1007,13 @@ export function FlashcardStudyClient({
                 onClick={handleBackToSelector}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-iudex-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-iudex-primary-hover"
               >
-                Elegir otro apartado o repetir
+                Repetir esta sesión
               </button>
               <Link
-                href="/aula/tarjetas"
+                href={backToAllHref}
                 className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               >
-                Ver todos los temas
+                {backToAllLabel}
               </Link>
             </div>
           </section>
@@ -996,16 +1023,26 @@ export function FlashcardStudyClient({
   }
 
   // =========================================================================
-  // VIEW 2: DECK LOBBY (SCOPE SELECTOR: TEMA COMPLETO OR APARTADO CONCRETO)
+  // VIEW 2: DECK LOBBY (DIRECT START FOR THE SELECTED APARTADO OR FULL TOPIC)
   // =========================================================================
   return (
     <div className="space-y-8">
+      {teacherPracticeNotice ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 px-5 py-3.5 text-xs text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <strong className="font-bold">Modo práctica docente:</strong> puedes
+          realizar estas tarjetas con las mismas mecánicas que el alumnado
+          (pistas, teclado y rondas de fallos). Tus sesiones se guardan en tu
+          historial personal y <strong>no alteran</strong> las estadísticas ni
+          los resultados de tus alumnos.
+        </div>
+      ) : null}
+
       {/* Resume active session banner */}
       {activeSessionId ? (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-sky-200 bg-sky-50/80 px-5 py-4 dark:border-sky-800/60 dark:bg-sky-950/40">
           <div>
             <p className="text-sm font-bold text-sky-950 dark:text-sky-100">
-              Tienes una sesión en curso en este tema
+              Tienes una sesión en curso en {fixedScopeHeading}
             </p>
             <p className="text-xs text-sky-800 dark:text-sky-300">
               Puedes retomarla exactamente donde la dejaste sin perder tu
@@ -1032,16 +1069,21 @@ export function FlashcardStudyClient({
         </div>
       ) : null}
 
-      {/* Scope Selection Card */}
+      {/* Session Start Card (no internal apartado picker) */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              1. Elige qué contenido estudiar
+            <p className="text-xs font-bold tracking-wider text-iudex-primary uppercase">
+              {fixedApartadoNumero !== null
+                ? "Apartado seleccionado"
+                : "Mazo completo del tema"}
+            </p>
+            <h2 className="mt-1 text-lg font-bold text-slate-900">
+              {fixedScopeHeading}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Mismo banco de preguntas y misma división de apartados que el PDF
-              de Preguntas y Respuestas del tema.
+              {selectedCount} tarjetas en este bloque · Mismo banco de preguntas
+              que el documento PDF de Preguntas y Respuestas.
             </p>
           </div>
 
@@ -1056,68 +1098,12 @@ export function FlashcardStudyClient({
           </label>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {/* Full topic option */}
-          <button
-            type="button"
-            onClick={() => setSelectedApartado(null)}
-            aria-pressed={selectedApartado === null}
-            className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition md:col-span-2 ${
-              selectedApartado === null
-                ? "border-iudex-primary bg-iudex-primary/5 shadow-xs"
-                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-            }`}
-          >
-            <div>
-              <p className="text-sm font-bold text-slate-900">
-                Tema completo ({deck.temaTitulo})
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Incluye los {deck.apartados.length} apartados del tema en una
-                única sesión por rondas.
-              </p>
-            </div>
-            <span className="shrink-0 rounded-xl bg-iudex-primary px-3 py-1 text-xs font-bold text-white">
-              {deck.totalTarjetas} tarjetas
-            </span>
-          </button>
-
-          {/* Per-apartado options */}
-          {deck.apartados.map((ap) => {
-            const isSelected = selectedApartado === ap.numero;
-            return (
-              <button
-                key={ap.numero}
-                type="button"
-                onClick={() => setSelectedApartado(ap.numero)}
-                aria-pressed={isSelected}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 p-4 text-left transition ${
-                  isSelected
-                    ? "border-iudex-primary bg-iudex-primary/5 shadow-xs"
-                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                }`}
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-iudex-primary">
-                    Apartado {ap.numero}
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-slate-900">
-                    {ap.titulo}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
-                  {ap.totalTarjetas}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
           <div className="text-xs text-slate-500">
-            Atajos durante el estudio: <strong className="text-slate-700">P</strong>{" "}
-            pista · <strong className="text-slate-700">Espacio / ↓</strong> girar
-            · <strong className="text-slate-700">←</strong> fallada ·{" "}
+            Atajos durante el estudio:{" "}
+            <strong className="text-slate-700">P</strong> pista ·{" "}
+            <strong className="text-slate-700">Espacio / ↓</strong> girar ·{" "}
+            <strong className="text-slate-700">←</strong> fallada ·{" "}
             <strong className="text-slate-700">→</strong> acertada
           </div>
 
@@ -1134,15 +1120,15 @@ export function FlashcardStudyClient({
         </div>
       </section>
 
-      {/* Personal History on this Deck */}
+      {/* Personal History on this Scope */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <h2 className="text-base font-bold text-slate-900">
-          Tus sesiones recientes en este tema
+          Tus sesiones recientes aquí
         </h2>
         {history.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">
             Aún no has completado ninguna sesión de tarjetas dinámicas en este
-            tema.
+            bloque.
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">

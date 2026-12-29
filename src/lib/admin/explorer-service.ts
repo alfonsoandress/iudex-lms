@@ -14,6 +14,8 @@ type Db = DatabaseConnection["db"];
 
 export interface ExplorerFileNode {
   id: string;
+  mazoId?: string;
+  apartadoNumero?: number | null;
   tipo:
     | "pdf"
     | "video_hls"
@@ -108,18 +110,46 @@ export async function getTeacherFileExplorerTree(
     db
       .select({
         mazoId: tarjetasDinamicas.mazoId,
+        apartadoNumero: tarjetasDinamicas.apartadoNumero,
+        apartadoTitulo: tarjetasDinamicas.apartadoTitulo,
         total: count(tarjetasDinamicas.id),
       })
       .from(tarjetasDinamicas)
-      .groupBy(tarjetasDinamicas.mazoId),
+      .groupBy(
+        tarjetasDinamicas.mazoId,
+        tarjetasDinamicas.apartadoNumero,
+        tarjetasDinamicas.apartadoTitulo,
+      )
+      .orderBy(asc(tarjetasDinamicas.apartadoNumero)),
   ]);
 
   const questionCountByEval = new Map<string, number>(
     questionCounts.map((row) => [row.evaluacionId, Number(row.total)]),
   );
-  const cardCountByMazo = new Map<string, number>(
-    cardCounts.map((row) => [row.mazoId, Number(row.total)]),
-  );
+  const apartadosByMazo = new Map<
+    string,
+    Array<{ numero: number; titulo: string; total: number }>
+  >();
+  const cardCountByMazo = new Map<string, number>();
+  for (const row of cardCounts) {
+    const total = Number(row.total);
+    cardCountByMazo.set(
+      row.mazoId,
+      (cardCountByMazo.get(row.mazoId) ?? 0) + total,
+    );
+    const list = apartadosByMazo.get(row.mazoId) ?? [];
+    const existing = list.find((a) => a.numero === row.apartadoNumero);
+    if (existing) {
+      existing.total += total;
+    } else {
+      list.push({
+        numero: row.apartadoNumero,
+        titulo: row.apartadoTitulo,
+        total,
+      });
+    }
+    apartadosByMazo.set(row.mazoId, list);
+  }
 
   const filesBySubtema = new Map<string, ExplorerFileNode[]>();
   for (const m of allMateriales) {
@@ -154,15 +184,37 @@ export async function getTeacherFileExplorerTree(
   for (const mazo of allMazos) {
     if (!mazo.subtemaId) continue;
     const list = filesBySubtema.get(mazo.subtemaId) ?? [];
+    const visible = mazo.estadoVisibilidad === "publicado";
+    const apartados = apartadosByMazo.get(mazo.id) ?? [];
+
+    for (const ap of apartados) {
+      const titulo = `Tarjetas - Apartado ${ap.numero}. ${ap.titulo}`;
+      list.push({
+        id: `${mazo.id}:ap:${ap.numero}`,
+        mazoId: mazo.id,
+        apartadoNumero: ap.numero,
+        tipo: "tarjetas",
+        tituloVisible: titulo,
+        nombreDescarga: titulo,
+        visible,
+        estadoVisibilidad: mazo.estadoVisibilidad,
+        totalPreguntas: ap.total,
+      });
+    }
+
+    const fullTitle = "Tarjetas - Tema Completo";
     list.push({
-      id: mazo.id,
+      id: `${mazo.id}:full`,
+      mazoId: mazo.id,
+      apartadoNumero: null,
       tipo: "tarjetas",
-      tituloVisible: mazo.tituloVisible,
-      nombreDescarga: mazo.tituloVisible,
-      visible: mazo.estadoVisibilidad === "publicado",
+      tituloVisible: fullTitle,
+      nombreDescarga: `${mazo.tituloVisible} - Tema Completo`,
+      visible,
       estadoVisibilidad: mazo.estadoVisibilidad,
       totalPreguntas: cardCountByMazo.get(mazo.id) ?? 0,
     });
+
     filesBySubtema.set(mazo.subtemaId, list);
   }
 

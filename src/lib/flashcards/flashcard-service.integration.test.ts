@@ -5,6 +5,7 @@ import type { ActorContext } from "@/db/repositories/types";
 import { bloques, subtemas, temas } from "@/db/schema/curriculum";
 import { mazosTarjetas, tarjetasDinamicas } from "@/db/schema/flashcards";
 import { perfiles } from "@/db/schema/identity";
+import { getTeacherFileExplorerTree } from "@/lib/admin/explorer-service";
 import {
   getTeacherFlashcardDeckAnalytics,
   getTeacherFlashcardSessionDetail,
@@ -415,5 +416,74 @@ describe("flashcards engine, multi-round mastery & teacher analytics (PostgreSQL
     expect(overview.sesiones.some((row) => row.sesionId === sesionId)).toBe(
       true,
     );
+  });
+
+  it("exposes individual apartados in the Tarjetas dinámicas explorer folder and lets teachers practice without polluting student analytics", async () => {
+    // 1. Explorer tree expands deck into per-apartado items + Tema Completo
+    const tree = await getTeacherFileExplorerTree(conn.db, teacher);
+    const allFlashcardNodes = tree.flatMap((b) =>
+      b.temas.flatMap((t) =>
+        t.subtemas.flatMap((s) =>
+          s.archivos.filter(
+            (a) => a.tipo === "tarjetas" && a.mazoId === publicDeckId,
+          ),
+        ),
+      ),
+    );
+    expect(allFlashcardNodes.map((n) => n.apartadoNumero)).toEqual([
+      1,
+      2,
+      null,
+    ]);
+    expect(allFlashcardNodes[0]?.tituloVisible).toContain("Apartado 1.");
+    expect(allFlashcardNodes[1]?.tituloVisible).toContain("Apartado 2.");
+    expect(allFlashcardNodes[2]?.tituloVisible).toBe(
+      "Tarjetas - Tema Completo",
+    );
+
+    // 2. Teacher can practice a concrete apartado (even on blocked decks too!)
+    const teacherSession = await startFlashcardSession(conn.db, teacher, {
+      mazoId: publicDeckId,
+      apartadoNumero: 2,
+    });
+    expect(teacherSession).not.toBeNull();
+    expect(teacherSession?.totalTarjetasIniciales).toBe(1);
+
+    const afterAnswer = await recordFlashcardAnswer(conn.db, teacher, {
+      sesionId: teacherSession!.id,
+      tarjetaId: card4Id,
+      acertada: true,
+      pistaUsada: true,
+    });
+    expect(afterAnswer?.estado).toBe("completada_100");
+
+    // 3. Teacher's own history shows the session, while student analytics exclude it
+    const teacherDeckDetail = await getFlashcardDeckDetail(
+      conn.db,
+      teacher,
+      publicDeckId,
+    );
+    expect(
+      teacherDeckDetail?.historialSesiones.some(
+        (h) => h.sesionId === teacherSession!.id,
+      ),
+    ).toBe(true);
+
+    const overview = await getTeacherFlashcardsOverview(conn.db, teacher);
+    expect(
+      overview.sesiones.some((s) => s.sesionId === teacherSession!.id),
+    ).toBe(false);
+    expect(
+      overview.mazos.find((m) => m.id === publicDeckId)?.apartados.length,
+    ).toBe(2);
+
+    const deckAnalytics = await getTeacherFlashcardDeckAnalytics(
+      conn.db,
+      teacher,
+      publicDeckId,
+    );
+    expect(
+      deckAnalytics?.sesiones.some((s) => s.sesionId === teacherSession!.id),
+    ).toBe(false);
   });
 });

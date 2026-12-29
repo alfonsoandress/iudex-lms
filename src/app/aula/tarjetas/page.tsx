@@ -107,58 +107,97 @@ export default async function AulaTarjetasPage() {
               <h2 className="text-lg font-bold text-slate-900">
                 {group.bloqueTitulo}
               </h2>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-3">
                 {group.items.map((deck) => (
-                  <Link
+                  <details
                     key={deck.id}
-                    href={`/aula/tarjetas/${deck.id}`}
-                    className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition hover:border-iudex-primary/50 hover:shadow-md"
+                    className="group rounded-2xl border border-slate-200 bg-white shadow-2xs open:border-iudex-primary/40"
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-iudex-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-iudex-primary">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="shrink-0 rounded-full bg-iudex-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-iudex-primary">
                           {deck.temaNumero !== null
                             ? `Tema ${deck.temaNumero}`
                             : "Mazo"}
                         </span>
-                        <span className="text-xs font-semibold text-slate-500">
-                          {deck.totalTarjetas} tarjetas · {deck.apartados.length}{" "}
-                          ap.
+                        <h3 className="truncate text-sm font-bold text-slate-900 group-hover:text-iudex-primary">
+                          {deck.tituloVisible.replace(
+                            /^Tarjetas dinámicas\s*-\s*/i,
+                            "",
+                          )}
+                        </h3>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-3 text-xs">
+                        {deck.ultimaSesion ? (
+                          <span
+                            className={
+                              deck.ultimaSesion.estado === "completada_100"
+                                ? "font-semibold text-emerald-700"
+                                : deck.ultimaSesion.estado === "en_progreso"
+                                  ? "font-semibold text-sky-700"
+                                  : "font-semibold text-amber-700"
+                            }
+                          >
+                            {deck.ultimaSesion.estado === "completada_100"
+                              ? `✓ 100 % (${deck.ultimaSesion.totalRondas} R)`
+                              : deck.ultimaSesion.estado === "en_progreso"
+                                ? "En curso"
+                                : `Con fallos (${deck.ultimaSesion.totalRondas} R)`}
+                          </span>
+                        ) : null}
+                        <span className="font-semibold text-slate-500">
+                          {deck.apartados.length} ap. · {deck.totalTarjetas}{" "}
+                          tarj.
+                        </span>
+                        <span className="text-slate-400 transition group-open:rotate-180">
+                          ▾
                         </span>
                       </div>
-                      <h3 className="mt-2.5 text-sm font-bold text-slate-900 group-hover:text-iudex-primary">
-                        {deck.tituloVisible.replace(
-                          /^Tarjetas dinámicas\s*-\s*/i,
-                          "",
-                        )}
-                      </h3>
-                    </div>
+                    </summary>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                      {deck.ultimaSesion ? (
-                        <span
-                          className={
-                            deck.ultimaSesion.estado === "completada_100"
-                              ? "font-semibold text-emerald-700"
-                              : deck.ultimaSesion.estado === "en_progreso"
-                                ? "font-semibold text-sky-700"
-                                : "font-semibold text-amber-700"
-                          }
+                    <div className="border-t border-slate-100 px-5 py-4">
+                      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                        {deck.apartados.map((ap) => (
+                          <Link
+                            key={ap.numero}
+                            href={`/aula/tarjetas/${deck.id}?apartado=${ap.numero}`}
+                            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-left transition hover:border-iudex-primary hover:bg-white"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-bold text-iudex-primary">
+                                Apartado {ap.numero}
+                              </p>
+                              <p className="truncate text-xs font-semibold text-slate-900">
+                                {ap.titulo}
+                              </p>
+                            </div>
+                            <span className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                              {ap.totalTarjetas} tarj. →
+                            </span>
+                          </Link>
+                        ))}
+
+                        <Link
+                          href={`/aula/tarjetas/${deck.id}`}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-iudex-primary/30 bg-iudex-primary/5 px-4 py-3 text-left transition hover:border-iudex-primary hover:bg-iudex-primary/10 md:col-span-2"
                         >
-                          {deck.ultimaSesion.estado === "completada_100"
-                            ? `✓ 100 % (${deck.ultimaSesion.totalRondas} R)`
-                            : deck.ultimaSesion.estado === "en_progreso"
-                              ? "En curso"
-                              : `Con fallos (${deck.ultimaSesion.totalRondas} R)`}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Sin iniciar</span>
-                      )}
-                      <span className="font-semibold text-iudex-primary">
-                        Estudiar →
-                      </span>
+                          <div>
+                            <p className="text-xs font-bold text-iudex-primary">
+                              Tarjetas - Tema Completo
+                            </p>
+                            <p className="text-[11px] text-slate-600">
+                              Incluye los {deck.apartados.length} apartados del
+                              tema en una única sesión por rondas.
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-lg bg-iudex-primary px-3 py-1 text-[11px] font-bold text-white">
+                            {deck.totalTarjetas} tarj. →
+                          </span>
+                        </Link>
+                      </div>
                     </div>
-                  </Link>
+                  </details>
                 ))}
               </div>
             </section>

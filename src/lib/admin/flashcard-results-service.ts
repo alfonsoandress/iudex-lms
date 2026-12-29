@@ -83,6 +83,11 @@ export interface TeacherFlashcardDeckSummaryItem {
   estadoVisibilidad: string;
   totalTarjetas: number;
   totalApartados: number;
+  apartados: Array<{
+    numero: number;
+    titulo: string;
+    totalTarjetas: number;
+  }>;
   sesionesTotales: number;
   sesionesCompletadas100: number;
   sesionesConFallos: number;
@@ -328,10 +333,16 @@ export async function getTeacherFlashcardsOverview(
       .select({
         mazoId: tarjetasDinamicas.mazoId,
         apartadoNumero: tarjetasDinamicas.apartadoNumero,
+        apartadoTitulo: tarjetasDinamicas.apartadoTitulo,
         total: count(tarjetasDinamicas.id),
       })
       .from(tarjetasDinamicas)
-      .groupBy(tarjetasDinamicas.mazoId, tarjetasDinamicas.apartadoNumero),
+      .groupBy(
+        tarjetasDinamicas.mazoId,
+        tarjetasDinamicas.apartadoNumero,
+        tarjetasDinamicas.apartadoTitulo,
+      )
+      .orderBy(asc(tarjetasDinamicas.apartadoNumero)),
     db
       .select({
         sesionId: sesionesTarjetas.id,
@@ -401,15 +412,27 @@ export async function getTeacherFlashcardsOverview(
   );
 
   const cardsCountByMazo = new Map<string, number>();
-  const apartadosSetByMazo = new Map<string, Set<number>>();
+  const apartadosByMazo = new Map<
+    string,
+    Array<{ numero: number; titulo: string; totalTarjetas: number }>
+  >();
   let totalTarjetasGlobal = 0;
   for (const cs of cardStats) {
     const n = Number(cs.total);
     totalTarjetasGlobal += n;
     cardsCountByMazo.set(cs.mazoId, (cardsCountByMazo.get(cs.mazoId) ?? 0) + n);
-    const set = apartadosSetByMazo.get(cs.mazoId) ?? new Set<number>();
-    set.add(cs.apartadoNumero);
-    apartadosSetByMazo.set(cs.mazoId, set);
+    const list = apartadosByMazo.get(cs.mazoId) ?? [];
+    const existing = list.find((a) => a.numero === cs.apartadoNumero);
+    if (existing) {
+      existing.totalTarjetas += n;
+    } else {
+      list.push({
+        numero: cs.apartadoNumero,
+        titulo: cs.apartadoTitulo,
+        totalTarjetas: n,
+      });
+    }
+    apartadosByMazo.set(cs.mazoId, list);
   }
 
   const sessionsByMazo = new Map<string, TeacherFlashcardSessionRow[]>();
@@ -442,7 +465,8 @@ export async function getTeacherFlashcardsOverview(
       temaTitulo: d.temaTitulo,
       estadoVisibilidad: d.estadoVisibilidad,
       totalTarjetas: cardsCountByMazo.get(d.id) ?? 0,
-      totalApartados: apartadosSetByMazo.get(d.id)?.size ?? 0,
+      totalApartados: apartadosByMazo.get(d.id)?.length ?? 0,
+      apartados: apartadosByMazo.get(d.id) ?? [],
       sesionesTotales: dSessions.length,
       sesionesCompletadas100: dSessions.filter(
         (s) => s.estado === "completada_100",
