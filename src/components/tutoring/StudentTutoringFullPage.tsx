@@ -109,7 +109,7 @@ export function StudentTutoringFullPage({
   return (
     <section
       aria-label="Chat de tutoría a pantalla completa"
-      className="flex h-[calc(100dvh-16rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:min-h-[500px]"
+      className="flex h-[calc(100dvh-13.5rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:h-[calc(100dvh-15rem)] sm:min-h-[500px]"
     >
       <header className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-iudex-primary px-4 py-3.5 text-white sm:gap-3 sm:px-6 sm:py-4">
         <div>
